@@ -1,0 +1,17 @@
+{
+  "files.exclude": {
+    "**/dist": true,
+    "**/dist-yandex": true,
+    "**/release": true,
+    "**/test-results": true,
+    "**/playwright-report": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/dist-yandex": true,
+    "**/release": true,
+    "**/test-results": true,
+    "**/playwright-report": true
+  }
+}

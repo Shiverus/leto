@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-yandex/
+release/
+playwright-report/
+test-results/
+.DS_Store
+.env
+.env.*
+*.local

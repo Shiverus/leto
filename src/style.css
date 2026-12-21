@@ -1,0 +1,97 @@
+:root {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: #f4e6bc;
+  background: #242c27;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 38% 0%, #454b33, #222a25 68%);
+}
+
+.game-shell {
+  width: min(100% - 2rem, 1056px, max(320px, (100dvh - 95px) * 16 / 9));
+}
+
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.65rem;
+}
+
+h1, h2 {
+  margin: 0;
+  font-size: clamp(1rem, 2.4vw, 1.5rem);
+  letter-spacing: 0.025em;
+}
+
+button {
+  border: 1px solid #9f926d;
+  border-radius: 3px;
+  padding: 0.45rem 0.65rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: inherit;
+  background: #323932;
+  cursor: pointer;
+}
+
+button:hover { background: #4b503a; }
+button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
+
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #9f926d;
+  background: #29332b;
+  box-shadow: 0 0.7rem 2.5rem #121a15a0;
+  overflow: hidden;
+}
+
+#game {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+#game canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.loading, .interaction {
+  position: absolute;
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  font-size: clamp(0.72rem, 2vw, 0.9rem);
+  text-align: center;
+  background: #22291ff2;
+  border: 1px solid #a79768;
+  pointer-events: none;
+}
+
+.loading { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.interaction { bottom: 0.7rem; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+
+dialog {
+  width: min(90vw, 26rem);
+  padding: 1.25rem;
+  color: inherit;
+  background: #282f25;
+  border: 1px solid #9f926d;
+}
+
+dialog::backdrop { background: #151a16bd; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; margin: 1.25rem 0; }
+dd { margin: 0; color: #d4c6a5; text-align: right; }

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#242c27">
+    <title>Лето во дворе</title>
+  </head>
+  <body>
+    <main class="game-shell" id="game-shell">
+      <header class="game-header">
+        <h1>Лето во дворе</h1>
+        <button id="controls-open" type="button" aria-haspopup="dialog">Управление</button>
+      </header>
+      <section class="stage" aria-label="Игровой экран">
+        <div id="game"></div>
+        <p id="loading" class="loading" role="status">Загружаем двор…</p>
+        <p id="interaction" class="interaction" aria-live="polite" hidden></p>
+      </section>
+      <dialog id="controls" aria-labelledby="controls-title">
+        <form method="dialog">
+          <h2 id="controls-title">Управление</h2>
+          <dl>
+            <dt>Движение</dt><dd>WASD или стрелки</dd>
+            <dt>Войти / выйти</dt><dd>E возле двери</dd>
+            <dt>Пауза и управление</dt><dd>Esc</dd>
+          </dl>
+          <button type="submit" autofocus>Вернуться в игру</button>
+        </form>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
