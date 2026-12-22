@@ -473,3 +473,35 @@ test('Yandex build calls Game Ready after launch and follows SDK pause events', 
   await expect.poll(calls).toEqual(['ready', 'start', 'stop', 'start']);
   expect(await page.evaluate(() => window.__LETO_DEBUG__)).toBeUndefined();
 });
+
+test('cellar roof can only be reached and left along the western slope', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const position = (x, y) => page.evaluate(({ x, y }) => window.__LETO_DEBUG__.positionPlayer(x, y), { x, y });
+  await position(1250, 880);
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(500);
+  await page.keyboard.up('ArrowUp');
+  expect((await fetchState(page)).onCellar).toBe(false);
+  expect((await fetchState(page)).player.y).toBeGreaterThan(853);
+  await position(1148, 830);
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await fetchState(page)).onCellar).toBe(true);
+  await expect.poll(async () => (await fetchState(page)).player.x).toBeGreaterThan(1270);
+  await page.keyboard.up('ArrowRight');
+  expect((await fetchState(page)).player.y).toBeLessThan(793);
+  await page.keyboard.down('ArrowDown');
+  await page.waitForTimeout(500);
+  await page.keyboard.up('ArrowDown');
+  expect((await fetchState(page)).onCellar).toBe(true);
+  expect((await fetchState(page)).player.y).toBeLessThanOrEqual(792);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(800);
+  await page.keyboard.up('ArrowRight');
+  expect((await fetchState(page)).player.x).toBe(1325);
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => (await fetchState(page)).onCellar).toBe(false);
+  await page.keyboard.up('ArrowLeft');
+  expect((await fetchState(page)).playerCollision).toBe(true);
+  expect((await fetchState(page)).player.x).toBeLessThan(1167);
+});

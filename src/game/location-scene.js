@@ -10,6 +10,7 @@ import { drawKickPose, KICK_DURATION, KICK_IMPACT } from './kick-pose.js';
 import { drawEatingPose, EATING_DURATION } from './eating-pose.js';
 import { findTruckDoor, truckSeat } from '../world/truck.js';
 import { drawTruckDriver } from './truck-driver.js';
+import { canClimbCellar, walkCellar } from '../world/cellar.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -35,6 +36,7 @@ export class LocationScene extends Phaser.Scene {
     this.kick = null;
     this.eating = null;
     this.truckRide = null;
+    this.onCellar = false;
     this.ballMotions = new Map();
     this.physics.world.setBounds(0, 0, size.width, size.height);
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls }
@@ -78,7 +80,8 @@ export class LocationScene extends Phaser.Scene {
       Math.round(camera.clampY(player.y - camera.height / 2)),
     );
     shadow.setPosition(Math.round(player.x), Math.round(player.y) - 2);
-    if (location.key === 'yard') player.setDepth(player.y + 0.5);
+    if (location.key === 'yard') player.setDepth(this.onCellar ? 855 : player.y + 0.5);
+    shadow.setDepth(this.onCellar ? 854.5 : 1);
     for (const tree of this.treeSprites.values()) {
       const treeBottom = tree.y + tree.displayHeight;
       const heroHalfWidth = player.displayWidth / 2;
@@ -272,11 +275,33 @@ export class LocationScene extends Phaser.Scene {
     const { horizontal, vertical } = this.gameInput.movement();
     const moving = horizontal !== 0 || vertical !== 0;
     const velocity = getMovement(horizontal, vertical);
-    player.setVelocity(velocity.x, velocity.y);
+    if (location.key === 'yard' && !this.onCellar && canClimbCellar(player, horizontal)) {
+      this.onCellar = true;
+      player.setVelocity(0, 0);
+      player.body.reset(1167, player.y);
+      player.body.enable = false;
+    }
+
+    if (this.onCellar) {
+      const next = walkCellar(player, velocity, delta);
+      player.body.reset(next.x, next.y);
+      if (next.exited) {
+        this.onCellar = false;
+        player.body.enable = true;
+      }
+    } else {
+      player.setVelocity(velocity.x, velocity.y);
+    }
 
     if (vertical !== 0) this.direction = vertical < 0 ? 'up' : 'down';
     else if (horizontal !== 0) this.direction = horizontal < 0 ? 'left' : 'right';
     showPlayerFrame(player, this.direction, moving, time);
+
+    if (this.onCellar) {
+      this.gameInput.takeInteraction();
+      this.ui.showInteraction('');
+      return;
+    }
 
     const nettle = findNettleTarget(location, player, this.direction, this.stickEquipped);
     const ball = findBallKick(location, player, this.direction, this.ballMotions);
@@ -303,6 +328,7 @@ export class LocationScene extends Phaser.Scene {
       scene: this.location.key,
       player: { x: this.player.x, y: this.player.y },
       playerTexture: this.player.texture.key,
+      onCellar: this.onCellar,
       facing: this.direction,
       swinging: Boolean(this.swing),
       kicking: this.kick ? { heel: this.kick.heel, direction: this.kick.launchDirection, pose: this.kick.sprite.texture.key } : null,
