@@ -622,3 +622,44 @@ test('both slides support ladder, platform, seated descent and the three-step fa
     expect((await fetchState(page)).playerCollision).toBe(true);
   }
 });
+
+test('swing chooses the nearest seat, requires pumping, rotates fully and stops before dismounting', async ({ page }) => {
+  test.setTimeout(45_000);
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const position = (x, y) => page.evaluate(({ x, y }) => window.__LETO_DEBUG__.positionPlayer(x, y), { x, y });
+  await position(956, 496);
+  await expect(page.locator('#interaction')).toContainText('качели');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'swing', seat: 0, phase: 'ride' });
+  await page.waitForTimeout(500);
+  expect((await fetchState(page)).playground.angle).toBe(0);
+  let key = 'ArrowDown';
+  await page.keyboard.down(key);
+  await page.waitForTimeout(150);
+  const deadline = Date.now() + 20_000;
+  let maxAngle = 0;
+  while (Date.now() < deadline && maxAngle < 2 * Math.PI) {
+    const state = (await fetchState(page)).playground;
+    maxAngle = Math.max(maxAngle, Math.abs(state.angle));
+    const desired = state.velocity >= 0 ? 'ArrowDown' : 'ArrowUp';
+    if (desired !== key) {
+      await page.keyboard.up(key);
+      await page.keyboard.down(desired);
+      key = desired;
+    }
+    await page.waitForTimeout(45);
+  }
+  await page.keyboard.up(key);
+  expect(maxAngle).toBeGreaterThan(2 * Math.PI);
+  await expect.poll(async () => (await fetchState(page)).playground.input).toBe(0);
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground, { timeout: 12_000 }).toBeNull();
+  expect((await fetchState(page)).playerCollision).toBe(true);
+  await position(981, 496);
+  await expect(page.locator('#interaction')).toContainText('качели');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ seat: 1, phase: 'ride' });
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+});

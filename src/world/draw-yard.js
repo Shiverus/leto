@@ -346,7 +346,7 @@ export function drawYard(scene, location) {
   for (const prop of location.props) {
     const { id, x, y, texture, cuttable, kind, footprint, scale = 1 } = prop;
     if (cuttable && isNettleCut(id)) continue;
-    const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setScale(scale).setDepth(y);
+    const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setScale(scale).setDepth(y).setName(id);
     sprite.setPosition(Math.round(x - sprite.displayWidth / 2), Math.round(y - sprite.displayHeight));
     if (kind === 'loft') loft = sprite;
     if (kind === 'pigeon') {

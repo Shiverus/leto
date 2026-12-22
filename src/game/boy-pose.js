@@ -1,5 +1,5 @@
 // Render articulated limbs around the same pixel-art head used by the walker.
-function pixelLine(graphics, a, b, color, size) {
+export function pixelLine(graphics, a, b, color, size) {
   const count = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
   graphics.fillStyle(color);
   for (let i = 0; i <= count; i += 1) {
@@ -17,18 +17,19 @@ export class BoyPose {
     this.head.setCrop(0, 0, 28, 11);
   }
 
-  draw({ x, y, depth, facing = 'down', hands, feet, bend = 0, lean = 0, smile = false }) {
-    const g = this.graphics.clear().setDepth(depth);
+  draw({ x, y, depth, facing = 'down', hands, feet, bend = 0, lean = 0, smile = false, verticalScale = 1 }) {
+    const g = this.graphics.clear().setDepth(depth).setScale(1, verticalScale).setPosition(0, y * (1 - verticalScale));
     const hip = { x, y };
     const shoulder = { x: x + lean, y: y - 7 + bend };
     const headX = shoulder.x;
     const headY = shoulder.y - 9;
-    this.head.setFrame(DIRECTIONS[facing]).setPosition(Math.round(headX), Math.round(headY + 24)).setDepth(depth + 0.01);
+    this.head.setFrame(DIRECTIONS[facing]).setPosition(Math.round(headX), Math.round(y + (headY + 24 - y) * verticalScale))
+      .setScale(1, verticalScale).setDepth(depth + 0.01);
     if (smile) {
       this.face ??= this.head.scene.add.graphics();
       const hx = Math.round(headX);
       const hy = Math.round(headY);
-      this.face.clear().setDepth(depth + 0.02);
+      this.face.clear().setDepth(depth + 0.02).setScale(1, verticalScale).setPosition(0, y * (1 - verticalScale));
       this.face.fillStyle(0xdba67d).fillRect(hx - 3, hy + 8, 6, 2);
       this.face.fillStyle(0x684338).fillRect(hx - 3, hy + 8, 2, 1).fillRect(hx + 1, hy + 8, 2, 1);
       this.face.fillRect(hx - 1, hy + 10, 3, 1);
