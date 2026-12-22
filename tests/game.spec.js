@@ -569,3 +569,34 @@ test('pullup sections allow front and back hanging, one pull per Q, and reject t
   await expect(page.locator('#world-message')).toHaveText('слишком высоко');
   expect((await fetchState(page)).playground).toBeNull();
 });
+
+test('arch climber starts at the third rung, traverses only to the sixth, and tires after twenty gameplay seconds', async ({ page }) => {
+  test.setTimeout(40_000);
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await page.evaluate(() => window.__LETO_DEBUG__.positionPlayer(1059, 776));
+  await expect(page.locator('#interaction')).toContainText('Рукоход');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'arch', phase: 'hang', rung: 3 });
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(600);
+  await page.keyboard.up('ArrowLeft');
+  expect((await fetchState(page)).playground.rung).toBe(3);
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await fetchState(page)).playground.rung).toBe(6);
+  await page.waitForTimeout(650);
+  await page.keyboard.up('ArrowRight');
+  expect((await fetchState(page)).playground.rung).toBe(6);
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => (await fetchState(page)).playground.rung).toBe(3);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await fetchState(page)).paused).toBe(true);
+  const paused = (await fetchState(page)).playground.hangTime;
+  await page.waitForTimeout(500);
+  expect((await fetchState(page)).playground.hangTime).toBe(paused);
+  await page.getByRole('button', {name: 'Вернуться в игру'}).click();
+  await expect(page.locator('#world-message')).toHaveText('руки устали', { timeout: 25_000 });
+  expect((await fetchState(page)).playground).toBeNull();
+  expect((await fetchState(page)).playerCollision).toBe(true);
+});
