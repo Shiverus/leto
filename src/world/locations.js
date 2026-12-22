@@ -1,24 +1,234 @@
 export const VIEW = Object.freeze({ width: 384, height: 216 });
-export const PLAYER_SPEED = 78;
+export const PLAYER_SPEED = 117;
 export const INTERACTION_DISTANCE = 26;
+
+const cutNettles = new Set();
+
+export function isNettleCut(id) {
+  return cutNettles.has(id);
+}
+
+export function cutNettle(id) {
+  cutNettles.add(id);
+}
+
+export function resetCutNettles() {
+  cutNettles.clear();
+}
+
+export function activeSolids(location) {
+  return location.solids.filter(({ id }) => !cutNettles.has(id));
+}
+
+// Outdoor objects are positioned at the bottom of their sprite. The footprint
+// extends upwards from this point, leaving room to walk behind taller objects.
+function place(id, texture, x, y, footprint, options = {}) {
+  return { id, texture, x, y, footprint, kind: texture, ...options };
+}
+
+function footprintOf({ id, x, y, footprint }) {
+  const [width, height] = footprint;
+  return { id, x: x - width / 2, y: y - height, width, height };
+}
+
+const courtyard = { x: 834, y: 398, width: 830, height: 736, radius: 46 };
+const road = { x: 736, y: 314, width: 1024, height: 932, radius: 88 };
+const entrances = [1034, 1320, 1606];
+const door = { x: entrances[2], y: 292 };
+
+const buildings = [
+  { id: 'north-house', texture: 'house-front', x: 902, y: 0, width: 858, height: 280 },
+  { id: 'east-house', texture: 'house-back', x: 1760, y: 0, width: 160, height: 1320 },
+  // Ten gates face the garage lane. The parallel row presents its roof and rear wall.
+  { id: 'garage-north', texture: 'garages-front', x: 0, y: 110, width: 720, height: 170 },
+  { id: 'garage-south', texture: 'garages-rear', x: 0, y: 420, width: 720, height: 168 },
+  { id: 'garage-west-wall', texture: 'garage-wall', x: 0, y: 280, width: 28, height: 140 },
+  { id: 'garage-rear-fence', texture: 'fence-horizontal', x: 0, y: 838, width: 670, height: 30 },
+  { id: 'garage-west-fence', texture: 'fence-west', x: 0, y: 588, width: 24, height: 282 },
+  { id: 'southwest-fence', texture: 'fence-side', x: 710, y: 936, width: 24, height: 384 },
+];
+
+const entranceBeds = [
+  { id: 'entrance-bed-west', x: 738, y: 280, width: 264, height: 42 },
+  { id: 'entrance-bed-one-two', x: 1066, y: 280, width: 222, height: 42 },
+  { id: 'entrance-bed-two-three', x: 1352, y: 280, width: 222, height: 42 },
+  { id: 'entrance-bed-east', x: 1638, y: 280, width: 122, height: 42 },
+];
+
+// Bumper-to-bumper parking leaves no route beyond the southern edge.
+const parkedModels = [
+  ['vaz-2101-cream', 106], ['gaz-3110-teal', 124],
+  ['vaz-2105-red', 107], ['vaz-2106-olive', 107],
+  ['vaz-2101-blue', 106], ['gaz-3110-beige', 124],
+  ['vaz-2105-green', 107], ['vaz-2106-burgundy', 107],
+];
+let parkingX = 826;
+const parkedCars = parkedModels.map(([texture, width], index) => {
+  const x = parkingX + width / 2;
+  parkingX += width + 6;
+  return place(`parked-car-${index + 1}`, texture, x, 1300,
+    [width - 2, texture.startsWith('gaz-') ? 54 : 48], { kind: 'car' });
+});
+
+const courtyardProps = [
+  // Games near the north side of the lawn.
+  place('swings', 'swing', 970, 484, [68, 12], { pad: [126, 78] }),
+  place('slide-one', 'slide', 1205, 474, [72, 19], { pad: [138, 75] }),
+  place('chess-table', 'chess', 1536, 482, [69, 26], { pad: [120, 76] }),
+  place('chess-bench', 'bench-teal', 1536, 510, [48, 11]),
+  place('tyres-one', 'tyres', 1057, 420, [72, 10]),
+  place('carousel-one', 'carousel', 933, 620, [68, 30], { pad: [122, 92] }),
+  place('sandbox-one', 'sand', 1090, 615, [78, 36], { kind: 'sandbox', pad: [137, 91] }),
+  place('sandbox-two', 'sand-castle', 1415, 620, [78, 36], { kind: 'sandbox', pad: [137, 91] }),
+  place('ladder-climber', 'climber-bars', 1225, 632, [75, 12], { kind: 'climber', pad: [132, 68] }),
+
+  // Sports equipment, the sloping cellar and the power hut.
+  place('pullups-one', 'pullups', 919, 778, [108, 16], { pad: [148, 65] }),
+  place('arch-climber', 'climber-arch', 1059, 764, [76, 25], { kind: 'climber', pad: [118, 78] }),
+  place('globe-climber', 'climber-globe', 1430, 760, [56, 20], { kind: 'climber', pad: [114, 78] }),
+  place('pullups-two', 'pullups', 1570, 768, [108, 16], { pad: [148, 65] }),
+  place('cellar', 'cellar', 1252, 854, [160, 48], { pad: [222, 102] }),
+  place('cellar-ball', 'ball', 1257, 891, [0, 0]),
+  place('power-shed', 'power-shed', 1586, 917, [113, 42], { pad: [157, 83] }),
+  ...[
+    ['power-nettle-1', 1504, 876, 'nettle-wide', [46, 20]],
+    ['power-nettle-2', 1548, 872, 'nettle-wide', [48, 21]],
+    ['power-nettle-3', 1593, 870, 'nettle-wide', [48, 21]],
+    ['power-nettle-4', 1638, 874, 'nettle-wide', [48, 21]],
+    ['power-nettle-5', 1508, 921, 'nettle-wide', [48, 21]],
+    ['power-nettle-6', 1552, 926, 'nettle-wide', [48, 21]],
+    ['power-nettle-7', 1598, 924, 'nettle-wide', [48, 21]],
+    ['power-nettle-8', 1644, 918, 'nettle-wide', [48, 21]],
+    ['power-nettle-9', 1558, 963, 'nettle-wide', [48, 21]],
+    ['power-nettle-10', 1612, 961, 'nettle-wide', [48, 21]],
+  ].map(([id, x, y, texture, footprint]) => place(id, texture, x, y, footprint, { cuttable: true })),
+  place('tyres-two', 'tyres', 1277, 935, [72, 10]),
+
+  // The quieter half of the yard, with the pigeon loft, carpet and laundry.
+  place('pigeon-loft', 'loft', 914, 1032, [82, 25], { pad: [150, 73] }),
+  place('pigeon-one', 'pigeon', 877, 1056, [0, 0]),
+  place('pigeon-two', 'pigeon', 939, 1060, [0, 0]),
+  place('pigeon-three', 'pigeon', 951, 1026, [0, 0]),
+  place('rug-beating-frame', 'rug', 1062, 988, [99, 16], { pad: [136, 61] }),
+  place('clothesline', 'laundry', 1210, 1030, [98, 9], { pad: [134, 54] }),
+  place('slide-two', 'slide', 1490, 1045, [72, 19], { pad: [138, 75] }),
+  place('carousel-two', 'carousel', 1558, 1100, [68, 30], { pad: [122, 92] }),
+  place('flower-garden', 'flower-garden', 1356, 1093, [137, 28]),
+
+  // Eight trees, five lilacs and six bird cherry bushes inside the ring.
+  place('tree-1', 'tree-0', 876, 522, [14, 9], { kind: 'tree' }),
+  place('tree-2', 'tree-1', 1128, 488, [14, 9], { kind: 'tree' }),
+  place('tree-3', 'tree-2', 1392, 506, [14, 9], { kind: 'tree' }),
+  place('tree-4', 'tree-4', 1623, 655, [14, 9], { kind: 'tree' }),
+  place('tree-5', 'tree-3', 1007, 711, [14, 9], { kind: 'tree' }),
+  place('tree-6', 'tree-1', 1455, 914, [14, 9], { kind: 'tree' }),
+  place('tree-7', 'tree-2', 1130, 918, [14, 9], { kind: 'tree' }),
+  place('tree-8', 'tree-0', 1630, 1121, [14, 9], { kind: 'tree' }),
+  place('lilac-one', 'lilac-1', 1020, 540, [48, 23], { kind: 'lilac' }),
+  place('lilac-two', 'lilac-2', 1300, 550, [48, 23], { kind: 'lilac' }),
+  place('lilac-three', 'lilac-1', 879, 699, [48, 23], { kind: 'lilac' }),
+  place('lilac-four', 'lilac-2', 1178, 967, [48, 23], { kind: 'lilac' }),
+  place('lilac-five', 'lilac-1', 1460, 1120, [48, 23], { kind: 'lilac' }),
+  place('cherry-one', 'cherry-1', 1307, 429, [55, 23], { kind: 'bird-cherry' }),
+  place('cherry-two', 'cherry-2', 1538, 580, [55, 23], { kind: 'bird-cherry' }),
+  place('cherry-three', 'cherry-1', 1149, 680, [55, 23], { kind: 'bird-cherry' }),
+  place('cherry-four', 'cherry-2', 1323, 691, [55, 23], { kind: 'bird-cherry' }),
+  place('cherry-five', 'cherry-1', 885, 877, [55, 23], { kind: 'bird-cherry' }),
+  place('cherry-six', 'cherry-2', 1075, 1114, [55, 23], { kind: 'bird-cherry' }),
+];
+
+const perimeterProps = [
+  place('north-tree-one', 'tree-0', 763, 254, [0, 0], { kind: 'tree' }),
+  place('north-tree-two', 'tree-1', 855, 269, [0, 0], { kind: 'tree' }),
+  place('north-hedge-one', 'hedge-1', 755, 280, [0, 0]),
+  place('north-hedge-two', 'hedge-2', 826, 280, [0, 0]),
+  place('north-hedge-three', 'hedge-1', 886, 280, [0, 0]),
+  ...entrances.flatMap((x, index) => [
+    place(`entrance-${index + 1}`, `entrance-${index + 1}`, x, door.y, [42, 12], { shadow: false }),
+    place(`entrance-${index + 1}-bench-left`, 'bench-left', x - 44, 326, [16, 32]),
+    place(`entrance-${index + 1}-bench-right`, 'bench-right', x + 44, 326, [16, 32]),
+  ]),
+  ...entranceBeds.flatMap((bed, index) => {
+    const count = Math.floor(bed.width / 110);
+    return Array.from({ length: count }, (_, i) => place(
+      `entry-flowers-${index + 1}-${i + 1}`, ['flowers-a', 'flowers-b', 'flowers-c'][(index + i) % 3],
+      bed.x + bed.width * (i + 0.5) / count, bed.y + bed.height - 3, [0, 0], { shadow: false },
+    ));
+  }),
+  place('bicycle', 'bike', 1436, 327, [34, 8]),
+  place('entry-bin-one', 'bin', 982, 339, [13, 9]),
+  place('entry-bin-two', 'bin', 1365, 339, [13, 9]),
+  place('entry-bin-three', 'bin', 1653, 339, [13, 9]),
+
+  // The hidden nettle remains in the narrow gap between the garage hedges.
+  place('garage-hedge-one', 'hedge-1', 718, 638, [71, 50]),
+  place('secret-nettle', 'nettle-wide', 666, 658, [39, 17]),
+  place('garage-hedge-screen', 'hedge-1', 718, 712, [64, 24]),
+  place('garage-hedge-two', 'hedge-2', 718, 738, [71, 52]),
+  place('garage-hedge-three', 'hedge-1', 710, 790, [71, 52]),
+  place('garage-hedge-four', 'hedge-2', 707, 808, [72, 20]),
+  place('garage-hedge-five', 'hedge-2', 584, 612, [0, 0]),
+  place('garage-hedge-six', 'hedge-1', 454, 622, [0, 0]),
+  place('garage-hedge-seven', 'hedge-2', 304, 609, [0, 0]),
+  place('garage-hedge-eight', 'hedge-1', 163, 621, [0, 0]),
+  place('garage-hedge-nine', 'hedge-2', 555, 805, [0, 0]),
+  place('garage-hedge-ten', 'hedge-1', 382, 811, [0, 0]),
+  place('garage-hedge-eleven', 'hedge-2', 235, 803, [0, 0]),
+  place('garage-hedge-twelve', 'hedge-1', 97, 811, [0, 0]),
+  place('gaz-66', 'truck-gaz66', 700, 936, [72, 136]),
+
+  place('zhiguli', 'car-zhiguli', 778, 1296, [0, 0]),
+  ...parkedCars,
+];
+
+const yardProps = [...courtyardProps, ...perimeterProps];
+const yardSolids = [
+  ...buildings.map(({ id, x, y, width, height }) => ({ id, x, y, width, height })),
+  ...entranceBeds,
+  ...yardProps.filter(({ footprint }) => footprint[0] > 0).map(footprintOf),
+  // The whole northern edge is sealed by the roof, the hedge and the facade.
+  { id: 'north-garage-limit', x: 0, y: 0, width: 720, height: 110 },
+  { id: 'north-garden-limit', x: 720, y: 0, width: 182, height: 280 },
+  // Approximate the diagonal Zhiguli with narrow rectangles along its body.
+  { id: 'zhiguli-rear', x: 725, y: 1248, width: 24, height: 45 },
+  { id: 'zhiguli-rear-door', x: 748, y: 1235, width: 20, height: 59 },
+  { id: 'zhiguli-cabin', x: 767, y: 1228, width: 22, height: 52 },
+  { id: 'zhiguli-front-door', x: 788, y: 1220, width: 22, height: 53 },
+  { id: 'zhiguli-hood', x: 809, y: 1222, width: 23, height: 35 },
+];
 
 export const yard = {
   key: 'yard',
-  size: { width: 672, height: 432 },
-  spawn: { x: 330, y: 186 },
-  solids: [
-    { id: 'house', x: 88, y: 35, width: 496, height: 110 },
-    { id: 'left-bench', x: 231, y: 159, width: 43, height: 12 },
-    { id: 'right-bench', x: 385, y: 159, width: 43, height: 12 },
-    { id: 'sandbox', x: 287, y: 259, width: 84, height: 53 },
-    { id: 'bars', x: 410, y: 242, width: 62, height: 26 },
-    { id: 'tree-west', x: 135, y: 205, width: 13, height: 13 },
-    { id: 'tree-east', x: 543, y: 234, width: 13, height: 13 },
-    { id: 'tree-south', x: 153, y: 339, width: 13, height: 13 },
-    { id: 'tree-corner', x: 573, y: 341, width: 13, height: 13 },
+  size: { width: 1920, height: 1320 },
+  spawn: { x: door.x, y: 350 },
+  courtyard,
+  road,
+  garageLane: { x: 28, y: 280, width: 708, height: 140 },
+  entranceApron: { x: 736, y: 280, width: 1024, height: 140 },
+  parking: { x: 734, y: 1246, width: 1026, height: 74 },
+  outsideAreas: [
+    { x: 0, y: 0, width: 902, height: 110 },
+    { x: 0, y: 868, width: 710, height: 452 },
   ],
+  asphaltDetails: {
+    manholes: [[1185, 359], [1686, 350], [783, 588], [1710, 845], [1020, 1191], [1500, 1200]],
+    chalk: { x: 1551, y: 384 },
+  },
+  buildings,
+  entranceBeds,
+  props: yardProps,
+  solids: yardSolids,
+  paths: [
+    { width: 25, points: [[970, 398], [962, 482], [925, 552], [933, 620], [965, 686], [919, 778], [954, 849], [914, 1032], [970, 1134]] },
+    { width: 24, points: [[1205, 398], [1205, 474], [1165, 551], [1225, 632], [1202, 720], [1136, 795], [1177, 870], [1210, 1030], [1265, 1134]] },
+    { width: 24, points: [[1664, 468], [1536, 482], [1493, 538], [1415, 620], [1430, 760], [1514, 821], [1586, 917], [1490, 1045], [1558, 1100], [1591, 1134]] },
+    { width: 22, points: [[834, 575], [933, 620], [1090, 615], [1225, 632], [1415, 620], [1506, 647], [1664, 704]] },
+    { width: 24, points: [[834, 819], [919, 778], [1059, 764], [1165, 852], [1252, 890], [1382, 843], [1430, 760], [1570, 768], [1664, 798]] },
+    { width: 22, points: [[834, 1044], [914, 1032], [1062, 988], [1132, 1045], [1210, 1030], [1375, 1039], [1490, 1045], [1664, 1070]] },
+  ],
+  garagePaths: [],
   trigger: {
-    x: 330, y: 150, label: 'E · Войти в подъезд',
+    ...door, label: 'E · Войти в подъезд',
     target: 'stairwell', targetSpawn: { x: 191, y: 150 },
   },
 };
@@ -38,7 +248,7 @@ export const stairwell = {
   ],
   trigger: {
     x: 191, y: 183, label: 'E · Выйти во двор',
-    target: 'yard', targetSpawn: { x: 330, y: 174 },
+    target: 'yard', targetSpawn: { x: door.x, y: door.y + 22 },
   },
 };
 

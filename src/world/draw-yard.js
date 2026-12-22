@@ -1,0 +1,350 @@
+import { applyEveningLight, shadeKey } from './evening-light.js';
+import { isNettleCut } from './locations.js';
+
+const art = import.meta.glob('../assets/yard/*.png', {
+  eager: true, query: '?url', import: 'default',
+});
+
+const textureKey = (name) => `yard-${name}`;
+const groundKey = textureKey('terrain');
+
+export function preloadYard(scene) {
+  for (const [path, url] of Object.entries(art)) {
+    const name = path.split('/').at(-1).replace('.png', '');
+    const key = textureKey(name);
+    if (!scene.textures.exists(key)) scene.load.image(key, url);
+  }
+}
+
+function image(scene, name) {
+  return scene.textures.get(textureKey(name)).getSourceImage();
+}
+
+function roundedRect(ctx, { x, y, width, height, radius }, fill) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, radius);
+  ctx.fill();
+}
+
+function inset({ x, y, width, height, radius }, amount) {
+  return {
+    x: x + amount, y: y + amount,
+    width: width - amount * 2, height: height - amount * 2,
+    radius: radius - amount,
+  };
+}
+
+function line(ctx, points, color, width = 1) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for (const point of points.slice(1)) ctx.lineTo(...point);
+  ctx.stroke();
+}
+
+function drawRoad(ctx, location, asphalt, gravel, grass) {
+  const { road, courtyard, garageLane, entranceApron, parking } = location;
+  roundedRect(ctx, road, '#77796a');
+  roundedRect(ctx, inset(road, 2), asphalt);
+
+  // The garage lane joins the ring along the north facade; parking follows
+  // the southern bend and runs up to the rear wall of the eastern building.
+  ctx.fillStyle = gravel;
+  for (const { x, y, width, height } of [garageLane, parking]) {
+    ctx.fillRect(x, y, width, height);
+  }
+  ctx.fillStyle = asphalt;
+  ctx.fillRect(entranceApron.x, entranceApron.y, entranceApron.width, entranceApron.height);
+  // Gravel spills slightly onto the asphalt at the garage entrance.
+  ctx.fillStyle = gravel;
+  for (let i = 0; i < garageLane.height; i += 3) {
+    const edge = garageLane.x + garageLane.width + Math.round(3 + 4 * Math.sin(i * 0.12));
+    ctx.fillRect(garageLane.x + garageLane.width - 1, garageLane.y + i, edge - garageLane.x - garageLane.width + 1, 3);
+  }
+  ctx.fillStyle = '#a4a08c';
+  const rearGarage = location.buildings.find(({ id }) => id === 'garage-south');
+  ctx.fillRect(garageLane.x, rearGarage.y - 3, rearGarage.width - garageLane.x, 3);
+
+  // A concrete curb frames the grassy island.
+  roundedRect(ctx, inset(courtyard, -5), '#77765c');
+  roundedRect(ctx, inset(courtyard, -3), '#c0af8d');
+  roundedRect(ctx, courtyard, grass);
+  const { x, y, width, height, radius } = courtyard;
+  for (let dx = x + radius; dx < x + width - radius; dx += 19) {
+    line(ctx, [[dx, y - 4], [dx, y]], '#94896e');
+    line(ctx, [[dx, y + height], [dx, y + height + 4]], '#94896e');
+  }
+  for (let dy = y + radius; dy < y + height - radius; dy += 19) {
+    line(ctx, [[x - 4, dy], [x, dy]], '#94896e');
+    line(ctx, [[x + width, dy], [x + width + 4, dy]], '#94896e');
+  }
+}
+
+function drawFootpath(ctx, { width, points }, sand) {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for (let i = 1; i < points.length - 1; i += 1) {
+    const [x, y] = points[i];
+    const [nextX, nextY] = points[i + 1];
+    ctx.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
+  }
+  ctx.lineTo(...points.at(-1));
+  ctx.lineWidth = width + 3;
+  ctx.strokeStyle = '#a8a165';
+  ctx.stroke();
+  ctx.lineWidth = width;
+  ctx.strokeStyle = sand;
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+
+function drawSandPad(ctx, { x, y, pad: [width, height] }, sand) {
+  // Small irregularities make the worn play areas merge with the footpaths.
+  ctx.beginPath();
+  for (let i = 0; i < 40; i += 1) {
+    const angle = i * Math.PI / 20;
+    const irregularity = 1 + Math.sin(i * 3.7 + x) * 0.035 + Math.sin(i * 1.3 + y) * 0.04;
+    const px = Math.round(x + Math.cos(angle) * width / 2 * irregularity);
+    const py = Math.round(y - 2 + Math.sin(angle) * height / 2 * irregularity);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = sand;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(124, 132, 72, 0.3)';
+  ctx.stroke();
+}
+
+function drawMeadow(ctx, { x, y, width, height }) {
+  // Small daisies and tufts spread differently across the fixed ground tile.
+  let seed = 2002;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 180; i += 1) {
+    const cx = Math.round(x + 8 + random() * (width - 16));
+    const cy = Math.round(y + 8 + random() * (height - 16));
+    const flowers = random() < 0.38;
+    for (let j = 0; j < 3 + (i % 4); j += 1) {
+      const px = cx + Math.round((random() - 0.5) * 19);
+      const py = cy + Math.round((random() - 0.5) * 12);
+      ctx.fillStyle = '#74894e';
+      ctx.fillRect(px, py, 1, 3);
+      ctx.fillRect(px + 1, py + 1, 2, 1);
+      ctx.fillStyle = '#acb86c';
+      ctx.fillRect(px - 1, py, 2, 1);
+      if (flowers) {
+        ctx.fillStyle = '#ece2b7';
+        ctx.fillRect(px - 1, py - 2, 3, 1);
+        ctx.fillRect(px, py - 3, 1, 3);
+        ctx.fillStyle = '#c8a75d';
+        ctx.fillRect(px, py - 2, 1, 1);
+      }
+    }
+  }
+}
+
+function drawEntranceBeds(ctx, beds, grass) {
+  for (const { x, y, width, height } of beds) {
+    ctx.fillStyle = '#918970';
+    ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = '#d0be9a';
+    ctx.fillRect(x + 1, y + 1, width - 2, height - 2);
+    ctx.fillStyle = grass;
+    ctx.fillRect(x + 3, y + 3, width - 6, height - 6);
+    ctx.fillStyle = '#ad966c';
+    ctx.fillRect(x + 2, y + height - 3, width - 4, 2);
+  }
+}
+
+const digits = [
+  ['111','101','101','101','111'], ['010','110','010','010','111'],
+  ['111','001','111','100','111'], ['111','001','111','001','111'],
+  ['101','101','111','001','001'], ['111','100','111','001','111'],
+  ['111','100','111','101','111'], ['111','001','010','010','010'],
+  ['111','101','111','101','111'], ['111','101','111','001','111'],
+];
+
+function drawChalk(ctx, x, y) {
+  const rows = [[1], [2, 3], [4], [5, 6], [7], [8, 9]];
+  for (const [row, numbers] of rows.entries()) {
+    const top = y - row * 10;
+    const left = x - numbers.length * 5;
+    ctx.strokeStyle = row % 2 ? 'rgba(237, 202, 161, 0.7)' : 'rgba(224, 171, 153, 0.75)';
+    ctx.lineWidth = 1;
+    for (const [column, number] of numbers.entries()) {
+      const cell = left + column * 10;
+      ctx.strokeRect(cell + 0.5, top + 0.5, 10, 10);
+      ctx.fillStyle = ctx.strokeStyle;
+      digits[number].forEach((pixels, dy) => {
+        [...pixels].forEach((pixel, dx) => {
+          if (pixel === '1') ctx.fillRect(cell + 4 + dx, top + 3 + dy, 1, 1);
+        });
+      });
+    }
+  }
+}
+
+function drawAsphaltDetails(scene, ctx, { manholes, chalk }) {
+  const cover = image(scene, 'manhole');
+  for (const [x, y] of manholes) {
+    ctx.drawImage(cover, x - 13, y - 8);
+  }
+  drawChalk(ctx, chalk.x, chalk.y);
+}
+
+function shadowMask(sprite, tree) {
+  const canvas = document.createElement('canvas');
+  canvas.width = sprite.width;
+  canvas.height = sprite.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(sprite, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = '#393f40';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (tree) {
+    // Let small shafts of light through the crown while keeping the trunk solid.
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    for (let y = 0; y < canvas.height * 0.8; y += 1) {
+      for (let x = 0; x < canvas.width; x += 1) {
+        const hash = Math.imul(Math.floor(x / 3) + 11, 73)
+          ^ Math.imul(Math.floor(y / 3) + 17, 197);
+        if (hash % 7 === 0) {
+          const alpha = (y * canvas.width + x) * 4 + 3;
+          pixels.data[alpha] *= 0.45;
+        }
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+  }
+  return canvas;
+}
+
+function objectShadows(scene, ctx, location) {
+  for (const { id, x, y, width, height } of location.buildings) {
+    if (id === 'east-house' || id.endsWith('wall') || id.endsWith('west-fence')) continue;
+    const bottom = y + height;
+    const long = id === 'north-house';
+    const dx = long ? 69 : 27;
+    const dy = long ? 39 : 14;
+    ctx.fillStyle = 'rgba(57, 53, 49, 0.2)';
+    ctx.beginPath();
+    ctx.moveTo(x, bottom);
+    ctx.lineTo(x + width, bottom);
+    ctx.lineTo(x + width + dx, bottom + dy);
+    ctx.lineTo(x + dx, bottom + dy);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const masks = new Map();
+  for (const prop of location.props) {
+    if (prop.shadow === false) continue;
+    const { x, y, texture, kind, footprint } = prop;
+    const tree = kind === 'tree';
+    if (!masks.has(texture)) masks.set(texture, shadowMask(image(scene, texture), tree));
+    const mask = masks.get(texture);
+    const length = tree ? 1.05 : 0.63;
+    ctx.save();
+    ctx.globalAlpha = tree ? 0.13 : 0.17;
+    ctx.transform(1, 0, -length, tree ? -0.47 : -0.29, x, y - 1);
+    ctx.drawImage(mask, -Math.floor(mask.width / 2), -mask.height);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(48, 46, 42, 0.17)';
+    ctx.beginPath();
+    ctx.ellipse(x + 2, y - 2, tree ? 10 : Math.max(5, footprint[0] / 2),
+      Math.max(3, footprint[1] / 3), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function createShadeMap(scene, location) {
+  const texture = scene.textures.createCanvas(shadeKey, location.size.width, location.size.height);
+  const ctx = texture.getContext();
+  ctx.imageSmoothingEnabled = false;
+  for (const prop of location.props.filter(({ kind }) => kind === 'tree')) {
+    const mask = shadowMask(image(scene, prop.texture), true);
+    ctx.save();
+    ctx.globalAlpha = 0.84;
+    ctx.transform(1, 0, -1.24, -0.64, prop.x, prop.y);
+    ctx.drawImage(mask, -Math.floor(mask.width / 2), -mask.height);
+    ctx.restore();
+  }
+  const house = location.buildings.find(({ id }) => id === 'north-house');
+  const bottom = house.y + house.height;
+  const shade = ctx.createLinearGradient(0, bottom, 0, bottom + 92);
+  shade.addColorStop(0, 'rgba(50, 53, 68, 0.6)');
+  shade.addColorStop(1, 'rgba(50, 53, 68, 0)');
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.moveTo(house.x, bottom);
+  ctx.lineTo(house.x + house.width, bottom);
+  ctx.lineTo(house.x + house.width + 150, bottom + 92);
+  ctx.lineTo(house.x + 150, bottom + 92);
+  ctx.closePath();
+  ctx.fill();
+  texture.refresh();
+}
+
+function createTerrain(scene, location) {
+  const { width, height } = location.size;
+  const texture = scene.textures.createCanvas(groundKey, width, height);
+  const ctx = texture.getContext();
+  ctx.imageSmoothingEnabled = false;
+  const grass = ctx.createPattern(image(scene, 'grass'), 'repeat');
+  const asphalt = ctx.createPattern(image(scene, 'asphalt'), 'repeat');
+  const gravel = ctx.createPattern(image(scene, 'gravel'), 'repeat');
+  const sand = ctx.createPattern(image(scene, 'sand-ground'), 'repeat');
+
+  ctx.fillStyle = grass;
+  ctx.fillRect(0, 0, width, height);
+  // The space on the other side of the fence is outside the playable yard.
+  ctx.fillStyle = 'rgba(47, 61, 45, 0.47)';
+  for (const area of location.outsideAreas) ctx.fillRect(area.x, area.y, area.width, area.height);
+  drawRoad(ctx, location, asphalt, gravel, grass);
+  ctx.save();
+  ctx.beginPath();
+  const boundary = inset(location.courtyard, -5);
+  ctx.roundRect(boundary.x, boundary.y, boundary.width, boundary.height, boundary.radius);
+  ctx.clip();
+  drawMeadow(ctx, location.courtyard);
+  for (const path of location.paths) drawFootpath(ctx, path, sand);
+  for (const prop of location.props) {
+    if (prop.pad) drawSandPad(ctx, prop, sand);
+  }
+  ctx.restore();
+  for (const path of location.garagePaths) drawFootpath(ctx, path, sand);
+  drawEntranceBeds(ctx, location.entranceBeds, grass);
+  drawAsphaltDetails(scene, ctx, location.asphaltDetails);
+
+  objectShadows(scene, ctx, location);
+  texture.refresh();
+}
+
+export function drawYard(scene, location) {
+  if (!scene.textures.exists(groundKey)) createTerrain(scene, location);
+  if (!scene.textures.exists(shadeKey)) createShadeMap(scene, location);
+  scene.add.image(0, 0, groundKey).setOrigin(0).setDepth(0);
+  for (const building of location.buildings) {
+    const { x, y, height, texture } = building;
+    scene.add.image(x, y, textureKey(texture)).setOrigin(0).setDepth(y + height);
+  }
+  const cuttableSprites = new Map();
+  const treeSprites = new Map();
+  for (const { id, x, y, texture, cuttable, kind } of location.props) {
+    if (cuttable && isNettleCut(id)) continue;
+    const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setDepth(y);
+    sprite.setPosition(Math.round(x - sprite.width / 2), y - sprite.height);
+    if (cuttable) cuttableSprites.set(id, sprite);
+    if (kind === 'tree') treeSprites.set(id, sprite);
+  }
+  applyEveningLight(scene, location);
+  return { cuttableSprites, treeSprites };
+}

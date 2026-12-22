@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { stairwell, VIEW, yard } from '../src/world/locations.js';
 
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
 
@@ -11,19 +12,19 @@ test('starts centered in the yard, walks, collides, visits the stairwell and ret
 
   const start = await fetchState(page);
   expect(start.scene).toBe('yard');
-  expect(start.player).toEqual({ x: 330, y: 186 });
-  expect(start.camera.x).toBeCloseTo(start.player.x - 192);
-  expect(start.camera.y).toBeCloseTo(start.player.y - 108);
-  expect(await page.evaluate(() => document.querySelector('#game canvas').width)).toBe(384);
+  expect(start.player).toEqual(yard.spawn);
+  expect(start.camera.x).toBeCloseTo(start.player.x - VIEW.width / 2);
+  expect(start.camera.y).toBeCloseTo(start.player.y - VIEW.height / 2);
+  expect(await page.evaluate(() => document.querySelector('#game canvas').width)).toBe(VIEW.width);
 
   await page.keyboard.down('ArrowUp');
-  await expect.poll(async () => (await fetchState(page)).player.y).toBeLessThan(155);
-  await expect.poll(async () => (await fetchState(page)).player.y).toBeCloseTo(152, 0);
+  await expect.poll(async () => (await fetchState(page)).player.y).toBeLessThan(yard.trigger.y + 10);
+  await expect.poll(async () => (await fetchState(page)).player.y).toBeCloseTo(yard.trigger.y + 7, 0);
   await page.keyboard.up('ArrowUp');
   await expect(page.locator('#interaction')).toBeVisible();
   await page.keyboard.press('e');
   await expect(game).toHaveAttribute('data-scene', 'stairwell');
-  expect((await fetchState(page)).player).toEqual({ x: 191, y: 150 });
+  expect((await fetchState(page)).player).toEqual(yard.trigger.targetSpawn);
 
   await page.keyboard.down('ArrowDown');
   await expect(page.locator('#interaction')).toBeVisible();
@@ -34,7 +35,7 @@ test('starts centered in the yard, walks, collides, visits the stairwell and ret
     document.dispatchEvent(new KeyboardEvent('keyup', physicalKey));
   });
   await expect(game).toHaveAttribute('data-scene', 'yard');
-  expect((await fetchState(page)).player).toEqual({ x: 330, y: 174 });
+  expect((await fetchState(page)).player).toEqual(stairwell.trigger.targetSpawn);
   expect(errors).toEqual([]);
 });
 
@@ -55,6 +56,45 @@ test('opens controls and pauses movement until the dialog closes', async ({ page
   await page.keyboard.down('ArrowRight');
   await expect.poll(async () => (await fetchState(page)).player.x).toBeGreaterThan(before.x);
   await page.keyboard.up('ArrowRight');
+});
+
+test('diagonal walking keeps the camera on whole world pixels', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('ArrowDown');
+  const frames = await page.evaluate(async () => {
+    const states = [];
+    for (let i = 0; i < 24; i += 1) {
+      await new Promise(requestAnimationFrame);
+      states.push(window.__LETO_DEBUG__.snapshot());
+    }
+    return states;
+  });
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('ArrowDown');
+  expect(frames.at(-1).player.x).toBeLessThan(frames[0].player.x);
+  expect(frames.at(-1).player.y).toBeGreaterThan(frames[0].player.y);
+  for (const { player, camera } of frames) {
+    expect(camera.x).toBe(Math.round(player.x - VIEW.width / 2));
+    expect(camera.y).toBe(Math.round(player.y - VIEW.height / 2));
+  }
+});
+
+test('trees fade while they overlap the player', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(1800);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('ArrowDown');
+  await page.waitForTimeout(1050);
+  await page.keyboard.up('ArrowDown');
+  await expect.poll(async () => (await fetchState(page)).occludedTrees.length).toBeGreaterThan(0);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(650);
+  await page.keyboard.up('ArrowRight');
+  await expect.poll(async () => (await fetchState(page)).occludedTrees.length).toBe(0);
 });
 
 test('Yandex build calls Game Ready after launch and follows SDK pause events', async ({ page }) => {
