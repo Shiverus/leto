@@ -126,25 +126,10 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
   padding: 0.85cqw;
 }
 
-.inventory-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5cqw;
-  margin: 0 0 0.8cqw;
-}
-
-.inventory-heading h2 {
-  font-size: inherit;
-  color: #e4d6ad;
-}
-
 .inventory button {
   font-size: inherit;
   border-radius: 0;
 }
-
-#inventory-close { padding: 0.5cqw 0.7cqw; }
 
 .inventory-grid {
   display: grid;
@@ -178,7 +163,7 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 .inventory-detail {
   align-self: center;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 1.4cqw;
   width: min(100%, 760px);
@@ -204,7 +189,6 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 
 .inventory-description p { margin: 0; color: #dbd4b9; }
 #inventory-message { min-height: 1.6em; margin-top: 0.4cqw; color: #ffb299; }
-.inventory-detail button { padding: 0.8cqw 1cqw; }
 
 dialog {
   width: min(90vw, 26rem);

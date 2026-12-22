@@ -19,7 +19,6 @@ export function createInventory({ onOpenChange, getItemAction }) {
   const name = document.querySelector('#inventory-item-name');
   const description = document.querySelector('#inventory-item-description');
   const message = document.querySelector('#inventory-message');
-  const use = document.querySelector('#inventory-use');
   const cells = [];
   let selected = 0;
 
@@ -112,8 +111,6 @@ export function createInventory({ onOpenChange, getItemAction }) {
     return true;
   }
 
-  document.querySelector('#inventory-close').addEventListener('click', close);
-  use.addEventListener('click', tryUse);
   select(0, false);
 
   return { isOpen, open, close, handleKey };
