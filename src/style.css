@@ -123,7 +123,7 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 }
 
 .inventory-bag {
-  width: min(41%, 304px);
+  width: min(29%, 304px);
   padding: 0.85cqw;
 }
 
@@ -135,7 +135,7 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 .inventory-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
+  gap: clamp(1px, 0.3cqw, 3px);
 }
 
 .inventory-cell {

@@ -1,5 +1,5 @@
 export const INVENTORY_COLUMNS = 4;
-export const INVENTORY_ROWS = 3;
+export const INVENTORY_ROWS = 5;
 
 export const ITEMS = {
   stick: {

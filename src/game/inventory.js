@@ -50,8 +50,8 @@ export function createInventory({ state, onOpenChange, onEquipmentChange, getIte
       cell.tabIndex = i === selected ? 0 : -1;
     }
     const item = state.itemAt(selected);
-    name.textContent = item?.name ?? 'Пустая ячейка';
-    description.textContent = item?.description ?? 'Здесь пока ничего нет.';
+    name.textContent = item?.name ?? '';
+    description.textContent = item?.description ?? '';
     icon.hidden = !item;
     if (item) icon.src = ICONS[item.id];
     message.textContent = '';
@@ -82,6 +82,7 @@ export function createInventory({ state, onOpenChange, onEquipmentChange, getIte
   function tryUse() {
     if (!isOpen()) return;
     const item = state.itemAt(selected);
+    if (!item) return;
     if (item?.equipable === 1 && canAct()) {
       const equipped = state.toggleEquipment(item.id);
       onEquipmentChange(item.id, equipped);
@@ -89,7 +90,7 @@ export function createInventory({ state, onOpenChange, onEquipmentChange, getIte
       select(selected);
       return;
     }
-    const action = item && canAct() && getItemAction(item);
+    const action = canAct() && getItemAction(item);
     if (!action) {
       message.textContent = 'Действие недоступно';
       return;
@@ -106,9 +107,13 @@ export function createInventory({ state, onOpenChange, onEquipmentChange, getIte
     const row = Math.floor(selected / COLUMNS);
     const offsets = {
       ArrowLeft: column > 0 ? -1 : 0,
+      KeyA: column > 0 ? -1 : 0,
       ArrowRight: column < COLUMNS - 1 ? 1 : 0,
+      KeyD: column < COLUMNS - 1 ? 1 : 0,
       ArrowUp: row > 0 ? -COLUMNS : 0,
+      KeyW: row > 0 ? -COLUMNS : 0,
       ArrowDown: row < ROWS - 1 ? COLUMNS : 0,
+      KeyS: row < ROWS - 1 ? COLUMNS : 0,
     };
     if (Object.hasOwn(offsets, event.code)) {
       event.preventDefault();
