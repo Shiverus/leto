@@ -16,6 +16,7 @@ import { findPullupTarget, Pullups } from './pullups.js';
 import { findArchTarget, ArchClimber } from './arch-climber.js';
 import { findSlideTarget, SlideRide } from './slide.js';
 import { findSwingTarget, SwingRide } from './swing-ride.js';
+import { findCarouselTarget, CarouselRide } from './carousel.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -42,6 +43,7 @@ export class LocationScene extends Phaser.Scene {
     this.eating = null;
     this.truckRide = null;
     this.playground = null;
+    this.carouselVisuals = new Map();
     this.onCellar = false;
     this.ballMotions = new Map();
     this.physics.world.setBounds(0, 0, size.width, size.height);
@@ -82,9 +84,10 @@ export class LocationScene extends Phaser.Scene {
     const camera = this.cameras.main;
     // Arcade keeps sub-pixel precision. Only the camera and render-only shadow
     // are snapped, after physics has applied the movement for this frame.
+    const cameraTarget = this.playground?.cameraTarget ?? player;
     camera.setScroll(
-      Math.round(camera.clampX(player.x - camera.width / 2)),
-      Math.round(camera.clampY(player.y - camera.height / 2)),
+      Math.round(camera.clampX(cameraTarget.x - camera.width / 2)),
+      Math.round(camera.clampY(cameraTarget.y - camera.height / 2)),
     );
     shadow.setPosition(Math.round(player.x), Math.round(player.y) - 2);
     if (location.key === 'yard') player.setDepth(this.onCellar ? 855 : player.y + 0.5);
@@ -350,9 +353,10 @@ export class LocationScene extends Phaser.Scene {
     const arch = findArchTarget(location, player);
     const slide = findSlideTarget(location, player);
     const swing = findSwingTarget(location, player);
+    const carousel = findCarouselTarget(location, player, this.carouselVisuals);
     const nearDoor = canInteract(player, location.trigger);
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
-      : truck ? 'E · Сесть в грузовик' : pullups ? pullups.label : arch ? arch.label : slide ? slide.label : swing ? swing.label : nearDoor ? location.trigger.label : '';
+      : truck ? 'E · Сесть в грузовик' : pullups ? pullups.label : arch ? arch.label : slide ? slide.label : swing ? swing.label : carousel ? carousel.label : nearDoor ? location.trigger.label : '';
     this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
@@ -369,6 +373,8 @@ export class LocationScene extends Phaser.Scene {
       this.beginPlayground(slide, SlideRide);
     } else if (interacting && swing) {
       this.beginPlayground(swing, SwingRide);
+    } else if (interacting && carousel) {
+      this.beginPlayground(carousel, CarouselRide);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });

@@ -663,3 +663,42 @@ test('swing chooses the nearest seat, requires pumping, rotates fully and stops 
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
 });
+
+test('carousel rotates the nearest seat with the rider, accelerates with Q and fades motion lines naturally', async ({ page }) => {
+  test.setTimeout(40_000);
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await page.evaluate(() => window.__LETO_DEBUG__.positionPlayer(933, 634));
+  await expect(page.locator('#interaction')).toContainText('карусель');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'carousel', id: 'carousel-one', seat: 0, phase: 'ride' });
+  const stationary = (await fetchState(page)).player;
+  await page.keyboard.down('q');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('q');
+  const moving = await fetchState(page);
+  expect(moving.playground.presses).toBe(1);
+  expect(moving.player).not.toEqual(stationary);
+  expect(moving.player).toEqual(moving.playground.seatPosition);
+  for (let i = 0; i < 100; i += 1) {
+    await page.keyboard.press('q');
+    await page.waitForTimeout(40);
+    if ((await fetchState(page)).playground.motionLines) break;
+  }
+  const fast = await fetchState(page);
+  expect(fast.playground.motionLines).toBe(true);
+  expect(fast.player).toEqual(fast.playground.seatPosition);
+  await page.waitForTimeout(5000);
+  expect((await fetchState(page)).playground.motionLines).toBe(false);
+  expect((await fetchState(page)).playground.speed).toBeGreaterThan(0);
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground, {timeout: 10_000}).toBeNull();
+  expect((await fetchState(page)).playerCollision).toBe(true);
+  await page.evaluate(() => window.__LETO_DEBUG__.positionPlayer(1599, 1085));
+  await expect(page.locator('#interaction')).toContainText('карусель');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ id: 'carousel-two', phase: 'ride' });
+  expect((await fetchState(page)).player).toEqual((await fetchState(page)).playground.seatPosition);
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+});

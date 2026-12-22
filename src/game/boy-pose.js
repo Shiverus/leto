@@ -57,6 +57,12 @@ export class BoyPose {
     }
   }
 
+  setVisible(visible) {
+    this.graphics.setVisible(visible);
+    this.head.setVisible(visible);
+    this.face?.setVisible(visible);
+  }
+
   destroy() {
     this.graphics.destroy();
     this.head.destroy();
