@@ -554,7 +554,8 @@ test('pigeons fly to the inaccessible southwest, wait until the loft is offscree
   }
 });
 
-test('pullup sections allow front and back hanging, one pull per Q, and reject the tall bar', async ({ page }) => {
+test('pullups get harder from two to seven taps, stop at six, and work facing both ways', async ({ page }) => {
+  test.setTimeout(40_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   const position = (x, y) => page.evaluate(({ x, y }) => window.__LETO_DEBUG__.positionPlayer(x, y), { x, y });
@@ -567,9 +568,26 @@ test('pullup sections allow front and back hanging, one pull per Q, and reject t
     await page.keyboard.press('e');
     await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'pullups', section, facing, phase: 'hang' });
     expect((await fetchState(page)).playerTexture).toBe('hero-walk-empty');
-    await page.keyboard.press('q');
-    await expect.poll(async () => (await fetchState(page)).playground.phase).toBe('pull');
-    await expect.poll(async () => (await fetchState(page)).playground.reps).toBe(1);
+    const hanging = (await fetchState(page)).player.y;
+    for (let n = 1; n <= (section === 0 ? 6 : 1); n += 1) {
+      for (let press = 1; press <= n + 1; press += 1) {
+        await page.keyboard.press('q');
+        await expect.poll(async () => (await fetchState(page)).playground.targetHeight, { intervals: [30, 50] }).toBeCloseTo(press / (n + 1));
+        if (press < n + 1) {
+          await expect.poll(async () => (await fetchState(page)).playground.height).toBeCloseTo(press / (n + 1), 2);
+          expect((await fetchState(page)).player.y).toBeLessThan(hanging);
+          expect((await fetchState(page)).playground.reps).toBe(n - 1);
+        }
+      }
+      await expect.poll(async () => (await fetchState(page)).playground.reps).toBe(n);
+    }
+    if (section === 0) {
+      await expect(page.locator('#world-message')).toHaveText('больше не могу, руки устали');
+      await page.keyboard.press('q');
+      await page.waitForTimeout(300);
+      expect((await fetchState(page)).playground).toMatchObject({ reps: 6, height: 0, targetHeight: 0 });
+      await expect(page.locator('#interaction')).toHaveText('E · Спрыгнуть');
+    }
     await page.keyboard.press('e');
     await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
     expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');

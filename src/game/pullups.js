@@ -1,4 +1,5 @@
 import { BoyPose } from './boy-pose.js';
+import { advancePullupMotion, createPullupMotion, PULLUP_LIMIT } from '../world/pullup-motion.js';
 
 const SECTIONS = [
   { x: -35, y: -31 },
@@ -36,7 +37,7 @@ export class Pullups {
     this.facing = exit.y < target.prop.y - 8 ? 'down' : 'up';
     this.phase = target.section === 2 ? 'fail' : 'jump';
     this.elapsed = 0;
-    this.reps = 0;
+    this.motion = createPullupMotion();
     this.draw();
     scene.ui.showInteraction('');
   }
@@ -51,12 +52,12 @@ export class Pullups {
       hipX = lerp(this.exit.x, x, t);
       hipY = lerp(this.exit.y - 6, hipY, t) - Math.sin(Math.PI * t) * 7;
       reach = t;
-    } else if (this.phase === 'pull') {
-      hipY -= Math.sin(Math.PI * Math.min(1, this.elapsed / 680)) * 11;
+    } else if (this.phase === 'exercise') {
+      hipY -= this.motion.height * 11;
     } else if (this.phase === 'drop') {
       const t = Math.min(1, this.elapsed / 360);
       hipX = lerp(x, this.exit.x, t);
-      hipY = lerp(hipY, this.exit.y - 6, t) - Math.sin(Math.PI * t) * 3;
+      hipY = lerp(hipY - this.motion.height * 11, this.exit.y - 6, t) - Math.sin(Math.PI * t) * 3;
       reach = 1 - t;
     } else if (this.phase === 'fail') {
       const t = this.elapsed % 420 / 420;
@@ -78,22 +79,22 @@ export class Pullups {
   advance(delta, input) {
     this.elapsed += delta;
     if (this.phase === 'jump' && this.elapsed >= 380) {
-      this.phase = 'hang';
+      this.phase = 'exercise';
       this.elapsed = 0;
       this.scene.ui.showInteraction('Q · Подтянуться   E · Спрыгнуть');
-    } else if (this.phase === 'hang') {
+    } else if (this.phase === 'exercise') {
       if (input.interact) {
         this.phase = 'drop';
         this.elapsed = 0;
         this.scene.ui.showInteraction('');
-      } else if (input.action) {
-        this.phase = 'pull';
-        this.elapsed = 0;
+      } else {
+        const before = this.motion.reps;
+        advancePullupMotion(this.motion, delta, input.action);
+        if (before < PULLUP_LIMIT && this.motion.reps === PULLUP_LIMIT) {
+          this.scene.ui.showWorldMessage('больше не могу, руки устали');
+          this.scene.ui.showInteraction('E · Спрыгнуть');
+        }
       }
-    } else if (this.phase === 'pull' && this.elapsed >= 680) {
-      this.reps += 1;
-      this.phase = 'hang';
-      this.elapsed = 0;
     } else if (this.phase === 'drop' && this.elapsed >= 360) {
       return true;
     } else if (this.phase === 'fail' && this.elapsed >= 1260) {
@@ -106,7 +107,8 @@ export class Pullups {
 
   snapshot() {
     return { kind: 'pullups', id: this.target.prop.id, section: this.target.section,
-      phase: this.phase, facing: this.facing, reps: this.reps };
+      phase: this.phase === 'exercise' ? this.motion.phase : this.phase, facing: this.facing,
+      reps: this.motion.reps, height: this.motion.height, targetHeight: this.motion.target, presses: this.motion.presses };
   }
 
   destroy() {

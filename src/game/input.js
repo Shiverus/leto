@@ -5,13 +5,13 @@ const GAME_KEYS = new Set([
 
 export function createGameInput(isEnabled) {
   const pressed = new Set();
-  let interaction = false;
-  let action = false;
+  let interaction = 0;
+  let action = 0;
 
   function reset() {
     pressed.clear();
-    interaction = false;
-    action = false;
+    interaction = 0;
+    action = 0;
   }
 
   window.addEventListener('keydown', (event) => {
@@ -19,9 +19,9 @@ export function createGameInput(isEnabled) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
     if (event.code === 'KeyE' && !event.repeat && !pressed.has(event.code)) {
-      interaction = true;
+      interaction += 1;
     }
-    if (event.code === 'KeyQ' && !event.repeat && !pressed.has(event.code)) action = true;
+    if (event.code === 'KeyQ' && !event.repeat && !pressed.has(event.code)) action += 1;
     pressed.add(event.code);
   });
 
@@ -40,12 +40,12 @@ export function createGameInput(isEnabled) {
     },
     takeAction() {
       const requested = action;
-      action = false;
+      action = 0;
       return requested;
     },
     takeInteraction() {
       const requested = interaction;
-      interaction = false;
+      interaction = 0;
       return requested;
     },
   };
