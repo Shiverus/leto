@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canInteract, getMovement, locations, PLAYER_SPEED, VIEW, yard } from '../src/world/locations.js';
+import { activeSolids, canInteract, cutNettle, getMovement, locations, PLAYER_SPEED, resetCutNettles, VIEW, yard } from '../src/world/locations.js';
+import { findNettleTarget } from '../src/world/interaction.js';
 
 test('diagonal movement has the same speed as axis-aligned movement', () => {
   assert.equal(PLAYER_SPEED, 78 * 1.5);
@@ -62,34 +63,31 @@ test('all placed yard objects have a footprint or compound car collision', () =>
   }
 });
 
-test('the ring and hidden passage are connected while the outer edges stay closed', () => {
-  const step = 4;
-  // Sample positions of the player's 10 × 7 foot-aligned physics body.
+function scanYard() {
+  const step = 2;
   const columns = Math.floor((yard.size.width - 10) / step) + 1;
   const rows = Math.floor((yard.size.height - 7) / step) + 1;
-  const cells = new Uint8Array(columns * rows);
+  const cells = new Uint8Array(columns * rows).fill(1);
   const indexOf = (x, y) => Math.round((y - 7) / step) * columns + Math.round((x - 5) / step);
-  for (let row = 0; row < rows; row += 1) {
-    const y = 7 + row * step;
-    for (let column = 0; column < columns; column += 1) {
-      const x = 5 + column * step;
-      const blocked = yard.solids.some((solid) => (
-        x + 5 > solid.x && x - 5 < solid.x + solid.width
-        && y > solid.y && y - 7 < solid.y + solid.height
-      ));
-      cells[row * columns + column] = blocked ? 0 : 1;
+  // Rasterize rectangles expanded by the 10 × 7 foot-aligned player body.
+  for (const solid of activeSolids(yard)) {
+    const left = Math.max(0, Math.floor((solid.x - 10) / step) + 1);
+    const right = Math.min(columns - 1, Math.ceil((solid.x + solid.width) / step) - 1);
+    const top = Math.max(0, Math.floor((solid.y - 7) / step) + 1);
+    const bottom = Math.min(rows - 1, Math.ceil((solid.y + solid.height) / step) - 1);
+    for (let y = top; y <= bottom; y += 1) {
+      if (left <= right) cells.fill(0, y * columns + left, y * columns + right + 1);
     }
   }
-
   const start = indexOf(yard.spawn.x, yard.spawn.y);
   assert.equal(cells[start], 1);
   const queue = [start];
   cells[start] = 2;
   for (let i = 0; i < queue.length; i += 1) {
     const index = queue[i];
-    const column = index % columns;
-    const row = Math.floor(index / columns);
-    for (const [nx, ny] of [[column - 1, row], [column + 1, row], [column, row - 1], [column, row + 1]]) {
+    const x = index % columns;
+    const y = Math.floor(index / columns);
+    for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
       const next = ny * columns + nx;
       if (nx >= 0 && nx < columns && ny >= 0 && ny < rows && cells[next] === 1) {
         cells[next] = 2;
@@ -97,11 +95,57 @@ test('the ring and hidden passage are connected while the outer edges stay close
       }
     }
   }
-
-  for (const [x, y] of [[1300, 358], [1715, 700], [1300, 1189], [785, 700], [100, 350], [717, 673], [400, 675]]) {
-    assert.equal(cells[indexOf(x, y)], 2, `${x}, ${y}`);
+  let free = 0;
+  let reachable = 0;
+  for (let y = 595; y <= 838; y += step) {
+    for (let x = 29; x <= 665; x += step) {
+      const cell = cells[indexOf(x, y)];
+      if (cell) free += 1;
+      if (cell === 2) reachable += 1;
+    }
   }
-  for (const [x, y] of [[400, 1000], [1250, 1310], [200, 60]]) {
-    assert.notEqual(cells[indexOf(x, y)], 2, `${x}, ${y}`);
+  return { free, reachable, canReach: (x, y) => cells[indexOf(x, y)] === 2 };
+}
+
+test('the ring remains connected and the thicket behind garages opens only through reachable nettle cuts', () => {
+  resetCutNettles();
+  try {
+    let state = scanYard();
+    for (const [x, y] of [[1300, 358], [1715, 700], [1300, 1189], [785, 700], [100, 350]]) {
+      assert.ok(state.canReach(x, y), `${x}, ${y}`);
+    }
+    for (const [x, y] of [[400, 1000], [1250, 1310], [200, 60]]) {
+      assert.ok(!state.canReach(x, y), `${x}, ${y}`);
+    }
+    assert.equal(state.reachable, 0, 'the secret grove is inaccessible before cutting');
+    const cuts = [];
+    const secret = yard.props.filter(({ id }) => id.startsWith('secret-nettle'));
+    while (cuts.length < secret.length) {
+      let target;
+      // A cut must have a genuinely reachable player stance and an unobstructed facing ray.
+      for (let y = 599; y <= 821 && !target; y += 2) {
+        for (let x = 595; x <= 791 && !target; x += 2) {
+          if (!state.canReach(x, y)) continue;
+          for (const direction of ['left', 'right', 'up', 'down']) {
+            const candidate = findNettleTarget(yard, { x, y }, direction, true);
+            if (candidate?.id.startsWith('secret-nettle')) {
+              target = candidate;
+              break;
+            }
+          }
+        }
+      }
+      if (!target) break;
+      cuts.push(target.id);
+      cutNettle(target.id);
+      state = scanYard();
+      if (cuts.length === 1) assert.ok(!state.canReach(54, 690), 'one cut does not open the whole grove');
+    }
+    assert.equal(cuts.length, secret.length, `accessible nettles: ${cuts.join(', ')}`);
+    for (const [x, y] of [[54, 690], [270, 700], [480, 690]]) assert.ok(state.canReach(x, y), `clearing ${x}, ${y}`);
+    assert.ok(state.free <= 32227 * 0.25, `free area after all cuts: ${state.free} samples`);
+    assert.ok(state.reachable >= state.free * 0.95, 'cleared area remains walkable');
+  } finally {
+    resetCutNettles();
   }
 });

@@ -272,6 +272,44 @@ test('garage shrubs block the player at their footprint', async ({ page }) => {
   }
 });
 
+test('the secret grove is physically closed until the tangled entrance nettles are cut', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await positionPlayer(page, 785, 659);
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => (await fetchState(page)).player.x, { intervals: [20, 40, 60] }).toBeCloseTo(770, 0);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('e');
+  expect((await fetchState(page)).cutNettles).toEqual([]);
+  await page.keyboard.press('i');
+  await page.keyboard.press('e');
+  await page.keyboard.press('Escape');
+  // Each stance is reachable in the geometry flood test after the preceding cut.
+  for (const [id, x, y, key, direction] of [
+    ['secret-nettle-six', 759, 635, 'ArrowDown', 'down'],
+    ['secret-nettle', 759, 643, 'ArrowLeft', 'left'],
+    ['secret-nettle-three', 703, 645, 'ArrowLeft', 'left'],
+    ['secret-nettle-two', 687, 645, 'ArrowDown', 'down'],
+    ['secret-nettle-five', 651, 655, 'ArrowLeft', 'left'],
+    ['secret-nettle-four', 625, 655, 'ArrowDown', 'down'],
+    ['secret-nettle-seven', 665, 659, 'ArrowDown', 'down'],
+    ['secret-nettle-eight', 761, 711, 'ArrowDown', 'down'],
+  ]) {
+    await positionPlayer(page, x, y);
+    await page.keyboard.down(key);
+    await expect.poll(async () => (await fetchState(page)).facing, { intervals: [10, 20, 40] }).toBe(direction);
+    await page.keyboard.up(key);
+    await expect(page.locator('#interaction')).toContainText('Срубить крапиву');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).cutNettles).toContain(id);
+    await expect.poll(async () => (await fetchState(page)).swinging).toBe(false);
+  }
+  await positionPlayer(page, 785, 659);
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => (await fetchState(page)).player.x, { intervals: [20, 40, 60] }).toBeLessThan(630);
+  await page.keyboard.up('ArrowLeft');
+});
+
 test('the resting football blocks walking and moves only after the kick pose', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
