@@ -249,7 +249,11 @@ const perimeterProps = [
   place('garage-tree-eight', 'tree-3', 378, 815, [14, 9], { kind: 'tree' }),
   place('garage-tree-nine', 'tree-1', 517, 801, [14, 9], { kind: 'tree' }),
   place('garage-tree-ten', 'tree-4', 630, 792, [14, 9], { kind: 'tree' }),
-  place('gaz-66', 'truck-gaz66', 700, 936, [72, 136]),
+  place('gaz-66', 'truck-gaz66', 700, 936, [72, 136], {
+    kind: 'truck',
+    door: { left: 41, right: 61, top: -37, bottom: -7 },
+    seat: { x: 15, y: -17 },
+  }),
 
   place('zhiguli', 'car-zhiguli', 778, 1296, [0, 0]),
   ...parkedCars,

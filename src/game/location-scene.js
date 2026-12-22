@@ -8,6 +8,8 @@ import { createPlayer, preloadPlayer, setPlayerStick, showPlayerFrame } from './
 import { drawStickSwing, SWING_DURATION, SWING_IMPACT } from './stick-swing.js';
 import { drawKickPose, KICK_DURATION, KICK_IMPACT } from './kick-pose.js';
 import { drawEatingPose, EATING_DURATION } from './eating-pose.js';
+import { findTruckDoor, truckSeat } from '../world/truck.js';
+import { drawTruckDriver } from './truck-driver.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -32,6 +34,7 @@ export class LocationScene extends Phaser.Scene {
     this.leafBursts = [];
     this.kick = null;
     this.eating = null;
+    this.truckRide = null;
     this.ballMotions = new Map();
     this.physics.world.setBounds(0, 0, size.width, size.height);
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls }
@@ -182,7 +185,7 @@ export class LocationScene extends Phaser.Scene {
   }
 
   canBeginEating() {
-    return !this.swing && !this.kick && !this.eating && !this.transitioning;
+    return !this.swing && !this.kick && !this.eating && !this.truckRide && !this.transitioning;
   }
 
   beginEating(onComplete) {
@@ -207,6 +210,35 @@ export class LocationScene extends Phaser.Scene {
     }
   }
 
+  enterTruck(truck) {
+    const exit = { x: this.player.x, y: this.player.y };
+    const seat = truckSeat(truck);
+    this.player.setVelocity(0, 0);
+    this.player.body.reset(seat.x, seat.y);
+    this.player.body.enable = false;
+    this.player.setVisible(false);
+    this.shadow.setVisible(false);
+    this.truckRide = { truck, exit, elapsed: 0, graphics: this.add.graphics() };
+    drawTruckDriver(this.truckRide);
+    this.ui.showInteraction('E · Выйти из грузовика');
+    this.syncView();
+  }
+
+  leaveTruck() {
+    const { exit, graphics } = this.truckRide;
+    graphics.destroy();
+    this.truckRide = null;
+    this.player.body.reset(exit.x, exit.y);
+    this.player.body.enable = true;
+    this.player.setVisible(true);
+    this.shadow.setVisible(true);
+    this.direction = 'left';
+    showPlayerFrame(this.player, this.direction, false, 0);
+    this.gameInput.reset();
+    this.ui.showInteraction('');
+    this.syncView();
+  }
+
   update(time, delta) {
     if (this.paused || this.transitioning) return;
 
@@ -227,6 +259,14 @@ export class LocationScene extends Phaser.Scene {
       this.advanceEating(delta);
       return;
     }
+    if (this.truckRide) {
+      if (this.gameInput.takeInteraction()) this.leaveTruck();
+      else {
+        this.truckRide.elapsed += delta;
+        drawTruckDriver(this.truckRide);
+      }
+      return;
+    }
 
     const { player, location } = this;
     const { horizontal, vertical } = this.gameInput.movement();
@@ -240,14 +280,18 @@ export class LocationScene extends Phaser.Scene {
 
     const nettle = findNettleTarget(location, player, this.direction, this.stickEquipped);
     const ball = findBallKick(location, player, this.direction, this.ballMotions);
+    const truck = findTruckDoor(location, player);
     const nearDoor = canInteract(player, location.trigger);
-    const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч' : nearDoor ? location.trigger.label : '';
+    const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
+      : truck ? 'E · Сесть в грузовик' : nearDoor ? location.trigger.label : '';
     this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
       this.beginSwing(nettle);
     } else if (interacting && ball) {
       this.beginKick(ball);
+    } else if (interacting && truck) {
+      this.enterTruck(truck);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });
@@ -263,6 +307,9 @@ export class LocationScene extends Phaser.Scene {
       swinging: Boolean(this.swing),
       kicking: this.kick ? { heel: this.kick.heel, direction: this.kick.launchDirection, pose: this.kick.sprite.texture.key } : null,
       eating: this.eating ? { direction: this.direction, elapsed: this.eating.elapsed } : null,
+      truckRide: this.truckRide ? { id: this.truckRide.truck.id, angle: this.truckRide.steeringAngle } : null,
+      playerVisible: this.player.visible,
+      playerCollision: this.player.body.enable,
       balls: [...this.balls.values()].map(({ prop }) => ({ id: prop.id, ...getBallPosition(prop), flying: this.ballMotions.has(prop.id) })),
       leafBursts: this.leafBursts.length,
       cutNettles: (this.location.props ?? []).filter((prop) => prop.cuttable && isNettleCut(prop.id)).map(({ id }) => id),

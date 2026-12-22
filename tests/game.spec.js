@@ -310,6 +310,48 @@ test('the secret grove is physically closed until the tangled entrance nettles a
   await page.keyboard.up('ArrowLeft');
 });
 
+test('the truck accepts entry only at the right door, animates steering and restores the hero on exit', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  for (const [x, y] of [[650, 914], [751, 850], [780, 914]]) {
+    await positionPlayer(page, x, y);
+    await expect(page.locator('#interaction')).not.toContainText('Сесть в грузовик');
+    await page.keyboard.press('e');
+    await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    });
+    expect((await fetchState(page)).truckRide).toBeNull();
+  }
+  await positionPlayer(page, 750, 914);
+  await expect(page.locator('#interaction')).toContainText('Сесть в грузовик');
+  await page.keyboard.press('e');
+  await expect(page.locator('#interaction')).toContainText('Выйти из грузовика');
+  const seated = await fetchState(page);
+  expect(seated.player).toEqual({ x: 715, y: 919 });
+  expect(seated.playerVisible).toBe(false);
+  expect(seated.playerCollision).toBe(false);
+  await expect.poll(async () => (await fetchState(page)).truckRide.angle).toBeGreaterThan(0.5);
+  await expect.poll(async () => (await fetchState(page)).truckRide.angle).toBeLessThan(-0.5);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(140);
+  await page.keyboard.up('ArrowRight');
+  expect((await fetchState(page)).player).toEqual(seated.player);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Управление' })).toBeVisible();
+  const pausedAngle = (await fetchState(page)).truckRide.angle;
+  await page.waitForTimeout(130);
+  expect((await fetchState(page)).truckRide.angle).toBe(pausedAngle);
+  await page.getByRole('button', { name: 'Вернуться в игру' }).click();
+  await expect.poll(async () => (await fetchState(page)).paused).toBe(false);
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).truckRide).toBeNull();
+  const exited = await fetchState(page);
+  expect(exited.player).toEqual({ x: 750, y: 914 });
+  expect(exited.playerVisible).toBe(true);
+  expect(exited.playerCollision).toBe(true);
+});
+
 test('the resting football blocks walking and moves only after the kick pose', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
