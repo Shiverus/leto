@@ -97,27 +97,79 @@ test('trees fade while they overlap the player', async ({ page }) => {
   await expect.poll(async () => (await fetchState(page)).occludedTrees.length).toBe(0);
 });
 
-test('inventory navigates with arrows, pauses movement and uses the stick near nettles', async ({ page }) => {
+test('inventory equips and unequips the stick, keeps its blue selection and consumes the sandwich', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   const inventory = page.getByRole('dialog', { name: 'Рюкзак' });
+  expect((await fetchState(page)).playerTexture).toBe('hero-walk-empty');
   await page.keyboard.press('i');
   await expect(inventory).toBeVisible();
   await expect.poll(async () => (await fetchState(page)).paused).toBe(true);
   const before = (await fetchState(page)).player;
-  await page.keyboard.press('ArrowRight');
-  await expect(inventory.getByRole('button', { name: 'Пустая ячейка 2' })).toHaveAttribute('aria-pressed', 'true');
+  const stick = inventory.getByRole('button', { name: 'Деревянная палка' });
   await page.keyboard.press('e');
-  await expect(inventory.getByRole('status')).toHaveText('Действие недоступно');
-  await page.keyboard.press('ArrowLeft');
-  await expect(inventory.getByRole('heading', { name: 'Деревянная палка' })).toBeVisible();
+  await expect(inventory).toBeVisible();
+  await expect(stick).toHaveAttribute('data-equipped', 'true');
+  expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');
+  await page.keyboard.press('ArrowRight');
+  await expect(inventory.getByRole('button', { name: 'Детская лопатка' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(stick).toHaveAttribute('data-equipped', 'true');
+  await expect(stick).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('e');
   await expect(inventory.getByRole('status')).toHaveText('Действие недоступно');
   expect((await fetchState(page)).player).toEqual(before);
+  await page.keyboard.press('ArrowRight');
+  await expect(inventory.getByRole('heading', { name: 'Бутерброд' })).toBeVisible();
+  await page.keyboard.press('e');
+  await expect(inventory).toBeHidden();
+  await expect(page.locator('#world-message')).toHaveText('Бутерброд съеден');
+  await expect.poll(async () => (await fetchState(page)).paused).toBe(false);
+  await page.keyboard.press('i');
+  await expect(inventory.getByRole('button', { name: 'Пустая ячейка 3' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('e');
+  await expect(inventory.getByRole('status')).toHaveText('Действие недоступно');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('e');
+  await expect(inventory).toBeVisible();
+  await expect(stick).toHaveAttribute('data-equipped', 'false');
+  expect((await fetchState(page)).playerTexture).toBe('hero-walk-empty');
+  await page.keyboard.press('e');
   await page.keyboard.press('Escape');
   await expect(inventory).toBeHidden();
-  await expect.poll(async () => (await fetchState(page)).paused).toBe(false);
+  await page.keyboard.down('ArrowUp');
+  await expect(page.locator('#interaction')).toBeVisible();
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.press('e');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'stairwell');
+  expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');
+  await page.keyboard.press('i');
+  await expect(stick).toHaveAttribute('data-equipped', 'true');
+  await expect(inventory.getByRole('button', { name: 'Пустая ячейка 3' })).toBeVisible();
+});
 
+test('the shovel closes inventory and shows the coupled phrase near a sandbox', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const inventory = page.getByRole('dialog', { name: 'Рюкзак' });
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => (await fetchState(page)).player.x, { intervals: [20, 40, 60] }).toBeLessThan(1418);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(async () => (await fetchState(page)).player.y, { intervals: [20, 40, 60] }).toBeGreaterThan(564);
+  await page.keyboard.up('ArrowDown');
+  await page.keyboard.press('i');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('e');
+  await expect(inventory).toBeHidden();
+  await expect(page.locator('#world-message')).toHaveText('можно лепить куличики');
+  await page.keyboard.press('i');
+  await expect(inventory.getByRole('button', { name: 'Детская лопатка' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('only the equipped stick cuts nettles in the yard', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   await page.keyboard.down('ArrowRight');
   await expect.poll(async () => (await fetchState(page)).player.x, { intervals: [20, 40, 60] }).toBeGreaterThan(1710);
   await page.keyboard.up('ArrowRight');
@@ -125,19 +177,22 @@ test('inventory navigates with arrows, pauses movement and uses the stick near n
   await expect.poll(async () => (await fetchState(page)).player.y, { timeout: 10000, intervals: [20, 40, 60] }).toBeGreaterThan(910);
   await page.keyboard.up('ArrowDown');
   await page.keyboard.down('ArrowLeft');
-  await expect(page.locator('#interaction')).toContainText('Срубить крапиву');
+  await expect.poll(async () => (await fetchState(page)).player.x, { intervals: [20, 40, 60] }).toBeLessThan(1680);
   await page.keyboard.up('ArrowLeft');
-  await page.keyboard.press('i');
-  await expect(inventory).toBeVisible();
+  await expect(page.locator('#interaction')).toBeHidden();
   await page.keyboard.press('e');
-  await expect(inventory).toBeHidden();
-  await expect.poll(async () => (await fetchState(page)).paused).toBe(false);
-  const cut = await page.evaluate(async () => {
+  const cutNettles = () => page.evaluate(async () => {
     const { yard, isNettleCut } = await import('/src/world/locations.js');
     return yard.props.filter((prop) => prop.cuttable && isNettleCut(prop.id)).map((prop) => prop.id);
   });
-  expect(cut).toHaveLength(1);
-  expect(cut[0]).toMatch(/^power-nettle-/);
+  expect(await cutNettles()).toEqual([]);
+  await page.keyboard.press('i');
+  await page.keyboard.press('e');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#interaction')).toContainText('Срубить крапиву');
+  await page.keyboard.press('e');
+  await expect.poll(cutNettles).toHaveLength(1);
+  expect((await cutNettles())[0]).toMatch(/^power-nettle-/);
 });
 
 test('Yandex build calls Game Ready after launch and follows SDK pause events', async ({ page }) => {

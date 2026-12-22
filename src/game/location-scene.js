@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { drawLocation, preloadLocation } from '../world/draw-location.js';
 import { activeSolids, canInteract, cutNettle, getMovement, isNettleCut } from '../world/locations.js';
-import { createPlayer, preloadPlayer, showPlayerFrame } from './player.js';
+import { createPlayer, preloadPlayer, setPlayerStick, showPlayerFrame } from './player.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -21,6 +21,7 @@ export class LocationScene extends Phaser.Scene {
     const spawn = data?.spawn ?? this.location.spawn;
     this.direction = this.location.key === 'stairwell' ? 'up' : 'down';
     this.transitioning = false;
+    this.stickEquipped = false;
     this.physics.world.setBounds(0, 0, size.width, size.height);
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites }
       = drawLocation(this, this.location));
@@ -83,6 +84,11 @@ export class LocationScene extends Phaser.Scene {
     }
   }
 
+  setStickEquipped(equipped) {
+    this.stickEquipped = equipped;
+    setPlayerStick(this.player, equipped);
+  }
+
   nearestNettle() {
     return (this.location.props ?? [])
       .filter(({ cuttable, id }) => cuttable && !isNettleCut(id))
@@ -110,7 +116,7 @@ export class LocationScene extends Phaser.Scene {
     else if (horizontal !== 0) this.direction = horizontal < 0 ? 'left' : 'right';
     showPlayerFrame(player, this.direction, moving, time);
 
-    const nettle = this.nearestNettle();
+    const nettle = this.stickEquipped ? this.nearestNettle() : undefined;
     const nearDoor = canInteract(player, location.trigger);
     this.ui.showInteraction(nettle ? 'E · Срубить крапиву' : nearDoor ? location.trigger.label : '');
     const interacting = this.gameInput.takeInteraction();
@@ -126,6 +132,7 @@ export class LocationScene extends Phaser.Scene {
     return {
       scene: this.location.key,
       player: { x: this.player.x, y: this.player.y },
+      playerTexture: this.player.texture.key,
       camera: { x: this.cameras.main.scrollX, y: this.cameras.main.scrollY },
       paused: this.paused,
       occludedTrees: [...this.treeSprites.entries()]

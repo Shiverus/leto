@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import './style.css';
 import { createGameInput } from './game/input.js';
 import { createInventory } from './game/inventory.js';
+import { createInventoryState } from './game/items.js';
+import { resolveItemAction } from './game/item-actions.js';
 import { LocationScene } from './game/location-scene.js';
 import { locations, VIEW } from './world/locations.js';
 import { createPlatform } from './platform/yandex.js';
@@ -9,6 +11,7 @@ import { createPlatform } from './platform/yandex.js';
 const shell = document.querySelector('#game-shell');
 const loading = document.querySelector('#loading');
 const interaction = document.querySelector('#interaction');
+const worldMessage = document.querySelector('#world-message');
 const controls = document.querySelector('#controls');
 const openControls = document.querySelector('#controls-open');
 const openInventory = document.querySelector('#inventory-open');
@@ -16,14 +19,19 @@ const pauseReasons = new Set();
 let currentScene;
 let ready = false;
 let promptText = '';
+let messageTimer;
 const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
+// Initial items for the playable prototype; equipment is empty on every new game.
+const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich']);
 const inventory = createInventory({
+  state: inventoryState,
   onOpenChange: (open) => setPauseReason('inventory', open),
-  getItemAction(id) {
-    if (id !== 'stick' || !currentScene || pauseReasons.has('platform') || document.hidden) return null;
-    const scene = currentScene;
-    const nettle = scene.nearestNettle();
-    return nettle ? () => scene.removeNettle(nettle) : null;
+  canAct: () => ready && !pauseReasons.has('platform') && !document.hidden,
+  onEquipmentChange(id, equipped) {
+    if (id === 'stick') currentScene?.setStickEquipped(equipped);
+  },
+  getItemAction(item) {
+    return resolveItemAction(item, currentScene, inventoryState, showWorldMessage);
   },
 });
 
@@ -37,6 +45,19 @@ function showInteraction(label) {
   promptText = label;
   interaction.textContent = label;
   interaction.hidden = !label || pauseReasons.size > 0;
+}
+
+function clearWorldMessage() {
+  clearTimeout(messageTimer);
+  worldMessage.textContent = '';
+  worldMessage.hidden = true;
+}
+
+function showWorldMessage(text) {
+  clearWorldMessage();
+  worldMessage.textContent = text;
+  worldMessage.hidden = pauseReasons.size > 0;
+  messageTimer = setTimeout(clearWorldMessage, 3500);
 }
 
 function setPauseReason(reason, paused) {
@@ -53,11 +74,14 @@ function syncPause() {
   const paused = pauseReasons.size > 0;
   if (currentScene && currentScene.paused !== paused) currentScene.setPause(paused);
   interaction.hidden = paused || !promptText;
+  worldMessage.hidden = paused || !worldMessage.textContent;
   platform.setActive(ready && !paused);
 }
 
 function locationReady(scene) {
   currentScene = scene;
+  scene.setStickEquipped(inventoryState.isEquipped('stick'));
+  clearWorldMessage();
   shell.dataset.scene = scene.location.key;
   syncPause();
 

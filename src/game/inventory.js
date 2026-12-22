@@ -1,17 +1,11 @@
 import stickIcon from '../assets/items/stick.png';
+import shovelIcon from '../assets/items/shovel.png';
+import sandwichIcon from '../assets/items/sandwich.png';
+import { INVENTORY_COLUMNS as COLUMNS, INVENTORY_ROWS as ROWS } from './items.js';
 
-const COLUMNS = 4;
-const ROWS = 3;
-const ITEMS = [
-  {
-    id: 'stick',
-    name: 'Деревянная палка',
-    description: 'Крепкая ветка. Ею можно срубить крапиву, если подойти поближе.',
-    icon: stickIcon,
-  },
-];
+const ICONS = { stick: stickIcon, shovel: shovelIcon, sandwich: sandwichIcon };
 
-export function createInventory({ onOpenChange, getItemAction }) {
+export function createInventory({ state, onOpenChange, onEquipmentChange, getItemAction, canAct }) {
   const panel = document.querySelector('#inventory');
   const toggle = document.querySelector('#inventory-open');
   const grid = document.querySelector('#inventory-grid');
@@ -23,20 +17,30 @@ export function createInventory({ onOpenChange, getItemAction }) {
   let selected = 0;
 
   for (let index = 0; index < COLUMNS * ROWS; index += 1) {
-    const item = ITEMS[index];
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className = 'inventory-cell';
-    cell.setAttribute('aria-label', item?.name ?? `Пустая ячейка ${index + 1}`);
-    if (item) {
-      const image = document.createElement('img');
-      image.src = item.icon;
-      image.alt = '';
-      cell.append(image);
-    }
     cell.addEventListener('click', () => select(index));
     grid.append(cell);
     cells.push(cell);
+  }
+
+  function renderItems() {
+    for (const [index, cell] of cells.entries()) {
+      const item = state.itemAt(index);
+      const equipped = Boolean(item && state.isEquipped(item.id));
+      cell.setAttribute('aria-label', item?.name ?? `Пустая ячейка ${index + 1}`);
+      cell.dataset.equipped = String(equipped);
+      if (equipped) cell.setAttribute('aria-description', 'Экипировано');
+      else cell.removeAttribute('aria-description');
+      cell.replaceChildren();
+      if (item) {
+        const image = document.createElement('img');
+        image.src = ICONS[item.id];
+        image.alt = '';
+        cell.append(image);
+      }
+    }
   }
 
   function select(index, focus = true) {
@@ -45,11 +49,11 @@ export function createInventory({ onOpenChange, getItemAction }) {
       cell.setAttribute('aria-pressed', String(i === selected));
       cell.tabIndex = i === selected ? 0 : -1;
     }
-    const item = ITEMS[selected];
+    const item = state.itemAt(selected);
     name.textContent = item?.name ?? 'Пустая ячейка';
     description.textContent = item?.description ?? 'Здесь пока ничего нет.';
     icon.hidden = !item;
-    if (item) icon.src = item.icon;
+    if (item) icon.src = ICONS[item.id];
     message.textContent = '';
     if (focus) cells[selected].focus({ preventScroll: true });
   }
@@ -63,6 +67,7 @@ export function createInventory({ onOpenChange, getItemAction }) {
     panel.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     onOpenChange(true);
+    renderItems();
     select(selected);
   }
 
@@ -76,14 +81,23 @@ export function createInventory({ onOpenChange, getItemAction }) {
 
   function tryUse() {
     if (!isOpen()) return;
-    const item = ITEMS[selected];
-    const action = item && getItemAction(item.id);
+    const item = state.itemAt(selected);
+    if (item?.equipable === 1 && canAct()) {
+      const equipped = state.toggleEquipment(item.id);
+      onEquipmentChange(item.id, equipped);
+      renderItems();
+      select(selected);
+      return;
+    }
+    const action = item && canAct() && getItemAction(item);
     if (!action) {
       message.textContent = 'Действие недоступно';
       return;
     }
     close();
     action();
+    renderItems();
+    select(selected, false);
   }
 
   function handleKey(event) {
@@ -111,6 +125,7 @@ export function createInventory({ onOpenChange, getItemAction }) {
     return true;
   }
 
+  renderItems();
   select(0, false);
 
   return { isOpen, open, close, handleKey };
