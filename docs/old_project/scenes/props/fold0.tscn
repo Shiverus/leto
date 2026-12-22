@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/fold0.png" id="2"]
+
+[node name="fold0" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-56, -60)
+script = ExtResource("1")
+kind = "fold"
+footprint = Vector2(41, 30)

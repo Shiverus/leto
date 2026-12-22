@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/mail.png" id="2"]
+
+[node name="mail" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-61, -47)
+script = ExtResource("1")
+kind = "mail"
+footprint = Vector2(120, 48)

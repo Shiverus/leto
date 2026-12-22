@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://yard_props/globe.gd" id="1"]
+[ext_resource type="Texture2D" path="res://yard_props/props/globe_kids.png" id="2"]
+
+[node name="globe_kids" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-59, -119)
+script = ExtResource("1")
+kind = "globe_kids"
+footprint = Vector2(89, 38)
+caption = "Лазалка-шар"
+description = "— Чур, я следующий!\n— Ага, сейчас. Я ещё вниз головой не висел!"

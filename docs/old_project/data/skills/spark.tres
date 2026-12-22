@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/skill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Искра"
+effect = "bolt"
+power = 6
+cost = 2
+cooldown = 0.54
+reach = 210.0
+speed = 226.0
+tint = Color(0.31, 0.99, 1, 1)

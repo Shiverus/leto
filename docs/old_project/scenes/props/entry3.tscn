@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/entry3.png" id="2"]
+
+[node name="entry3" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-62, -69)
+script = ExtResource("1")
+kind = "entry"
+footprint = Vector2(42, 12)
+number = 3
+z_index = -2

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/mirror.png" id="2"]
+
+[node name="mirror" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-19, -58)
+script = ExtResource("1")
+kind = "mirror"
+footprint = Vector2(36, 7)
+z_index = -2

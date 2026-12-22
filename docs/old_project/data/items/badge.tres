@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/badge.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Значок «Лето»"
+description = "Усатый хранитель дивана выменял его на шарик. Теперь это мой талисман!"
+icon = ExtResource("2")
+action = ""
+energy = 0

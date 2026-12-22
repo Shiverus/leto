@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://yard_props/props/rug_hanging.png" id="2"]
+
+[node name="rug_hanging" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-73, -93)
+script = ExtResource("1")
+kind = "rug_hanging"
+footprint = Vector2(125, 24)
+caption = "Бабушкин ковёр"
+description = "Я на нём все узоры наизусть знаю. Вон тот, посередине, похож на сову."

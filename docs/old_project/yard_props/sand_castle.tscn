@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://yard_props/props/sand_castle.png" id="2"]
+
+[node name="sand_castle" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-53, -86)
+script = ExtResource("1")
+kind = "sand"
+footprint = Vector2(99, 44)
+caption = "Песочный замок"
+description = "У крепости высокие башни и тайный ход. Главное, чтобы до завтра дождя не было."

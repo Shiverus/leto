@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/gate.png" id="2"]
+
+[node name="gate" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-71, -110)
+script = ExtResource("1")
+kind = "gate"
+footprint = Vector2(106, 22)
+z_index = -2

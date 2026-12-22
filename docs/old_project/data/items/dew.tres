@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/dew.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Роса"
+description = "Одна капля вернёт 5 здоровья и 4 маны."
+icon = ExtResource("2")
+action = "Выпить"
+health = 5
+mana = 4

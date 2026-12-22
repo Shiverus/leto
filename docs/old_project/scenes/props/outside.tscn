@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+
+
+[node name="outside" type="Sprite2D"]
+centered = false
+script = ExtResource("1")
+kind = "outside"
+footprint = Vector2(75, 48)
+walkable = true

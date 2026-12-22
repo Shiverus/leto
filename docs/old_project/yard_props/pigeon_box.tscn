@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://yard_props/props/pigeon_box.png" id="2"]
+
+[node name="pigeon_box" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-30, -47)
+script = ExtResource("1")
+kind = "pigeon_box"
+footprint = Vector2(50, 13)
+caption = "Ловушка для голубей"
+description = "Крошек уже нет, а ящик так и стоит. Хитрые тут голуби!"

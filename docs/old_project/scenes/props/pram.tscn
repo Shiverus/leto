@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/pram.png" id="2"]
+
+[node name="pram" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-28, -48)
+script = ExtResource("1")
+kind = "pram"
+footprint = Vector2(41, 15)
+caption = "Коляска"
+description = "Из-под одеяльца торчит крошечная пятка. Тихо-тихо, пусть спит."

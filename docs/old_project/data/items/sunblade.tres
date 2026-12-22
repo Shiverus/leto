@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/sunblade.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Солнечный клинок"
+description = "Тёплая полоска света. С ней взмах становится сильнее."
+icon = ExtResource("2")
+action = "Надеть"
+slot = "weapon"
+power = 3

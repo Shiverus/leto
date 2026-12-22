@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/loft0.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/props/loft1.png" id="3"]
+
+[node name="loft" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-76, -149)
+script = ExtResource("1")
+kind = "loft"
+footprint = Vector2(112, 31)
+idle_frame = ExtResource("3")

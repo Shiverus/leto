@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://evening/Evening.tscn" id="2"]
+
+[node name="Summer" instance=ExtResource("1")]
+
+[node name="Evening" parent="." instance=ExtResource("2")]

@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/location.gd" id="location"]
+[ext_resource type="Texture2D" path="res://art/ground/dream.png" id="ground"]
+[ext_resource type="PackedScene" path="res://scenes/props/wake.tscn" id="wake"]
+[ext_resource type="PackedScene" path="res://scenes/actors/shade.tscn" id="shade"]
+
+[sub_resource type="RectangleShape2D" id="wall0"]
+size = Vector2(32, 365)
+
+[sub_resource type="RectangleShape2D" id="wall1"]
+size = Vector2(32, 365)
+
+[sub_resource type="RectangleShape2D" id="wall2"]
+size = Vector2(484, 32)
+
+[sub_resource type="RectangleShape2D" id="wall3"]
+size = Vector2(484, 32)
+
+[node name="Dream" type="Node2D"]
+script = ExtResource("location")
+map_id = "dream"
+title = "Под сиренью"
+
+[node name="Ground" type="Sprite2D" parent="."]
+z_index = -20
+texture = ExtResource("ground")
+centered = false
+metadata/_edit_lock_ = true
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Start" type="Marker2D" parent="Spawns"]
+position = Vector2(95, 185)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Wall0" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-2.0, 162.5)
+shape = SubResource("wall0")
+
+[node name="Wall1" type="CollisionShape2D" parent="Walls"]
+position = Vector2(514.0, 162.5)
+shape = SubResource("wall1")
+
+[node name="Wall2" type="CollisionShape2D" parent="Walls"]
+position = Vector2(256.0, 24.0)
+shape = SubResource("wall2")
+
+[node name="Wall3" type="CollisionShape2D" parent="Walls"]
+position = Vector2(256.0, 298.0)
+shape = SubResource("wall3")
+
+[node name="Objects" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="wake" parent="Objects" instance=ExtResource("wake")]
+position = Vector2(48, 185)
+footprint = Vector2(30, 20)
+
+[node name="Shade1" parent="Objects" instance=ExtResource("shade")]
+position = Vector2(310, 170)
+
+[node name="Shade2" parent="Objects" instance=ExtResource("shade")]
+position = Vector2(414, 113)
+
+[node name="Shade3" parent="Objects" instance=ExtResource("shade")]
+position = Vector2(381, 234)

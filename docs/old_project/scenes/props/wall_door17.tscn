@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/recess_south.png" id="2"]
+
+[node name="wall_door17" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-29, 0)
+script = ExtResource("1")
+kind = "entry"
+footprint = Vector2(51, 12)
+number = 17
+z_index = -2

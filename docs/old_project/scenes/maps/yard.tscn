@@ -1,0 +1,1067 @@
+[gd_scene format=3 uid="uid://bhlu1qfvvcfcl"]
+
+[ext_resource type="Texture2D" uid="uid://ci8qg7dbs2h6" path="res://yard_props/props/yellow_arch.png" id="64_4xrtv"]
+[ext_resource type="Texture2D" uid="uid://cxwglifsogl85" path="res://yard_props/props/globe_kids.png" id="65_gcho8"]
+[ext_resource type="PackedScene" path="res://scenes/props/anna.tscn" id="anna"]
+[ext_resource type="PackedScene" path="res://scenes/props/ball.tscn" id="ball"]
+[ext_resource type="PackedScene" path="res://scenes/props/bars.tscn" id="bars"]
+[ext_resource type="PackedScene" path="res://scenes/props/bedbox.tscn" id="bedbox"]
+[ext_resource type="PackedScene" path="res://scenes/props/bench0.tscn" id="bench0"]
+[ext_resource type="PackedScene" path="res://scenes/props/bench1.tscn" id="bench1"]
+[ext_resource type="PackedScene" path="res://scenes/props/bench2.tscn" id="bench2"]
+[ext_resource type="PackedScene" path="res://scenes/props/bench_left.tscn" id="bench_left"]
+[ext_resource type="PackedScene" path="res://scenes/props/bench_right.tscn" id="bench_right"]
+[ext_resource type="PackedScene" path="res://scenes/props/bin.tscn" id="bin"]
+[ext_resource type="PackedScene" path="res://scenes/props/bush0.tscn" id="bush0"]
+[ext_resource type="PackedScene" path="res://scenes/props/bush1.tscn" id="bush1"]
+[ext_resource type="PackedScene" path="res://scenes/props/bush2.tscn" id="bush2"]
+[ext_resource type="PackedScene" path="res://scenes/props/bush3.tscn" id="bush3"]
+[ext_resource type="PackedScene" path="res://scenes/props/carousel0.tscn" id="carousel0"]
+[ext_resource type="PackedScene" path="res://scenes/props/cat0.tscn" id="cat0"]
+[ext_resource type="PackedScene" path="res://scenes/props/cellar.tscn" id="cellar"]
+[ext_resource type="PackedScene" path="res://scenes/props/chess.tscn" id="chess"]
+[ext_resource type="PackedScene" path="res://scenes/props/entry1.tscn" id="entry1"]
+[ext_resource type="PackedScene" path="res://scenes/props/entry2.tscn" id="entry2"]
+[ext_resource type="PackedScene" path="res://scenes/props/entry3.tscn" id="entry3"]
+[ext_resource type="PackedScene" path="res://scenes/props/entry4.tscn" id="entry4"]
+[ext_resource type="PackedScene" path="res://scenes/props/entry5.tscn" id="entry5"]
+[ext_resource type="PackedScene" path="res://scenes/props/fence.tscn" id="fence"]
+[ext_resource type="PackedScene" path="res://scenes/props/flowers307.tscn" id="flowers307"]
+[ext_resource type="PackedScene" path="res://scenes/props/flowers519.tscn" id="flowers519"]
+[ext_resource type="PackedScene" path="res://scenes/props/flowers805.tscn" id="flowers805"]
+[ext_resource type="PackedScene" path="res://scenes/props/flowers1091.tscn" id="flowers1091"]
+[ext_resource type="PackedScene" path="res://scenes/props/flowers1377.tscn" id="flowers1377"]
+[ext_resource type="PackedScene" path="res://scenes/props/gate.tscn" id="gate"]
+[ext_resource type="PackedScene" path="res://scenes/props/gazebo.tscn" id="gazebo"]
+[ext_resource type="Texture2D" uid="uid://08pgginoduof" path="res://art/ground/yard.png" id="ground"]
+[ext_resource type="PackedScene" path="res://scenes/props/linen.tscn" id="linen"]
+[ext_resource type="Script" uid="uid://gvrumfsjptmo" path="res://scripts/location.gd" id="location"]
+[ext_resource type="PackedScene" path="res://scenes/props/loft.tscn" id="loft"]
+[ext_resource type="PackedScene" path="res://scenes/props/mother.tscn" id="mother"]
+[ext_resource type="PackedScene" path="res://scenes/props/nettle1.tscn" id="nettle1"]
+[ext_resource type="PackedScene" path="res://scenes/props/pram.tscn" id="pram"]
+[ext_resource type="PackedScene" path="res://scenes/props/pullups.tscn" id="pullups"]
+[ext_resource type="PackedScene" path="res://scenes/props/sand.tscn" id="sand"]
+[ext_resource type="PackedScene" path="res://scenes/props/shed.tscn" id="shed"]
+[ext_resource type="PackedScene" path="res://scenes/props/slide.tscn" id="slide"]
+[ext_resource type="PackedScene" path="res://scenes/props/swing0.tscn" id="swing0"]
+[ext_resource type="PackedScene" path="res://scenes/props/tree0.tscn" id="tree0"]
+[ext_resource type="PackedScene" path="res://scenes/props/tree1.tscn" id="tree1"]
+[ext_resource type="PackedScene" path="res://scenes/props/tree2.tscn" id="tree2"]
+[ext_resource type="PackedScene" path="res://scenes/props/tree3.tscn" id="tree3"]
+[ext_resource type="PackedScene" path="res://scenes/props/tree4.tscn" id="tree4"]
+[ext_resource type="PackedScene" path="res://scenes/props/tyres.tscn" id="tyres"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door6.tscn" id="wall_door6"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door7.tscn" id="wall_door7"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door8.tscn" id="wall_door8"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door9.tscn" id="wall_door9"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door10.tscn" id="wall_door10"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door11.tscn" id="wall_door11"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door12.tscn" id="wall_door12"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door13.tscn" id="wall_door13"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door14.tscn" id="wall_door14"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door15.tscn" id="wall_door15"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door16.tscn" id="wall_door16"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door17.tscn" id="wall_door17"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_door18.tscn" id="wall_door18"]
+[ext_resource type="PackedScene" path="res://scenes/props/zina.tscn" id="zina"]
+
+[sub_resource type="RectangleShape2D" id="wall0"]
+size = Vector2(32, 1582)
+
+[sub_resource type="RectangleShape2D" id="wall1"]
+size = Vector2(32, 1582)
+
+[sub_resource type="RectangleShape2D" id="wall2"]
+size = Vector2(1686, 32)
+
+[sub_resource type="RectangleShape2D" id="wall3"]
+size = Vector2(1686, 32)
+
+[node name="Yard" type="Node2D" unique_id=1273292357]
+script = ExtResource("location")
+
+[node name="Ground" type="Sprite2D" parent="." unique_id=1320470611]
+z_index = -20
+texture = ExtResource("ground")
+centered = false
+metadata/_edit_lock_ = true
+
+[node name="Spawns" type="Node2D" parent="." unique_id=1571290299]
+
+[node name="Start" type="Marker2D" parent="Spawns" unique_id=522963439]
+position = Vector2(704, 355)
+
+[node name="FromHome" type="Marker2D" parent="Spawns" unique_id=1626510547]
+position = Vector2(704, 289)
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=1293453566]
+
+[node name="Wall0" type="CollisionShape2D" parent="Walls" unique_id=2087301812]
+position = Vector2(37, 990)
+shape = SubResource("wall0")
+
+[node name="Wall1" type="CollisionShape2D" parent="Walls" unique_id=1876332724]
+position = Vector2(1755, 990)
+shape = SubResource("wall1")
+
+[node name="Wall2" type="CollisionShape2D" parent="Walls" unique_id=1171936330]
+position = Vector2(896, 243)
+shape = SubResource("wall2")
+
+[node name="Wall3" type="CollisionShape2D" parent="Walls" unique_id=847627218]
+position = Vector2(896, 1759)
+shape = SubResource("wall3")
+
+[node name="Objects" type="Node2D" parent="." unique_id=572755080]
+y_sort_enabled = true
+
+[node name="gate" parent="Objects" unique_id=1669369806 instance=ExtResource("gate")]
+position = Vector2(1660, 273)
+
+[node name="entry1" parent="Objects" unique_id=1094943823 instance=ExtResource("entry1")]
+position = Vector2(132, 268)
+
+[node name="entry2" parent="Objects" unique_id=381981875 instance=ExtResource("entry2")]
+position = Vector2(418, 268)
+
+[node name="entry3" parent="Objects" unique_id=1118045800 instance=ExtResource("entry3")]
+position = Vector2(704, 268)
+target_map = "floor1"
+target_spawn = "FromBelow"
+
+[node name="entry4" parent="Objects" unique_id=965439049 instance=ExtResource("entry4")]
+position = Vector2(990, 268)
+
+[node name="entry5" parent="Objects" unique_id=283762447 instance=ExtResource("entry5")]
+position = Vector2(1276, 268)
+
+[node name="side00" parent="Objects" unique_id=2031854265 instance=ExtResource("wall_door6")]
+position = Vector2(54, 486)
+
+[node name="side01" parent="Objects" unique_id=468502521 instance=ExtResource("wall_door7")]
+position = Vector2(54, 814)
+
+[node name="side02" parent="Objects" unique_id=513003673 instance=ExtResource("wall_door8")]
+position = Vector2(54, 1142)
+
+[node name="side03" parent="Objects" unique_id=1567424489 instance=ExtResource("wall_door9")]
+position = Vector2(54, 1500)
+
+[node name="side10" parent="Objects" unique_id=860956401 instance=ExtResource("wall_door10")]
+position = Vector2(1738, 486)
+
+[node name="side11" parent="Objects" unique_id=984327 instance=ExtResource("wall_door11")]
+position = Vector2(1738, 814)
+
+[node name="side12" parent="Objects" unique_id=1613227053 instance=ExtResource("wall_door12")]
+position = Vector2(1738, 1142)
+
+[node name="side13" parent="Objects" unique_id=692815442 instance=ExtResource("wall_door13")]
+position = Vector2(1738, 1500)
+
+[node name="side20" parent="Objects" unique_id=634355317 instance=ExtResource("wall_door14")]
+position = Vector2(252, 1743)
+
+[node name="side21" parent="Objects" unique_id=760608962 instance=ExtResource("wall_door15")]
+position = Vector2(552, 1743)
+
+[node name="side22" parent="Objects" unique_id=1137471148 instance=ExtResource("wall_door16")]
+position = Vector2(858, 1743)
+
+[node name="side23" parent="Objects" unique_id=1712451498 instance=ExtResource("wall_door17")]
+position = Vector2(1162, 1743)
+
+[node name="side24" parent="Objects" unique_id=984594158 instance=ExtResource("wall_door18")]
+position = Vector2(1480, 1743)
+
+[node name="flowers19" parent="Objects" unique_id=192318434 instance=ExtResource("flowers307")]
+position = Vector2(248, 279)
+
+[node name="bench20" parent="Objects" unique_id=1728714179 instance=ExtResource("anna")]
+position = Vector2(89, 303)
+
+[node name="bin21" parent="Objects" unique_id=305722230 instance=ExtResource("bin")]
+position = Vector2(88, 322)
+
+[node name="flowers22" parent="Objects" unique_id=1899906360 instance=ExtResource("flowers519")]
+position = Vector2(534, 279)
+
+[node name="bench23" parent="Objects" unique_id=1588898853 instance=ExtResource("mother")]
+position = Vector2(370, 305)
+
+[node name="flowers25" parent="Objects" unique_id=2131482309 instance=ExtResource("flowers805")]
+position = Vector2(820, 279)
+
+[node name="bench26" parent="Objects" unique_id=1631480632 instance=ExtResource("bench_left")]
+position = Vector2(661, 303)
+
+[node name="bin27" parent="Objects" unique_id=696209490 instance=ExtResource("bin")]
+position = Vector2(660, 322)
+
+[node name="flowers28" parent="Objects" unique_id=1749963912 instance=ExtResource("flowers1091")]
+position = Vector2(1106, 279)
+
+[node name="bench29" parent="Objects" unique_id=62746517 instance=ExtResource("bench_left")]
+position = Vector2(947, 303)
+
+[node name="bin30" parent="Objects" unique_id=1869329768 instance=ExtResource("bin")]
+position = Vector2(946, 322)
+
+[node name="flowers31" parent="Objects" unique_id=573851390 instance=ExtResource("flowers1377")]
+position = Vector2(1392, 279)
+
+[node name="bench32" parent="Objects" unique_id=1972852934 instance=ExtResource("bench_left")]
+position = Vector2(1233, 303)
+
+[node name="bin33" parent="Objects" unique_id=1538584760 instance=ExtResource("bin")]
+position = Vector2(1232, 322)
+
+[node name="bench34" parent="Objects" unique_id=254734788 instance=ExtResource("bench0")]
+position = Vector2(88, 522)
+footprint = Vector2(58, 14)
+
+[node name="bin35" parent="Objects" unique_id=675738826 instance=ExtResource("bin")]
+position = Vector2(131, 522)
+
+[node name="bench36" parent="Objects" unique_id=177385588 instance=ExtResource("bench0")]
+position = Vector2(1704, 522)
+footprint = Vector2(58, 14)
+
+[node name="bin37" parent="Objects" unique_id=702897423 instance=ExtResource("bin")]
+position = Vector2(1661, 522)
+
+[node name="bench38" parent="Objects" unique_id=124498475 instance=ExtResource("bench0")]
+position = Vector2(88, 850)
+footprint = Vector2(58, 14)
+
+[node name="bin39" parent="Objects" unique_id=1744198084 instance=ExtResource("bin")]
+position = Vector2(131, 850)
+
+[node name="bench40" parent="Objects" unique_id=1164111566 instance=ExtResource("bench0")]
+position = Vector2(1704, 850)
+footprint = Vector2(58, 14)
+
+[node name="bin41" parent="Objects" unique_id=306938070 instance=ExtResource("bin")]
+position = Vector2(1661, 850)
+
+[node name="bench42" parent="Objects" unique_id=38227592 instance=ExtResource("bench0")]
+position = Vector2(88, 1178)
+footprint = Vector2(58, 14)
+
+[node name="bin43" parent="Objects" unique_id=1419598547 instance=ExtResource("bin")]
+position = Vector2(131, 1178)
+
+[node name="bench44" parent="Objects" unique_id=418920024 instance=ExtResource("bench0")]
+position = Vector2(1704, 1178)
+footprint = Vector2(58, 14)
+
+[node name="bin45" parent="Objects" unique_id=1370091455 instance=ExtResource("bin")]
+position = Vector2(1661, 1178)
+
+[node name="bench46" parent="Objects" unique_id=1050430628 instance=ExtResource("bench0")]
+position = Vector2(88, 1536)
+footprint = Vector2(58, 14)
+
+[node name="bin47" parent="Objects" unique_id=151939381 instance=ExtResource("bin")]
+position = Vector2(131, 1536)
+
+[node name="bench48" parent="Objects" unique_id=1505748130 instance=ExtResource("bench0")]
+position = Vector2(1704, 1536)
+footprint = Vector2(58, 14)
+
+[node name="bin49" parent="Objects" unique_id=715244994 instance=ExtResource("bin")]
+position = Vector2(1661, 1536)
+
+[node name="bench50" parent="Objects" unique_id=1956276534 instance=ExtResource("bench_right")]
+position = Vector2(296, 1737)
+
+[node name="bin51" parent="Objects" unique_id=613860947 instance=ExtResource("bin")]
+position = Vector2(296, 1687)
+
+[node name="bench52" parent="Objects" unique_id=1377975629 instance=ExtResource("bench_right")]
+position = Vector2(596, 1737)
+
+[node name="bin53" parent="Objects" unique_id=1996830806 instance=ExtResource("bin")]
+position = Vector2(596, 1687)
+
+[node name="bench54" parent="Objects" unique_id=719355837 instance=ExtResource("bench_right")]
+position = Vector2(902, 1737)
+
+[node name="bin55" parent="Objects" unique_id=349342545 instance=ExtResource("bin")]
+position = Vector2(902, 1687)
+
+[node name="bench56" parent="Objects" unique_id=195280734 instance=ExtResource("bench_right")]
+position = Vector2(1206, 1737)
+
+[node name="bin57" parent="Objects" unique_id=1410933252 instance=ExtResource("bin")]
+position = Vector2(1206, 1687)
+
+[node name="bench58" parent="Objects" unique_id=330440573 instance=ExtResource("bench_right")]
+position = Vector2(1524, 1737)
+
+[node name="bin59" parent="Objects" unique_id=1124117381 instance=ExtResource("bin")]
+position = Vector2(1524, 1687)
+
+[node name="swing586" parent="Objects" unique_id=1094983226 instance=ExtResource("swing0")]
+position = Vector2(586, 454)
+
+[node name="slide" parent="Objects" unique_id=2083721610 instance=ExtResource("slide")]
+position = Vector2(817, 457)
+
+[node name="sand594" parent="Objects" unique_id=888134735 instance=ExtResource("sand")]
+position = Vector2(594, 646)
+
+[node name="bars853" parent="Objects" unique_id=798887293 instance=ExtResource("bars")]
+position = Vector2(853, 628)
+
+[node name="carousel" parent="Objects" unique_id=1087475808 instance=ExtResource("carousel0")]
+position = Vector2(442, 568)
+
+[node name="cellar" parent="Objects" unique_id=606426154 instance=ExtResource("cellar")]
+position = Vector2(882, 964)
+
+[node name="linen" parent="Objects" unique_id=1659291224 instance=ExtResource("linen")]
+position = Vector2(1083, 973)
+
+[node name="ball" parent="Objects" unique_id=952126451 instance=ExtResource("ball")]
+position = Vector2(889, 1030)
+
+[node name="cat" parent="Objects" unique_id=1825288774 instance=ExtResource("cat0")]
+position = Vector2(891, 305)
+
+[node name="bars710" parent="Objects" unique_id=1995690945 instance=ExtResource("bars")]
+position = Vector2(635, 916)
+footprint = Vector2(90, 9)
+
+[node name="swing427" parent="Objects" unique_id=320794715 instance=ExtResource("swing0")]
+position = Vector2(427, 809)
+footprint = Vector2(81, 12)
+
+[node name="sand1036" parent="Objects" unique_id=2068477259 instance=ExtResource("sand")]
+position = Vector2(1172, 1376)
+footprint = Vector2(99, 43)
+
+[node name="bench75" parent="Objects" unique_id=478471282 instance=ExtResource("bench0")]
+position = Vector2(880, 536)
+footprint = Vector2(58, 12)
+
+[node name="bin76" parent="Objects" unique_id=163039691 instance=ExtResource("bin")]
+position = Vector2(924, 536)
+footprint = Vector2(17, 11)
+
+[node name="bench77" parent="Objects" unique_id=586662552 instance=ExtResource("bench2")]
+position = Vector2(486, 965)
+footprint = Vector2(58, 12)
+
+[node name="bin78" parent="Objects" unique_id=796480899 instance=ExtResource("bin")]
+position = Vector2(529, 965)
+footprint = Vector2(17, 11)
+
+[node name="bench79" parent="Objects" unique_id=471131444 instance=ExtResource("bench2")]
+position = Vector2(1066, 802)
+footprint = Vector2(58, 12)
+
+[node name="bin80" parent="Objects" unique_id=1263658536 instance=ExtResource("bin")]
+position = Vector2(1110, 802)
+footprint = Vector2(17, 11)
+
+[node name="bench81" parent="Objects" unique_id=221750234 instance=ExtResource("bench1")]
+position = Vector2(590, 1138)
+footprint = Vector2(58, 12)
+
+[node name="bin82" parent="Objects" unique_id=651893796 instance=ExtResource("bin")]
+position = Vector2(632, 1138)
+footprint = Vector2(17, 11)
+
+[node name="bench83" parent="Objects" unique_id=531078293 instance=ExtResource("bench1")]
+position = Vector2(341, 691)
+footprint = Vector2(58, 12)
+
+[node name="bin84" parent="Objects" unique_id=1868885327 instance=ExtResource("bin")]
+position = Vector2(385, 691)
+footprint = Vector2(17, 11)
+
+[node name="bench85" parent="Objects" unique_id=338718447 instance=ExtResource("bench0")]
+position = Vector2(316, 434)
+footprint = Vector2(58, 12)
+
+[node name="bin86" parent="Objects" unique_id=429364842 instance=ExtResource("bin")]
+position = Vector2(360, 434)
+footprint = Vector2(17, 11)
+
+[node name="bench87" parent="Objects" unique_id=1585157588 instance=ExtResource("bench0")]
+position = Vector2(634, 875)
+footprint = Vector2(58, 12)
+
+[node name="bin88" parent="Objects" unique_id=550117077 instance=ExtResource("bin")]
+position = Vector2(678, 875)
+footprint = Vector2(17, 11)
+
+[node name="bench89" parent="Objects" unique_id=1131749382 instance=ExtResource("bench0")]
+position = Vector2(911, 1172)
+footprint = Vector2(58, 12)
+
+[node name="bin90" parent="Objects" unique_id=1341549762 instance=ExtResource("bin")]
+position = Vector2(955, 1172)
+footprint = Vector2(17, 11)
+
+[node name="bin92" parent="Objects" unique_id=1893963851 instance=ExtResource("bin")]
+position = Vector2(302, 844)
+footprint = Vector2(17, 11)
+
+[node name="tyres93" parent="Objects" unique_id=1433137323 instance=ExtResource("tyres")]
+position = Vector2(423, 429)
+
+[node name="tyres94" parent="Objects" unique_id=1946328501 instance=ExtResource("tyres")]
+position = Vector2(343, 864)
+
+[node name="tyres95" parent="Objects" unique_id=1297011208 instance=ExtResource("tyres")]
+position = Vector2(1016, 1064)
+
+[node name="tyres96" parent="Objects" unique_id=471963888 instance=ExtResource("tyres")]
+position = Vector2(1062, 470)
+
+[node name="tyres97" parent="Objects" unique_id=111731702 instance=ExtResource("tyres")]
+position = Vector2(823, 1129)
+
+[node name="shed98" parent="Objects" unique_id=451556084 instance=ExtResource("shed")]
+position = Vector2(1467, 1049)
+
+[node name="gazebo99" parent="Objects" unique_id=665056409 instance=ExtResource("gazebo")]
+position = Vector2(604, 1364)
+
+[node name="chess100" parent="Objects" unique_id=478571206 instance=ExtResource("chess")]
+position = Vector2(1312, 549)
+
+[node name="bench101" parent="Objects" unique_id=382585174 instance=ExtResource("bench1")]
+position = Vector2(1312, 601)
+footprint = Vector2(57, 14)
+
+[node name="bench102" parent="Objects" unique_id=1605182393 instance=ExtResource("bench0")]
+position = Vector2(1312, 506)
+footprint = Vector2(57, 14)
+
+[node name="bench103" parent="Objects" unique_id=102185830 instance=ExtResource("bench0")]
+position = Vector2(808, 1489)
+footprint = Vector2(57, 14)
+
+[node name="bench105" parent="Objects" unique_id=1747349322 instance=ExtResource("bench2")]
+position = Vector2(999, 1258)
+footprint = Vector2(57, 14)
+
+[node name="bars106" parent="Objects" unique_id=1393750024 instance=ExtResource("bars")]
+position = Vector2(1240, 854)
+footprint = Vector2(90, 10)
+
+[node name="slide107" parent="Objects" unique_id=389282177 instance=ExtResource("slide")]
+position = Vector2(1210, 1265)
+
+[node name="carousel108" parent="Objects" unique_id=23748630 instance=ExtResource("carousel0")]
+position = Vector2(1335, 1299)
+footprint = Vector2(77, 34)
+
+[node name="linen109" parent="Objects" unique_id=439960908 instance=ExtResource("linen")]
+position = Vector2(420, 1344)
+footprint = Vector2(128, 10)
+
+[node name="fence110" parent="Objects" unique_id=1410324181 instance=ExtResource("fence")]
+position = Vector2(381, 1240)
+
+[node name="fence111" parent="Objects" unique_id=515972944 instance=ExtResource("fence")]
+position = Vector2(515, 1240)
+
+[node name="fence112" parent="Objects" unique_id=1238925933 instance=ExtResource("fence")]
+position = Vector2(1438, 941)
+
+[node name="fence113" parent="Objects" unique_id=311961605 instance=ExtResource("fence")]
+position = Vector2(1152, 1517)
+
+[node name="fence114" parent="Objects" unique_id=1926248162 instance=ExtResource("fence")]
+position = Vector2(1018, 1517)
+
+[node name="fence115" parent="Objects" unique_id=1422818209 instance=ExtResource("fence")]
+position = Vector2(1482, 677)
+
+[node name="fence116" parent="Objects" unique_id=1632230928 instance=ExtResource("fence")]
+position = Vector2(1431, 1143)
+
+[node name="bedbox117" parent="Objects" unique_id=145622554 instance=ExtResource("bedbox")]
+position = Vector2(423, 1290)
+
+[node name="bedbox118" parent="Objects" unique_id=1246885905 instance=ExtResource("bedbox")]
+position = Vector2(524, 1290)
+
+[node name="bedbox119" parent="Objects" unique_id=1362348143 instance=ExtResource("bedbox")]
+position = Vector2(1060, 1555)
+
+[node name="bedbox120" parent="Objects" unique_id=142689479 instance=ExtResource("bedbox")]
+position = Vector2(1158, 1555)
+
+[node name="bedbox121" parent="Objects" unique_id=112326957 instance=ExtResource("bedbox")]
+position = Vector2(1480, 723)
+
+[node name="bedbox122" parent="Objects" unique_id=169821508 instance=ExtResource("bedbox")]
+position = Vector2(1456, 1207)
+
+[node name="nettle_shed0" parent="Objects" unique_id=1669454640 instance=ExtResource("nettle1")]
+position = Vector2(1372, 1025)
+
+[node name="nettle_shed0" parent="Objects/nettle_shed0" unique_id=1272110310 instance=ExtResource("nettle1")]
+position = Vector2(1370, 1034)
+
+[node name="nettle_shed1" parent="Objects" unique_id=291932545 instance=ExtResource("nettle1")]
+position = Vector2(1387, 1069)
+
+[node name="nettle_shed0" parent="Objects/nettle_shed1" unique_id=1643360718 instance=ExtResource("nettle1")]
+position = Vector2(1370, 1034)
+
+[node name="nettle_shed2" parent="Objects" unique_id=942030273 instance=ExtResource("nettle1")]
+position = Vector2(1444, 1091)
+
+[node name="nettle_shed3" parent="Objects" unique_id=192368025 instance=ExtResource("nettle1")]
+position = Vector2(1531, 963)
+
+[node name="nettle_garden0" parent="Objects" unique_id=2094976155 instance=ExtResource("nettle1")]
+position = Vector2(306, 1285)
+
+[node name="nettle_garden1" parent="Objects" unique_id=1917808638 instance=ExtResource("nettle1")]
+position = Vector2(349, 1303)
+
+[node name="nettle_garden2" parent="Objects" unique_id=2095540878 instance=ExtResource("nettle1")]
+position = Vector2(572, 1219)
+
+[node name="nettle_garden3" parent="Objects" unique_id=445325054 instance=ExtResource("nettle1")]
+position = Vector2(608, 1245)
+
+[node name="nettle_line0" parent="Objects" unique_id=1717884606 instance=ExtResource("nettle1")]
+position = Vector2(970, 1551)
+
+[node name="nettle_line1" parent="Objects" unique_id=1839756572 instance=ExtResource("nettle1")]
+position = Vector2(1014, 1578)
+
+[node name="nettle_line2" parent="Objects" unique_id=1932643734 instance=ExtResource("nettle1")]
+position = Vector2(1223, 1557)
+
+[node name="nettle_line3" parent="Objects" unique_id=531301521 instance=ExtResource("nettle1")]
+position = Vector2(1140, 1492)
+
+[node name="nettle_birch0" parent="Objects" unique_id=2125691714 instance=ExtResource("nettle1")]
+position = Vector2(1503, 590)
+
+[node name="nettle_birch1" parent="Objects" unique_id=1120250989 instance=ExtResource("nettle1")]
+position = Vector2(1546, 635)
+
+[node name="nettle_birch2" parent="Objects" unique_id=510007744 instance=ExtResource("nettle1")]
+position = Vector2(1453, 649)
+
+[node name="nettle_birch3" parent="Objects" unique_id=1032547838 instance=ExtResource("nettle1")]
+position = Vector2(1546, 722)
+
+[node name="bush40" parent="Objects" unique_id=1770582394 instance=ExtResource("bush0")]
+position = Vector2(1245, 433)
+
+[node name="bush41" parent="Objects" unique_id=875322018 instance=ExtResource("bush1")]
+position = Vector2(1357, 454)
+
+[node name="bush42" parent="Objects" unique_id=2050687555 instance=ExtResource("bush2")]
+position = Vector2(1486, 484)
+
+[node name="bush43" parent="Objects" unique_id=1456103697 instance=ExtResource("bush3")]
+position = Vector2(1523, 843)
+
+[node name="bush44" parent="Objects" unique_id=671607483 instance=ExtResource("bush0")]
+position = Vector2(1434, 829)
+
+[node name="bush45" parent="Objects" unique_id=1203900321 instance=ExtResource("bush1")]
+position = Vector2(1505, 1258)
+
+[node name="bush46" parent="Objects" unique_id=2032101908 instance=ExtResource("bush2")]
+position = Vector2(1490, 1311)
+
+[node name="bush47" parent="Objects" unique_id=90160100 instance=ExtResource("bush3")]
+position = Vector2(1301, 1518)
+
+[node name="bush48" parent="Objects" unique_id=1667059398 instance=ExtResource("bush0")]
+position = Vector2(1180, 1443)
+
+[node name="bush49" parent="Objects" unique_id=1083011605 instance=ExtResource("bush1")]
+position = Vector2(830, 1403)
+
+[node name="bush50" parent="Objects" unique_id=1940577526 instance=ExtResource("bush2")]
+position = Vector2(803, 1385)
+
+[node name="bush51" parent="Objects" unique_id=307953265 instance=ExtResource("bush3")]
+position = Vector2(490, 1506)
+
+[node name="bush52" parent="Objects" unique_id=921036010 instance=ExtResource("bush0")]
+position = Vector2(236, 1560)
+
+[node name="bush53" parent="Objects" unique_id=1223123233 instance=ExtResource("bush1")]
+position = Vector2(304, 1524)
+
+[node name="bush54" parent="Objects" unique_id=879092130 instance=ExtResource("bush2")]
+position = Vector2(684, 1530)
+
+[node name="bush55" parent="Objects" unique_id=904979605 instance=ExtResource("bush3")]
+position = Vector2(611, 1528)
+
+[node name="bush56" parent="Objects" unique_id=221140315 instance=ExtResource("bush0")]
+position = Vector2(384, 1377)
+
+[node name="bush57" parent="Objects" unique_id=1683549840 instance=ExtResource("bush1")]
+position = Vector2(1273, 1157)
+
+[node name="bush58" parent="Objects" unique_id=1424041637 instance=ExtResource("bush2")]
+position = Vector2(1220, 1148)
+
+[node name="bush59" parent="Objects" unique_id=1972805893 instance=ExtResource("bush3")]
+position = Vector2(730, 1263)
+
+[node name="bush60" parent="Objects" unique_id=751604733 instance=ExtResource("bush0")]
+position = Vector2(1372, 762)
+
+[node name="bush61" parent="Objects" unique_id=1199933337 instance=ExtResource("bush1")]
+position = Vector2(981, 1379)
+
+[node name="bush62" parent="Objects" unique_id=1709517734 instance=ExtResource("bush2")]
+position = Vector2(287, 1368)
+
+[node name="tree162" parent="Objects" unique_id=1493234487 instance=ExtResource("tree0")]
+position = Vector2(262, 291)
+
+[node name="tree163" parent="Objects" unique_id=1484125749 instance=ExtResource("tree1")]
+position = Vector2(554, 292)
+
+[node name="tree164" parent="Objects" unique_id=944901843 instance=ExtResource("tree2")]
+position = Vector2(869, 289)
+
+[node name="tree165" parent="Objects" unique_id=328911426 instance=ExtResource("tree3")]
+position = Vector2(1126, 290)
+
+[node name="tree166" parent="Objects" unique_id=1479987134 instance=ExtResource("tree4")]
+position = Vector2(270, 479)
+
+[node name="tree167" parent="Objects" unique_id=947892586 instance=ExtResource("tree0")]
+position = Vector2(475, 451)
+
+[node name="tree168" parent="Objects" unique_id=1757152892 instance=ExtResource("tree1")]
+position = Vector2(939, 435)
+rotation = -0.23019284
+
+[node name="tree169" parent="Objects" unique_id=1874527016 instance=ExtResource("tree2")]
+position = Vector2(1158, 511)
+
+[node name="tree170" parent="Objects" unique_id=1288110843 instance=ExtResource("tree3")]
+position = Vector2(291, 602)
+
+[node name="tree171" parent="Objects" unique_id=820484591 instance=ExtResource("tree4")]
+position = Vector2(505, 712)
+
+[node name="tree172" parent="Objects" unique_id=827396940 instance=ExtResource("tree0")]
+position = Vector2(960, 705)
+
+[node name="tree173" parent="Objects" unique_id=444783220 instance=ExtResource("tree1")]
+position = Vector2(1136, 793)
+
+[node name="tree174" parent="Objects" unique_id=1154391940 instance=ExtResource("tree2")]
+position = Vector2(277, 763)
+
+[node name="tree175" parent="Objects" unique_id=415769039 instance=ExtResource("tree3")]
+position = Vector2(558, 866)
+
+[node name="tree176" parent="Objects" unique_id=397562655 instance=ExtResource("tree4")]
+position = Vector2(764, 844)
+
+[node name="tree177" parent="Objects" unique_id=1826190975 instance=ExtResource("tree0")]
+position = Vector2(244, 1191)
+
+[node name="tree178" parent="Objects" unique_id=1819198555 instance=ExtResource("tree1")]
+position = Vector2(280, 935)
+
+[node name="tree179" parent="Objects" unique_id=263193324 instance=ExtResource("tree2")]
+position = Vector2(737, 1165)
+
+[node name="tree180" parent="Objects" unique_id=1673057851 instance=ExtResource("tree3")]
+position = Vector2(924, 1210)
+
+[node name="tree181" parent="Objects" unique_id=1091233871 instance=ExtResource("tree4")]
+position = Vector2(1142, 1163)
+
+[node name="tree182" parent="Objects" unique_id=1725570240 instance=ExtResource("tree0")]
+position = Vector2(1134, 1008)
+
+[node name="tree183" parent="Objects" unique_id=1594011347 instance=ExtResource("tree1")]
+position = Vector2(733, 1128)
+
+[node name="tree184" parent="Objects" unique_id=249468051 instance=ExtResource("tree2")]
+position = Vector2(747, 599)
+
+[node name="tree185" parent="Objects" unique_id=185240805 instance=ExtResource("tree3")]
+position = Vector2(654, 833)
+
+[node name="tree186" parent="Objects" unique_id=1618901270 instance=ExtResource("tree4")]
+position = Vector2(320, 907)
+
+[node name="tree187" parent="Objects" unique_id=1634880988 instance=ExtResource("tree0")]
+position = Vector2(990, 849)
+
+[node name="tree188" parent="Objects" unique_id=1859731672 instance=ExtResource("tree1")]
+position = Vector2(290, 1297)
+
+[node name="tree189" parent="Objects" unique_id=183239579 instance=ExtResource("tree2")]
+position = Vector2(760, 1307)
+
+[node name="tree190" parent="Objects" unique_id=213807811 instance=ExtResource("tree3")]
+position = Vector2(1097, 1312)
+
+[node name="tree191" parent="Objects" unique_id=1700383566 instance=ExtResource("tree4")]
+position = Vector2(1443, 290)
+
+[node name="tree192" parent="Objects" unique_id=1166957416 instance=ExtResource("tree0")]
+position = Vector2(1543, 294)
+
+[node name="tree193" parent="Objects" unique_id=145990654 instance=ExtResource("tree1")]
+position = Vector2(1230, 475)
+
+[node name="tree194" parent="Objects" unique_id=615959536 instance=ExtResource("tree2")]
+position = Vector2(1463, 464)
+
+[node name="tree195" parent="Objects" unique_id=2100600981 instance=ExtResource("tree3")]
+position = Vector2(1537, 542)
+
+[node name="tree196" parent="Objects" unique_id=1135592674 instance=ExtResource("tree4")]
+position = Vector2(1214, 635)
+
+[node name="tree197" parent="Objects" unique_id=2026816685 instance=ExtResource("tree0")]
+position = Vector2(1390, 721)
+
+[node name="tree198" parent="Objects" unique_id=1536146016 instance=ExtResource("tree1")]
+position = Vector2(1508, 879)
+
+[node name="tree199" parent="Objects" unique_id=1441292961 instance=ExtResource("tree2")]
+position = Vector2(1284, 981)
+
+[node name="tree200" parent="Objects" unique_id=802877573 instance=ExtResource("tree3")]
+position = Vector2(1524, 1163)
+
+[node name="tree201" parent="Objects" unique_id=593946357 instance=ExtResource("tree4")]
+position = Vector2(1407, 1289)
+
+[node name="tree202" parent="Objects" unique_id=1833951865 instance=ExtResource("tree0")]
+position = Vector2(1476, 1468)
+
+[node name="tree203" parent="Objects" unique_id=1071774679 instance=ExtResource("tree1")]
+position = Vector2(1523, 1581)
+
+[node name="tree204" parent="Objects" unique_id=1808991846 instance=ExtResource("tree2")]
+position = Vector2(1363, 1510)
+
+[node name="tree205" parent="Objects" unique_id=314392615 instance=ExtResource("tree3")]
+position = Vector2(1103, 1402)
+
+[node name="tree206" parent="Objects" unique_id=1394811508 instance=ExtResource("tree4")]
+position = Vector2(1107, 1492)
+
+[node name="tree207" parent="Objects" unique_id=1809861366 instance=ExtResource("tree0")]
+position = Vector2(835, 1520)
+
+[node name="tree208" parent="Objects" unique_id=1169321968 instance=ExtResource("tree1")]
+position = Vector2(707, 1577)
+
+[node name="tree209" parent="Objects" unique_id=2079665504 instance=ExtResource("tree2")]
+position = Vector2(542, 1568)
+
+[node name="tree210" parent="Objects" unique_id=85789598 instance=ExtResource("tree3")]
+position = Vector2(275, 1527)
+
+[node name="tree211" parent="Objects" unique_id=1449983157 instance=ExtResource("tree4")]
+position = Vector2(324, 1409)
+
+[node name="tree212" parent="Objects" unique_id=1222960997 instance=ExtResource("tree0")]
+position = Vector2(234, 1316)
+
+[node name="tree213" parent="Objects" unique_id=77358350 instance=ExtResource("tree1")]
+position = Vector2(884, 1317)
+
+[node name="tree214" parent="Objects" unique_id=1967557995 instance=ExtResource("tree2")]
+position = Vector2(1349, 1571)
+
+[node name="tree215" parent="Objects" unique_id=1006787480 instance=ExtResource("tree3")]
+position = Vector2(1060, 1699)
+
+[node name="tree216" parent="Objects" unique_id=40635918 instance=ExtResource("tree4")]
+position = Vector2(421, 1695)
+
+[node name="tree217" parent="Objects" unique_id=1467398939 instance=ExtResource("tree0")]
+position = Vector2(995, 1714)
+
+[node name="tree218" parent="Objects" unique_id=1897503980 instance=ExtResource("tree1")]
+position = Vector2(812, 1304)
+
+[node name="bush0" parent="Objects" unique_id=1641709715 instance=ExtResource("bush0")]
+position = Vector2(524, 432)
+
+[node name="bush1" parent="Objects" unique_id=560318798 instance=ExtResource("bush1")]
+position = Vector2(549, 502)
+
+[node name="bush2" parent="Objects" unique_id=208933180 instance=ExtResource("bush2")]
+position = Vector2(584, 512)
+
+[node name="bush3" parent="Objects" unique_id=2076693886 instance=ExtResource("bush3")]
+position = Vector2(746, 429)
+
+[node name="bush4" parent="Objects" unique_id=1792612530 instance=ExtResource("bush0")]
+position = Vector2(889, 489)
+
+[node name="bush5" parent="Objects" unique_id=234611331 instance=ExtResource("bush1")]
+position = Vector2(923, 493)
+
+[node name="bush6" parent="Objects" unique_id=1906092983 instance=ExtResource("bush2")]
+position = Vector2(973, 432)
+
+[node name="bush7" parent="Objects" unique_id=1967983198 instance=ExtResource("bush3")]
+position = Vector2(745, 686)
+
+[node name="bush8" parent="Objects" unique_id=931593243 instance=ExtResource("bush0")]
+position = Vector2(821, 734)
+
+[node name="bush9" parent="Objects" unique_id=277101597 instance=ExtResource("bush1")]
+position = Vector2(776, 796)
+
+[node name="bush10" parent="Objects" unique_id=1319687568 instance=ExtResource("bush2")]
+position = Vector2(617, 799)
+
+[node name="bush11" parent="Objects" unique_id=2136262838 instance=ExtResource("bush3")]
+position = Vector2(594, 816)
+
+[node name="bush12" parent="Objects" unique_id=1515324794 instance=ExtResource("bush0")]
+position = Vector2(461, 664)
+
+[node name="bush13" parent="Objects" unique_id=1065509153 instance=ExtResource("bush1")]
+position = Vector2(496, 681)
+
+[node name="bush14" parent="Objects" unique_id=1289183284 instance=ExtResource("bush2")]
+position = Vector2(346, 609)
+
+[node name="bush15" parent="Objects" unique_id=488894185 instance=ExtResource("bush3")]
+position = Vector2(303, 531)
+
+[node name="bush16" parent="Objects" unique_id=690053198 instance=ExtResource("bush0")]
+position = Vector2(290, 547)
+
+[node name="bush17" parent="Objects" unique_id=81918559 instance=ExtResource("bush1")]
+position = Vector2(791, 577)
+
+[node name="bush18" parent="Objects" unique_id=2126222776 instance=ExtResource("bush2")]
+position = Vector2(931, 634)
+
+[node name="bush19" parent="Objects" unique_id=958618694 instance=ExtResource("bush3")]
+position = Vector2(974, 723)
+
+[node name="bush20" parent="Objects" unique_id=898563051 instance=ExtResource("bush0")]
+position = Vector2(358, 879)
+
+[node name="bush21" parent="Objects" unique_id=1106272706 instance=ExtResource("bush1")]
+position = Vector2(572, 945)
+
+[node name="bush22" parent="Objects" unique_id=1069961097 instance=ExtResource("bush2")]
+position = Vector2(812, 819)
+
+[node name="bush23" parent="Objects" unique_id=353781280 instance=ExtResource("bush3")]
+position = Vector2(776, 1096)
+
+[node name="bush24" parent="Objects" unique_id=39623036 instance=ExtResource("bush0")]
+position = Vector2(1118, 1084)
+
+[node name="bush25" parent="Objects" unique_id=597823037 instance=ExtResource("bush1")]
+position = Vector2(1128, 578)
+
+[node name="bush26" parent="Objects" unique_id=117402625 instance=ExtResource("bush2")]
+position = Vector2(1031, 788)
+
+[node name="bush27" parent="Objects" unique_id=1926242591 instance=ExtResource("bush3")]
+position = Vector2(284, 1107)
+
+[node name="bush28" parent="Objects" unique_id=208851326 instance=ExtResource("bush0")]
+position = Vector2(339, 1152)
+
+[node name="bush29" parent="Objects" unique_id=334243067 instance=ExtResource("bush1")]
+position = Vector2(417, 1157)
+
+[node name="bush30" parent="Objects" unique_id=1791230167 instance=ExtResource("bush2")]
+position = Vector2(620, 1163)
+
+[node name="bush31" parent="Objects" unique_id=335142975 instance=ExtResource("bush3")]
+position = Vector2(975, 1144)
+
+[node name="bush32" parent="Objects" unique_id=1937122625 instance=ExtResource("bush0")]
+position = Vector2(845, 1142)
+
+[node name="bush33" parent="Objects" unique_id=568467090 instance=ExtResource("bush1")]
+position = Vector2(802, 1168)
+
+[node name="bush34" parent="Objects" unique_id=1286151454 instance=ExtResource("bush2")]
+position = Vector2(491, 847)
+
+[node name="bush35" parent="Objects" unique_id=1871173563 instance=ExtResource("bush3")]
+position = Vector2(529, 996)
+
+[node name="bush36" parent="Objects" unique_id=216546418 instance=ExtResource("bush0")]
+position = Vector2(458, 1009)
+
+[node name="bush37" parent="Objects" unique_id=752788702 instance=ExtResource("bush1")]
+position = Vector2(508, 892)
+
+[node name="bush38" parent="Objects" unique_id=475635138 instance=ExtResource("bush2")]
+position = Vector2(1061, 1104)
+
+[node name="bush39" parent="Objects" unique_id=245821097 instance=ExtResource("bush3")]
+position = Vector2(284, 1025)
+
+[node name="bench_east1" parent="Objects" unique_id=1848283581 instance=ExtResource("zina")]
+position = Vector2(175, 303)
+
+[node name="bin_east1" parent="Objects" unique_id=1259539777 instance=ExtResource("bin")]
+position = Vector2(176, 322)
+
+[node name="bench_east2" parent="Objects" unique_id=1944264111 instance=ExtResource("bench_right")]
+position = Vector2(461, 303)
+
+[node name="bin_east2" parent="Objects" unique_id=99657596 instance=ExtResource("bin")]
+position = Vector2(462, 322)
+
+[node name="bench_east3" parent="Objects" unique_id=2011584569 instance=ExtResource("bench_right")]
+position = Vector2(747, 303)
+
+[node name="bin_east3" parent="Objects" unique_id=512925587 instance=ExtResource("bin")]
+position = Vector2(748, 322)
+
+[node name="bench_east4" parent="Objects" unique_id=2003412423 instance=ExtResource("bench_right")]
+position = Vector2(1033, 303)
+
+[node name="bin_east4" parent="Objects" unique_id=801705024 instance=ExtResource("bin")]
+position = Vector2(1034, 322)
+
+[node name="bench_east5" parent="Objects" unique_id=466819186 instance=ExtResource("bench_right")]
+position = Vector2(1319, 303)
+
+[node name="bin_east5" parent="Objects" unique_id=1499640638 instance=ExtResource("bin")]
+position = Vector2(1320, 322)
+
+[node name="bench_above6" parent="Objects" unique_id=1828509074 instance=ExtResource("bench0")]
+position = Vector2(88, 426)
+footprint = Vector2(58, 14)
+
+[node name="bin_above6" parent="Objects" unique_id=91884897 instance=ExtResource("bin")]
+position = Vector2(131, 426)
+
+[node name="bench_above7" parent="Objects" unique_id=356807073 instance=ExtResource("bench0")]
+position = Vector2(88, 754)
+footprint = Vector2(58, 14)
+
+[node name="bin_above7" parent="Objects" unique_id=908261152 instance=ExtResource("bin")]
+position = Vector2(131, 754)
+
+[node name="bench_above8" parent="Objects" unique_id=950857863 instance=ExtResource("bench0")]
+position = Vector2(88, 1082)
+footprint = Vector2(58, 14)
+
+[node name="bin_above8" parent="Objects" unique_id=1150024222 instance=ExtResource("bin")]
+position = Vector2(131, 1082)
+
+[node name="bench_above9" parent="Objects" unique_id=1402262119 instance=ExtResource("bench0")]
+position = Vector2(88, 1440)
+footprint = Vector2(58, 14)
+
+[node name="bin_above9" parent="Objects" unique_id=1762227863 instance=ExtResource("bin")]
+position = Vector2(131, 1440)
+
+[node name="bench_above10" parent="Objects" unique_id=591440860 instance=ExtResource("bench0")]
+position = Vector2(1704, 426)
+footprint = Vector2(58, 14)
+
+[node name="bin_above10" parent="Objects" unique_id=719504834 instance=ExtResource("bin")]
+position = Vector2(1661, 426)
+
+[node name="bench_above11" parent="Objects" unique_id=1405357807 instance=ExtResource("bench0")]
+position = Vector2(1704, 754)
+footprint = Vector2(58, 14)
+
+[node name="bin_above11" parent="Objects" unique_id=2095253033 instance=ExtResource("bin")]
+position = Vector2(1661, 754)
+
+[node name="bench_above12" parent="Objects" unique_id=1097118586 instance=ExtResource("bench0")]
+position = Vector2(1704, 1082)
+footprint = Vector2(58, 14)
+
+[node name="bin_above12" parent="Objects" unique_id=1025695233 instance=ExtResource("bin")]
+position = Vector2(1661, 1082)
+
+[node name="bench_above13" parent="Objects" unique_id=640860161 instance=ExtResource("bench0")]
+position = Vector2(1704, 1440)
+footprint = Vector2(58, 14)
+
+[node name="bin_above13" parent="Objects" unique_id=269596810 instance=ExtResource("bin")]
+position = Vector2(1661, 1440)
+
+[node name="bench_west14" parent="Objects" unique_id=815562716 instance=ExtResource("bench_left")]
+position = Vector2(208, 1737)
+
+[node name="bin_west14" parent="Objects" unique_id=1174200544 instance=ExtResource("bin")]
+position = Vector2(208, 1687)
+
+[node name="bench_west15" parent="Objects" unique_id=868780225 instance=ExtResource("bench_left")]
+position = Vector2(508, 1737)
+
+[node name="bin_west15" parent="Objects" unique_id=1553948426 instance=ExtResource("bin")]
+position = Vector2(508, 1687)
+
+[node name="bench_west16" parent="Objects" unique_id=834205847 instance=ExtResource("bench_left")]
+position = Vector2(814, 1737)
+
+[node name="bin_west16" parent="Objects" unique_id=1125693678 instance=ExtResource("bin")]
+position = Vector2(814, 1687)
+
+[node name="bench_west17" parent="Objects" unique_id=439317815 instance=ExtResource("bench_left")]
+position = Vector2(1118, 1737)
+
+[node name="bin_west17" parent="Objects" unique_id=553563796 instance=ExtResource("bin")]
+position = Vector2(1118, 1687)
+
+[node name="bench_west18" parent="Objects" unique_id=1900637759 instance=ExtResource("bench_left")]
+position = Vector2(1436, 1737)
+
+[node name="bin_west18" parent="Objects" unique_id=726053920 instance=ExtResource("bin")]
+position = Vector2(1436, 1687)
+
+[node name="pram" parent="Objects" unique_id=623728660 instance=ExtResource("pram")]
+position = Vector2(362, 330)
+
+[node name="pullups" parent="Objects" unique_id=760422414 instance=ExtResource("pullups")]
+position = Vector2(511, 1089)
+scale = Vector2(1, 1.5833334)
+
+[node name="loft" parent="Objects" unique_id=38924175 instance=ExtResource("loft")]
+position = Vector2(407, 1491)
+
+[node name="nettle_shed0" parent="." unique_id=1710777445 instance=ExtResource("nettle1")]
+position = Vector2(1488, 1068)
+
+[node name="nettle_shed0" parent="nettle_shed0" unique_id=291721836 instance=ExtResource("nettle1")]
+position = Vector2(1370, 1034)
+
+[node name="nettle_shed1" parent="." unique_id=1665059321 instance=ExtResource("nettle1")]
+position = Vector2(1433, 1056)
+
+[node name="nettle_shed2" parent="." unique_id=1326178940 instance=ExtResource("nettle1")]
+position = Vector2(1489, 1056)
+
+[node name="YellowArch" type="Sprite2D" parent="." unique_id=870546319]
+position = Vector2(360, 976)
+scale = Vector2(0.9704022, 1)
+texture = ExtResource("64_4xrtv")
+
+[node name="GlobeKids" type="Sprite2D" parent="." unique_id=581441037]
+position = Vector2(366, 1063)
+texture = ExtResource("65_gcho8")

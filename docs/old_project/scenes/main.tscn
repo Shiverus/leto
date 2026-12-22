@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://i1hvgxwyxhsk"]
+
+[ext_resource type="Script" uid="uid://pm7c8viq7eyb" path="res://scripts/rpg/combat.gd" id="fight"]
+[ext_resource type="Script" uid="uid://dqgql5rlpeat0" path="res://scripts/main.gd" id="main"]
+[ext_resource type="Script" uid="uid://cbu5b1v0jxnux" path="res://scripts/audio.gd" id="sound"]
+[ext_resource type="PackedScene" uid="uid://bhlu1qfvvcfcl" path="res://scenes/maps/yard.tscn" id="start"]
+[ext_resource type="Script" uid="uid://3su81o53b46i" path="res://scripts/ui/interface.gd" id="ui"]
+
+[node name="Summer" type="Node2D" unique_id=1468905841]
+script = ExtResource("main")
+
+[node name="Yard" parent="." unique_id=431651528 instance=ExtResource("start")]
+position = Vector2(-91, -98)
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=422944309]
+position = Vector2(448, 200)
+anchor_mode = 0
+process_callback = 0
+
+[node name="Sound" type="Node" parent="." unique_id=45290421]
+script = ExtResource("sound")
+
+[node name="Combat" type="Node2D" parent="." unique_id=287727667]
+z_index = 20
+script = ExtResource("fight")
+
+[node name="Screen" type="CanvasLayer" parent="." unique_id=1924609772]
+
+[node name="Interface" type="Node2D" parent="Screen" unique_id=20657771]
+script = ExtResource("ui")

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/zina0.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/props/zina1.png" id="3"]
+
+[node name="zina" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-22, -59)
+script = ExtResource("1")
+kind = "neighbor"
+footprint = Vector2(20, 36)
+caption = "Баба Зина"
+description = "Ань, дай мальчишке погулять! Вань, бабушке передай, что я ей баночки из-под варенья вечером занесу."
+idle_frame = ExtResource("3")

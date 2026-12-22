@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://dxp5e3pksbm06"]
+
+[ext_resource type="Script" uid="uid://bqtby4ctk0k2d" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://dygmg1x1158rg" path="res://art/props/bike.png" id="2"]
+
+[node name="bike" type="Sprite2D" unique_id=224187587]
+texture = ExtResource("2")
+centered = false
+offset = Vector2(-22, -29)
+flip_h = true
+script = ExtResource("1")
+kind = "bike"
+footprint = Vector2(41, 8)

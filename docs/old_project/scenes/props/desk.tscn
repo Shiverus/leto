@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/desk.png" id="2"]
+
+[node name="desk" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-45, -55)
+script = ExtResource("1")
+kind = "desk"
+footprint = Vector2(89, 38)

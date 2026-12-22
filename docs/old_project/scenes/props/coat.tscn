@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/coat.png" id="2"]
+
+[node name="coat" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-35, -53)
+script = ExtResource("1")
+kind = "coat"
+footprint = Vector2(66, 7)
+z_index = -2

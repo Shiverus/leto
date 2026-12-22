@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/props/stair_window.png" id="2"]
+
+[node name="stair_window" type="Sprite2D"]
+centered = false
+texture = ExtResource("2")
+offset = Vector2(-71, -91)
+script = ExtResource("1")
+kind = "window"
+footprint = Vector2(106, 6)
+z_index = -2
