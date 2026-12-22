@@ -1,3 +1,5 @@
+import { createWildGarden } from './wild-garden.js';
+
 export const VIEW = Object.freeze({ width: 384, height: 216 });
 export const PLAYER_SPEED = 117;
 export const INTERACTION_DISTANCE = 26;
@@ -259,7 +261,7 @@ const perimeterProps = [
   ...parkedCars,
 ];
 
-const yardProps = [...courtyardProps, ...perimeterProps];
+const yardProps = [...courtyardProps, ...perimeterProps, ...createWildGarden()];
 const yardSolids = [
   ...buildings.map(({ id, x, y, width, height }) => ({ id, x, y, width, height })),
   ...entranceBeds,

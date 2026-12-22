@@ -63,6 +63,18 @@ test('all placed yard objects have a footprint or compound car collision', () =>
   }
 });
 
+test('the wild garden is densely planted inside the fenced-off southwest area', () => {
+  const plants = yard.props.filter(({ id }) => id.startsWith('wild-'));
+  assert.equal(plants.filter(({ kind }) => kind === 'tree').length, 39);
+  assert.equal(plants.filter(({ kind }) => kind === 'wild-shrub').length, 145);
+  assert.ok(new Set(plants.map(({ texture }) => texture)).size >= 10);
+  for (const plant of plants) {
+    const [width, height] = plant.footprint;
+    assert.ok(plant.x - width / 2 >= 0 && plant.x + width / 2 <= 710, plant.id);
+    assert.ok(plant.y - height >= 868 && plant.y <= 1320, plant.id);
+  }
+});
+
 function scanYard() {
   const step = 2;
   const columns = Math.floor((yard.size.width - 10) / step) + 1;

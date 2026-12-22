@@ -247,7 +247,7 @@ function objectShadows(scene, ctx, location) {
   const masks = new Map();
   for (const prop of location.props) {
     if (prop.shadow === false || prop.cuttable || prop.kind === 'ball') continue;
-    const { x, y, texture, kind, footprint } = prop;
+    const { x, y, texture, kind, footprint, scale = 1 } = prop;
     const tree = kind === 'tree';
     if (!masks.has(texture)) masks.set(texture, shadowMask(image(scene, texture), tree));
     const mask = masks.get(texture);
@@ -255,11 +255,12 @@ function objectShadows(scene, ctx, location) {
     ctx.save();
     ctx.globalAlpha = tree ? 0.13 : 0.17;
     ctx.transform(1, 0, -length, tree ? -0.47 : -0.29, x, y - 1);
+    ctx.scale(scale, scale);
     ctx.drawImage(mask, -Math.floor(mask.width / 2), -mask.height);
     ctx.restore();
     ctx.fillStyle = 'rgba(48, 46, 42, 0.17)';
     ctx.beginPath();
-    ctx.ellipse(x + 2, y - 2, tree ? 10 : Math.max(5, footprint[0] / 2),
+    ctx.ellipse(x + 2, y - 2, tree ? 10 * scale : Math.max(5, footprint[0] / 2),
       Math.max(3, footprint[1] / 3), 0, 0, Math.PI * 2);
     ctx.fill();
   }
@@ -274,6 +275,7 @@ function createShadeMap(scene, location) {
     ctx.save();
     ctx.globalAlpha = 0.84;
     ctx.transform(1, 0, -1.24, -0.64, prop.x, prop.y);
+    ctx.scale(prop.scale ?? 1, prop.scale ?? 1);
     ctx.drawImage(mask, -Math.floor(mask.width / 2), -mask.height);
     ctx.restore();
   }
@@ -340,10 +342,10 @@ export function drawYard(scene, location) {
   const treeSprites = new Map();
   const balls = new Map();
   for (const prop of location.props) {
-    const { id, x, y, texture, cuttable, kind, footprint } = prop;
+    const { id, x, y, texture, cuttable, kind, footprint, scale = 1 } = prop;
     if (cuttable && isNettleCut(id)) continue;
-    const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setDepth(y);
-    sprite.setPosition(Math.round(x - sprite.width / 2), y - sprite.height);
+    const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setScale(scale).setDepth(y);
+    sprite.setPosition(Math.round(x - sprite.displayWidth / 2), Math.round(y - sprite.displayHeight));
     if (kind === 'ball') {
       const position = getBallPosition(prop);
       sprite.setPosition(Math.round(position.x - sprite.width / 2), Math.round(position.y - sprite.height)).setDepth(position.y);
