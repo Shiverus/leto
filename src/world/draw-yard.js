@@ -1,6 +1,5 @@
 import { applyEveningLight, shadeKey } from './evening-light.js';
 import { getBallPosition, isNettleCut } from './locations.js';
-import { drawCutNettlePatch } from './nettle-effects.js';
 
 const art = import.meta.glob('../assets/yard/*.png', {
   eager: true, query: '?url', import: 'default',
@@ -342,10 +341,7 @@ export function drawYard(scene, location) {
   const balls = new Map();
   for (const prop of location.props) {
     const { id, x, y, texture, cuttable, kind, footprint } = prop;
-    if (cuttable && isNettleCut(id)) {
-      drawCutNettlePatch(scene, prop);
-      continue;
-    }
+    if (cuttable && isNettleCut(id)) continue;
     const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setDepth(y);
     sprite.setPosition(Math.round(x - sprite.width / 2), y - sprite.height);
     if (kind === 'ball') {

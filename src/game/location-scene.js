@@ -3,7 +3,7 @@ import { drawLocation, preloadLocation } from '../world/draw-location.js';
 import { activeSolids, canInteract, cutNettle, getBallPosition, getMovement, isNettleCut, setBallPosition } from '../world/locations.js';
 import { findNettleTarget } from '../world/interaction.js';
 import { ballFlightFrame, findBallKick, planBallFlight } from '../world/ball.js';
-import { advanceLeafBurst, createLeafBurst, drawCutNettlePatch } from '../world/nettle-effects.js';
+import { advanceLeafBurst, createLeafBurst } from '../world/nettle-effects.js';
 import { createPlayer, preloadPlayer, setPlayerStick, showPlayerFrame } from './player.js';
 import { drawStickSwing, SWING_DURATION, SWING_IMPACT } from './stick-swing.js';
 import { drawKickPose, KICK_DURATION, KICK_IMPACT } from './kick-pose.js';
@@ -111,7 +111,6 @@ export class LocationScene extends Phaser.Scene {
     objects?.sprite.destroy();
     objects?.shadow.destroy();
     this.cuttableSprites.delete(nettle.id);
-    drawCutNettlePatch(this, nettle);
     this.leafBursts.push(createLeafBurst(this, nettle));
   }
 

@@ -178,7 +178,7 @@ test('the shovel closes inventory and shows the coupled phrase near a sandbox', 
   await expect(inventory.getByRole('button', { name: 'Детская лопатка' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('only a facing, equipped hero cuts the nearest nettle after a swing and leaves a patch', async ({ page }) => {
+test('only a facing, equipped hero cuts the nearest nettle after a swing without a patch', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   await page.keyboard.down('ArrowRight');
@@ -223,7 +223,8 @@ test('only a facing, equipped hero cuts the nearest nettle after a swing and lea
   expect(frames.some((state) => state.leafBursts > 0)).toBe(true);
   await expect.poll(cutNettles).toHaveLength(1);
   expect((await cutNettles())[0]).toMatch(/^power-nettle-/);
-  expect((await fetchState(page)).cutNettlePatches).toEqual(await cutNettles());
+  expect((await fetchState(page)).cutNettlePatches).toEqual([]);
+  await expect.poll(async () => (await fetchState(page)).leafBursts).toBe(0);
   await expect.poll(async () => (await fetchState(page)).swinging).toBe(false);
 });
 
