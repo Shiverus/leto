@@ -1,5 +1,13 @@
+@font-face {
+  font-family: "Press Start 2P";
+  src: url('./assets/fonts/PressStart2P-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-family: "Press Start 2P", ui-monospace, monospace;
   color: #f4e6bc;
   background: #242c27;
   color-scheme: dark;
@@ -30,8 +38,9 @@ body {
 
 h1, h2 {
   margin: 0;
-  font-size: clamp(1rem, 2.4vw, 1.5rem);
-  letter-spacing: 0.025em;
+  font-size: clamp(0.625rem, 1.5vw, 1rem);
+  font-weight: 400;
+  line-height: 1.6;
 }
 
 button {
@@ -39,7 +48,8 @@ button {
   border-radius: 3px;
   padding: 0.45rem 0.65rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: clamp(0.5rem, 1vw, 0.6875rem);
+  line-height: 1.6;
   color: inherit;
   background: #323932;
   cursor: pointer;
@@ -74,7 +84,8 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
   position: absolute;
   margin: 0;
   padding: 0.45rem 0.65rem;
-  font-size: clamp(0.72rem, 2vw, 0.9rem);
+  font-size: clamp(0.5rem, 1.25vw, 0.75rem);
+  line-height: 1.6;
   text-align: center;
   background: #22291ff2;
   border: 1px solid #a79768;
@@ -87,11 +98,13 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 dialog {
   width: min(90vw, 26rem);
   padding: 1.25rem;
+  font-size: clamp(0.5625rem, 1.1vw, 0.75rem);
+  line-height: 1.7;
   color: inherit;
   background: #282f25;
   border: 1px solid #9f926d;
 }
 
 dialog::backdrop { background: #151a16bd; }
-dl { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; margin: 1.25rem 0; }
+dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 1.25rem 0; }
 dd { margin: 0; color: #d4c6a5; text-align: right; }
