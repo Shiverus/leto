@@ -119,9 +119,9 @@ const courtyardProps = [
 
   // The quieter half of the yard, with the pigeon loft, carpet and laundry.
   place('pigeon-loft', 'loft', 914, 1032, [82, 25], { pad: [150, 73] }),
-  place('pigeon-one', 'pigeon', 877, 1056, [0, 0]),
-  place('pigeon-two', 'pigeon', 939, 1060, [0, 0]),
-  place('pigeon-three', 'pigeon', 951, 1026, [0, 0]),
+  place('pigeon-one', 'pigeon', 877, 1056, [12, 6]),
+  place('pigeon-two', 'pigeon', 939, 1060, [12, 6]),
+  place('pigeon-three', 'pigeon', 951, 1026, [12, 6]),
   place('rug-beating-frame', 'rug', 1062, 988, [99, 16], { pad: [136, 61] }),
   place('clothesline', 'laundry', 1210, 1030, [98, 9], { pad: [134, 54] }),
   place('slide-two', 'slide', 1490, 1045, [72, 19], { pad: [138, 75] }),
@@ -151,11 +151,11 @@ const courtyardProps = [
 ];
 
 const perimeterProps = [
-  place('north-tree-one', 'tree-0', 763, 254, [0, 0], { kind: 'tree' }),
-  place('north-tree-two', 'tree-1', 855, 269, [0, 0], { kind: 'tree' }),
-  place('north-hedge-one', 'hedge-1', 755, 280, [0, 0]),
-  place('north-hedge-two', 'hedge-2', 826, 280, [0, 0]),
-  place('north-hedge-three', 'hedge-1', 886, 280, [0, 0]),
+  place('north-tree-one', 'tree-0', 763, 254, [14, 9], { kind: 'tree' }),
+  place('north-tree-two', 'tree-1', 855, 269, [14, 9], { kind: 'tree' }),
+  place('north-hedge-one', 'hedge-1', 755, 280, [74, 45]),
+  place('north-hedge-two', 'hedge-2', 826, 280, [74, 45]),
+  place('north-hedge-three', 'hedge-1', 886, 280, [74, 45]),
   ...entrances.flatMap((x, index) => [
     place(`entrance-${index + 1}`, `entrance-${index + 1}`, x, door.y, [42, 12], { shadow: false }),
     place(`entrance-${index + 1}-bench-left`, 'bench-left', x - 44, 326, [16, 32]),
@@ -165,7 +165,7 @@ const perimeterProps = [
     const count = Math.floor(bed.width / 110);
     return Array.from({ length: count }, (_, i) => place(
       `entry-flowers-${index + 1}-${i + 1}`, ['flowers-a', 'flowers-b', 'flowers-c'][(index + i) % 3],
-      bed.x + bed.width * (i + 0.5) / count, bed.y + bed.height - 3, [0, 0], { shadow: false },
+      bed.x + bed.width * (i + 0.5) / count, bed.y + bed.height - 3, [96, 16], { shadow: false },
     ));
   }),
   place('bicycle', 'bike', 1436, 327, [34, 8]),
@@ -180,14 +180,14 @@ const perimeterProps = [
   place('garage-hedge-two', 'hedge-2', 718, 738, [71, 52]),
   place('garage-hedge-three', 'hedge-1', 710, 790, [71, 52]),
   place('garage-hedge-four', 'hedge-2', 707, 808, [72, 20]),
-  place('garage-hedge-five', 'hedge-2', 584, 612, [0, 0]),
-  place('garage-hedge-six', 'hedge-1', 454, 622, [0, 0]),
-  place('garage-hedge-seven', 'hedge-2', 304, 609, [0, 0]),
-  place('garage-hedge-eight', 'hedge-1', 163, 621, [0, 0]),
-  place('garage-hedge-nine', 'hedge-2', 555, 805, [0, 0]),
-  place('garage-hedge-ten', 'hedge-1', 382, 811, [0, 0]),
-  place('garage-hedge-eleven', 'hedge-2', 235, 803, [0, 0]),
-  place('garage-hedge-twelve', 'hedge-1', 97, 811, [0, 0]),
+  place('garage-hedge-five', 'hedge-2', 584, 612, [74, 43]),
+  place('garage-hedge-six', 'hedge-1', 454, 622, [74, 43]),
+  place('garage-hedge-seven', 'hedge-2', 304, 609, [74, 43]),
+  place('garage-hedge-eight', 'hedge-1', 163, 621, [74, 43]),
+  place('garage-hedge-nine', 'hedge-2', 555, 805, [74, 43]),
+  place('garage-hedge-ten', 'hedge-1', 382, 811, [74, 43]),
+  place('garage-hedge-eleven', 'hedge-2', 235, 803, [74, 43]),
+  place('garage-hedge-twelve', 'hedge-1', 97, 811, [74, 43]),
   place('gaz-66', 'truck-gaz66', 700, 936, [72, 136]),
 
   place('zhiguli', 'car-zhiguli', 778, 1296, [0, 0]),

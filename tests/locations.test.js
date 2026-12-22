@@ -48,6 +48,20 @@ test('the courtyard contains the planned equipment and vegetation', () => {
   }
 });
 
+test('all placed yard objects have a footprint or compound car collision', () => {
+  for (const prop of yard.props) {
+    if (prop.id === 'zhiguli') {
+      assert.equal(yard.solids.filter(({ id }) => id.startsWith('zhiguli-')).length, 5);
+      continue;
+    }
+    const [width, height] = prop.footprint;
+    assert.ok(width > 0 && height > 0, prop.id);
+    assert.deepEqual(yard.solids.find(({ id }) => id === prop.id), {
+      id: prop.id, x: prop.x - width / 2, y: prop.y - height, width, height,
+    });
+  }
+});
+
 test('the ring and hidden passage are connected while the outer edges stay closed', () => {
   const step = 4;
   // Sample positions of the player's 10 × 7 foot-aligned physics body.

@@ -259,6 +259,19 @@ test('only a facing, equipped hero cuts the nearest nettle after a swing without
 const ballState = async (page) => (await fetchState(page)).balls[0];
 const positionPlayer = (page, x, y) => page.evaluate(([px, py]) => window.__LETO_DEBUG__.positionPlayer(px, py), [x, y]);
 
+test('garage shrubs block the player at their footprint', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const shrubs = yard.props.filter(({ id }) => /^garage-hedge-(five|six|seven|eight|nine|ten|eleven|twelve)$/.test(id));
+  expect(shrubs).toHaveLength(8);
+  for (const shrub of shrubs) {
+    await positionPlayer(page, shrub.x, shrub.y + 18);
+    await page.keyboard.down('ArrowUp');
+    await expect.poll(async () => (await fetchState(page)).player.y, { intervals: [20, 40, 60] }).toBeCloseTo(shrub.y + 7, 0);
+    await page.keyboard.up('ArrowUp');
+  }
+});
+
 test('the resting football blocks walking and moves only after the kick pose', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
