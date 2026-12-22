@@ -670,7 +670,7 @@ test('both slides support ladder, platform, seated descent and the three-step fa
   }
 });
 
-test('swing chooses the nearest seat, requires pumping, rotates fully and stops before dismounting', async ({ page }) => {
+test('swing chooses the nearest seat, requires pumping, visibly rotates in an oblique plane and stops before dismounting', async ({ page }) => {
   test.setTimeout(45_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
@@ -681,14 +681,21 @@ test('swing chooses the nearest seat, requires pumping, rotates fully and stops 
   await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'swing', seat: 0, phase: 'ride' });
   await page.waitForTimeout(500);
   expect((await fetchState(page)).playground.angle).toBe(0);
+  const restX = (await fetchState(page)).playground.seatPosition.x;
   let key = 'ArrowDown';
   await page.keyboard.down(key);
   await page.waitForTimeout(150);
   const deadline = Date.now() + 20_000;
   let maxAngle = 0;
+  let minX = restX;
+  let maxX = restX;
+  let maxRotation = 0;
   while (Date.now() < deadline && maxAngle < 2 * Math.PI) {
     const state = (await fetchState(page)).playground;
     maxAngle = Math.max(maxAngle, Math.abs(state.angle));
+    minX = Math.min(minX, state.seatPosition.x);
+    maxX = Math.max(maxX, state.seatPosition.x);
+    maxRotation = Math.max(maxRotation, Math.abs(state.poseRotation));
     const desired = state.velocity >= 0 ? 'ArrowDown' : 'ArrowUp';
     if (desired !== key) {
       await page.keyboard.up(key);
@@ -699,6 +706,9 @@ test('swing chooses the nearest seat, requires pumping, rotates fully and stops 
   }
   await page.keyboard.up(key);
   expect(maxAngle).toBeGreaterThan(2 * Math.PI);
+  expect(maxX).toBeGreaterThan(restX + 15);
+  expect(minX).toBeLessThan(restX - 15);
+  expect(maxRotation).toBeGreaterThan(2.9);
   await expect.poll(async () => (await fetchState(page)).playground.input).toBe(0);
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground, { timeout: 12_000 }).toBeNull();

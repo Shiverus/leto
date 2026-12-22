@@ -20,6 +20,11 @@ test('coordinated pumping can perform a full rotation and the rider turns upside
   const state = motion();
   for (let i = 0; i < 1200; i++) advanceSwingMotion(state, Math.sign(state.velocity) || 1, 1000 / 120);
   assert.ok(Math.abs(state.angle) > 2 * Math.PI);
-  assert.ok(swingProjection(Math.PI).verticalScale < -0.9);
-  assert.ok(swingProjection(0).verticalScale > 0.9);
+  assert.ok(Math.abs(swingProjection(Math.PI).rotation) > Math.PI - 0.01);
+  assert.ok(Math.abs(swingProjection(0).rotation) < 1e-8);
+  const forward = swingProjection(Math.PI / 2);
+  const backward = swingProjection(-Math.PI / 2);
+  assert.ok(forward.x > 15 && backward.x < -15);
+  assert.ok(forward.y > 0 && backward.y < 0);
+  for (let i = 0; i <= 360; i++) assert.ok(swingProjection(i * Math.PI / 180).scale > 0.4);
 });

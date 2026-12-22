@@ -25,6 +25,10 @@ export function advanceSwingMotion(motion, vertical, delta, braking = false) {
 }
 
 export function swingProjection(angle) {
-  // The swing rotates in a vertical plane perpendicular to the camera.
-  return { height: Math.cos(angle), depth: Math.sin(angle), verticalScale: Math.cos(angle) + 0.36 * Math.sin(angle) };
+  // A slightly oblique view separates the forward and backward paths on
+  // screen. The projected radial vector also gives the rider's orientation.
+  const depth = Math.sin(angle);
+  const x = depth * 19;
+  const y = Math.cos(angle) * 36 + depth * 14;
+  return { x, y, depth, rotation: Math.atan2(-x, y), scale: Math.hypot(x, y) / 36 };
 }

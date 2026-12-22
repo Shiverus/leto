@@ -17,19 +17,31 @@ export class BoyPose {
     this.head.setCrop(0, 0, 28, 11);
   }
 
-  draw({ x, y, depth, facing = 'down', hands, elbows, feet, bend = 0, lean = 0, smile = false, verticalScale = 1 }) {
-    const g = this.graphics.clear().setDepth(depth).setScale(1, verticalScale).setPosition(0, y * (1 - verticalScale));
+  draw({ x, y, depth, facing = 'down', hands, elbows, feet, bend = 0, lean = 0, smile = false, verticalScale = 1, rotation = 0 }) {
+    // Transform around the hips so a seated rider can follow a rotating
+    // obstacle without shifting the point where he contacts its seat.
+    const cos = Math.cos(rotation);
+    const sin = Math.sin(rotation);
+    const transform = (px, py) => ({
+      x: x + (px - x) * cos - (py - y) * verticalScale * sin,
+      y: y + (px - x) * sin + (py - y) * verticalScale * cos,
+    });
+    const offset = transform(0, 0);
+    const g = this.graphics.clear().setDepth(depth).setScale(1, verticalScale)
+      .setRotation(rotation).setPosition(offset.x, offset.y);
     const hip = { x, y };
     const shoulder = { x: x + lean, y: y - 7 + bend };
     const headX = shoulder.x;
     const headY = shoulder.y - 9;
-    this.head.setFrame(DIRECTIONS[facing]).setPosition(Math.round(headX), Math.round(y + (headY + 24 - y) * verticalScale))
-      .setScale(1, verticalScale).setDepth(depth + 0.01);
+    const head = transform(headX, headY + 24);
+    this.head.setFrame(DIRECTIONS[facing]).setPosition(Math.round(head.x), Math.round(head.y))
+      .setScale(1, verticalScale).setRotation(rotation).setDepth(depth + 0.01);
     if (smile) {
       this.face ??= this.head.scene.add.graphics();
       const hx = Math.round(headX);
       const hy = Math.round(headY);
-      this.face.clear().setDepth(depth + 0.02).setScale(1, verticalScale).setPosition(0, y * (1 - verticalScale));
+      this.face.clear().setDepth(depth + 0.02).setScale(1, verticalScale)
+        .setRotation(rotation).setPosition(offset.x, offset.y);
       this.face.fillStyle(0xdba67d).fillRect(hx - 3, hy + 8, 6, 2);
       this.face.fillStyle(0x684338).fillRect(hx - 3, hy + 8, 2, 1).fillRect(hx + 1, hy + 8, 2, 1);
       this.face.fillRect(hx - 1, hy + 10, 3, 1);
