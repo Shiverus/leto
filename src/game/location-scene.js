@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { drawLocation, preloadLocation } from '../world/draw-location.js';
-import { activeSolids, canInteract, cutNettle, getMovement, isNettleCut } from '../world/locations.js';
+import { activeSolids, canInteract, cutNettle, getBallPosition, getMovement, isNettleCut, setBallPosition } from '../world/locations.js';
 import { findNettleTarget } from '../world/interaction.js';
+import { ballFlightFrame, findBallKick, planBallFlight } from '../world/ball.js';
 import { advanceLeafBurst, createLeafBurst, drawCutNettlePatch } from '../world/nettle-effects.js';
 import { createPlayer, preloadPlayer, setPlayerStick, showPlayerFrame } from './player.js';
 import { drawStickSwing, SWING_DURATION, SWING_IMPACT } from './stick-swing.js';
+import { drawKickPose, KICK_DURATION, KICK_IMPACT } from './kick-pose.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -27,8 +29,10 @@ export class LocationScene extends Phaser.Scene {
     this.stickEquipped = false;
     this.swing = null;
     this.leafBursts = [];
+    this.kick = null;
+    this.ballMotions = new Map();
     this.physics.world.setBounds(0, 0, size.width, size.height);
-    ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites }
+    ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls }
       = drawLocation(this, this.location));
     const collision = this.physics.add.staticGroup();
 
@@ -96,6 +100,7 @@ export class LocationScene extends Phaser.Scene {
       return;
     }
     setPlayerStick(this.player, equipped);
+    if (this.kick) drawKickPose(this, this.kick, this.player, this.direction);
   }
 
   removeNettle(nettle) {
@@ -136,13 +141,58 @@ export class LocationScene extends Phaser.Scene {
     else drawStickSwing(swing.graphics, this.player, this.direction, swing.elapsed);
   }
 
+  beginKick(target) {
+    this.player.setVelocity(0, 0);
+    showPlayerFrame(this.player, this.direction, false, 0);
+    this.player.setVisible(false);
+    this.kick = { ...target, elapsed: 0, hit: false, sprite: null };
+    this.ui.showInteraction('');
+    drawKickPose(this, this.kick, this.player, this.direction);
+  }
+
+  advanceKick(delta) {
+    const kick = this.kick;
+    kick.elapsed += delta;
+    if (!kick.hit && kick.elapsed >= KICK_IMPACT) {
+      kick.hit = true;
+      this.ballMotions.set(kick.prop.id, planBallFlight(this.location, kick.prop, kick.launchDirection));
+    }
+    if (kick.elapsed >= KICK_DURATION) {
+      kick.sprite.destroy();
+      this.player.setVisible(true);
+      this.kick = null;
+    } else {
+      drawKickPose(this, kick, this.player, this.direction);
+    }
+  }
+
+  advanceBalls(delta) {
+    for (const [id, flight] of this.ballMotions) {
+      const frame = ballFlightFrame(flight, delta);
+      const { sprite, shadow, prop } = this.balls.get(id);
+      setBallPosition(id, frame);
+      sprite.setPosition(Math.round(frame.x - sprite.width / 2), Math.round(frame.y - sprite.height - frame.lift)).setDepth(frame.y);
+      shadow.setPosition(Math.round(frame.x), Math.round(frame.y - 2));
+      const zone = this.solidZones.get(id);
+      zone.setPosition(frame.x, frame.y - prop.footprint[1] / 2);
+      zone.body.updateFromGameObject();
+      if (frame.done) this.ballMotions.delete(id);
+    }
+  }
+
   update(time, delta) {
     if (this.paused || this.transitioning) return;
 
     this.leafBursts = this.leafBursts.filter((burst) => advanceLeafBurst(burst, delta));
+    this.advanceBalls(delta);
     if (this.swing) {
       this.gameInput.takeInteraction();
       this.advanceSwing(delta);
+      return;
+    }
+    if (this.kick) {
+      this.gameInput.takeInteraction();
+      this.advanceKick(delta);
       return;
     }
 
@@ -157,11 +207,15 @@ export class LocationScene extends Phaser.Scene {
     showPlayerFrame(player, this.direction, moving, time);
 
     const nettle = findNettleTarget(location, player, this.direction, this.stickEquipped);
+    const ball = findBallKick(location, player, this.direction, this.ballMotions);
     const nearDoor = canInteract(player, location.trigger);
-    this.ui.showInteraction(nettle ? 'E · Срубить крапиву' : nearDoor ? location.trigger.label : '');
+    const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч' : nearDoor ? location.trigger.label : '';
+    this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
       this.beginSwing(nettle);
+    } else if (interacting && ball) {
+      this.beginKick(ball);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });
@@ -173,7 +227,10 @@ export class LocationScene extends Phaser.Scene {
       scene: this.location.key,
       player: { x: this.player.x, y: this.player.y },
       playerTexture: this.player.texture.key,
+      facing: this.direction,
       swinging: Boolean(this.swing),
+      kicking: this.kick ? { heel: this.kick.heel, direction: this.kick.launchDirection, pose: this.kick.sprite.texture.key } : null,
+      balls: [...this.balls.values()].map(({ prop }) => ({ id: prop.id, ...getBallPosition(prop), flying: this.ballMotions.has(prop.id) })),
       leafBursts: this.leafBursts.length,
       cutNettles: (this.location.props ?? []).filter((prop) => prop.cuttable && isNettleCut(prop.id)).map(({ id }) => id),
       cutNettlePatches: (this.location.props ?? []).filter((prop) => prop.cuttable && this.children.getByName(`nettle-patch-${prop.id}`)).map(({ id }) => id),

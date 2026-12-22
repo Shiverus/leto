@@ -227,6 +227,97 @@ test('only a facing, equipped hero cuts the nearest nettle after a swing and lea
   await expect.poll(async () => (await fetchState(page)).swinging).toBe(false);
 });
 
+const ballState = async (page) => (await fetchState(page)).balls[0];
+const positionPlayer = (page, x, y) => page.evaluate(([px, py]) => window.__LETO_DEBUG__.positionPlayer(px, py), [x, y]);
+
+test('the resting football blocks walking and moves only after the kick pose', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const start = await ballState(page);
+  await positionPlayer(page, start.x - 15, start.y - 2);
+  await expect(page.locator('#interaction')).toBeHidden();
+  await page.keyboard.press('e');
+  expect((await fetchState(page)).kicking).toBeNull();
+  expect(await ballState(page)).toEqual(start);
+  await positionPlayer(page, start.x - 24, start.y - 2);
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await fetchState(page)).player.x, { intervals: [20, 40, 60] }).toBeCloseTo(start.x - 11, 0);
+  await page.waitForTimeout(180);
+  await page.keyboard.up('ArrowRight');
+  expect(await ballState(page)).toEqual(start);
+  await expect(page.locator('#interaction')).toContainText('Пнуть мяч');
+  await page.keyboard.press('e');
+  const frames = await page.evaluate(async () => {
+    const states = [];
+    for (let i = 0; i < 44; i += 1) {
+      await new Promise(requestAnimationFrame);
+      states.push(window.__LETO_DEBUG__.snapshot());
+    }
+    return states;
+  });
+  expect(frames.some((state) => state.kicking && !state.balls[0].flying && state.balls[0].x === start.x)).toBe(true);
+  expect(frames.some((state) => state.balls[0].flying && state.balls[0].x > start.x)).toBe(true);
+  await expect.poll(async () => (await ballState(page)).flying).toBe(false);
+  const landed = await ballState(page);
+  expect(landed.x).toBeGreaterThan(start.x);
+  expect(landed.x - start.x).toBeLessThanOrEqual(42);
+  await positionPlayer(page, landed.x - 24, landed.y - 2);
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await fetchState(page)).player.x, { intervals: [20, 40, 60] }).toBeCloseTo(landed.x - 11, 0);
+  await page.keyboard.up('ArrowRight');
+  expect(await ballState(page)).toEqual(landed);
+
+  await positionPlayer(page, yard.trigger.x, yard.trigger.y + 9);
+  await expect(page.locator('#interaction')).toContainText('Войти в подъезд');
+  await page.keyboard.press('e');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'stairwell');
+  await page.keyboard.down('ArrowDown');
+  await expect(page.locator('#interaction')).toContainText('Выйти во двор');
+  await page.keyboard.up('ArrowDown');
+  await page.keyboard.press('e');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
+  expect(await ballState(page)).toEqual(landed);
+});
+
+const KICK_DIRECTIONS = {
+  up: { key: 'ArrowUp', opposite: 'down', offset: [0, 12], axis: 'y', sign: -1 },
+  down: { key: 'ArrowDown', opposite: 'up', offset: [0, -16], axis: 'y', sign: 1 },
+  left: { key: 'ArrowLeft', opposite: 'right', offset: [15, -2], axis: 'x', sign: -1 },
+  right: { key: 'ArrowRight', opposite: 'left', offset: [-15, -2], axis: 'x', sign: 1 },
+};
+
+for (const [launch, config] of Object.entries(KICK_DIRECTIONS)) {
+  test(`football kick ${launch}: forward and heel, with and without stick`, async ({ page }) => {
+    test.setTimeout(45000);
+    for (const equipped of [false, true]) {
+      for (const heel of [false, true]) {
+        await page.goto('http://127.0.0.1:5179/?debug=1');
+        await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+        if (equipped) {
+          await page.keyboard.press('i');
+          await page.keyboard.press('e');
+          await page.keyboard.press('Escape');
+        }
+        const start = await ballState(page);
+        await positionPlayer(page, start.x + config.offset[0], start.y + config.offset[1]);
+        const facing = heel ? config.opposite : launch;
+        await page.keyboard.down(KICK_DIRECTIONS[facing].key);
+        await expect.poll(async () => (await fetchState(page)).facing, { intervals: [10, 20, 40] }).toBe(facing);
+        await page.keyboard.up(KICK_DIRECTIONS[facing].key);
+        await expect(page.locator('#interaction')).toContainText('Пнуть мяч');
+        await page.keyboard.press('e');
+        await expect.poll(async () => (await fetchState(page)).kicking, { intervals: [10, 20, 40] }).toMatchObject({ heel, direction: launch });
+        expect((await fetchState(page)).kicking?.pose).toContain(equipped ? 'hero-walk-stick' : 'hero-walk-empty');
+        await expect.poll(async () => (await ballState(page)).flying, { intervals: [20, 40, 60] }).toBe(true);
+        await expect.poll(async () => (await ballState(page)).flying).toBe(false);
+        const end = await ballState(page);
+        expect((end[config.axis] - start[config.axis]) * config.sign).toBeGreaterThan(0);
+        expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeLessThanOrEqual(42);
+      }
+    }
+  });
+}
+
 test('Yandex build calls Game Ready after launch and follows SDK pause events', async ({ page }) => {
   await page.route('**/sdk.js', (route) => route.fulfill({
     contentType: 'application/javascript',

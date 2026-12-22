@@ -3,6 +3,15 @@ export const PLAYER_SPEED = 117;
 export const INTERACTION_DISTANCE = 26;
 
 const cutNettles = new Set();
+const ballPositions = new Map();
+
+export function getBallPosition(prop) {
+  return ballPositions.get(prop.id) ?? { x: prop.x, y: prop.y };
+}
+
+export function setBallPosition(id, position) {
+  ballPositions.set(id, { x: position.x, y: position.y });
+}
 
 export function isNettleCut(id) {
   return cutNettles.has(id);
@@ -17,7 +26,11 @@ export function resetCutNettles() {
 }
 
 export function activeSolids(location) {
-  return location.solids.filter(({ id }) => !cutNettles.has(id));
+  return location.solids.filter(({ id }) => !cutNettles.has(id)).map((solid) => {
+    const position = ballPositions.get(solid.id);
+    if (!position) return solid;
+    return { ...solid, x: position.x - solid.width / 2, y: position.y - solid.height };
+  });
 }
 
 // Outdoor objects are positioned at the bottom of their sprite. The footprint
@@ -88,7 +101,7 @@ const courtyardProps = [
   place('globe-climber', 'climber-globe', 1430, 760, [56, 20], { kind: 'climber', pad: [114, 78] }),
   place('pullups-two', 'pullups', 1570, 768, [108, 16], { pad: [148, 65] }),
   place('cellar', 'cellar', 1252, 854, [160, 48], { pad: [222, 102] }),
-  place('cellar-ball', 'ball', 1257, 891, [0, 0]),
+  place('cellar-ball', 'ball', 1257, 891, [12, 10]),
   place('power-shed', 'power-shed', 1586, 917, [113, 42], { pad: [157, 83] }),
   ...[
     ['power-nettle-1', 1504, 876, 'nettle-wide', [46, 20]],
@@ -206,6 +219,7 @@ export const yard = {
   garageLane: { x: 28, y: 280, width: 708, height: 140 },
   entranceApron: { x: 736, y: 280, width: 1024, height: 140 },
   parking: { x: 734, y: 1246, width: 1026, height: 74 },
+  ballArea: { x: 1160, y: 854, width: 184, height: 106 },
   outsideAreas: [
     { x: 0, y: 0, width: 902, height: 110 },
     { x: 0, y: 868, width: 710, height: 452 },

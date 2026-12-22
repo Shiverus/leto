@@ -50,6 +50,6 @@ export function drawLocation(scene, location) {
     return drawYard(scene, location);
   } else {
     drawStairwell(scene.add.graphics().setDepth(0));
-    return { cuttableSprites: new Map(), treeSprites: new Map() };
+    return { cuttableSprites: new Map(), treeSprites: new Map(), balls: new Map() };
   }
 }

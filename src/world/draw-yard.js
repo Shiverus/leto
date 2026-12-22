@@ -1,5 +1,5 @@
 import { applyEveningLight, shadeKey } from './evening-light.js';
-import { isNettleCut } from './locations.js';
+import { getBallPosition, isNettleCut } from './locations.js';
 import { drawCutNettlePatch } from './nettle-effects.js';
 
 const art = import.meta.glob('../assets/yard/*.png', {
@@ -247,7 +247,7 @@ function objectShadows(scene, ctx, location) {
 
   const masks = new Map();
   for (const prop of location.props) {
-    if (prop.shadow === false || prop.cuttable) continue;
+    if (prop.shadow === false || prop.cuttable || prop.kind === 'ball') continue;
     const { x, y, texture, kind, footprint } = prop;
     const tree = kind === 'tree';
     if (!masks.has(texture)) masks.set(texture, shadowMask(image(scene, texture), tree));
@@ -339,6 +339,7 @@ export function drawYard(scene, location) {
   }
   const cuttableSprites = new Map();
   const treeSprites = new Map();
+  const balls = new Map();
   for (const prop of location.props) {
     const { id, x, y, texture, cuttable, kind, footprint } = prop;
     if (cuttable && isNettleCut(id)) {
@@ -347,6 +348,12 @@ export function drawYard(scene, location) {
     }
     const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setDepth(y);
     sprite.setPosition(Math.round(x - sprite.width / 2), y - sprite.height);
+    if (kind === 'ball') {
+      const position = getBallPosition(prop);
+      sprite.setPosition(Math.round(position.x - sprite.width / 2), Math.round(position.y - sprite.height)).setDepth(position.y);
+      const shadow = scene.add.ellipse(position.x, position.y - 2, 12, 5, 0x34382c, 0.3).setDepth(0.5);
+      balls.set(id, { prop, sprite, shadow });
+    }
     if (cuttable) {
       const shadow = scene.add.ellipse(x + 3, y - 2, footprint[0], footprint[1] * 0.68, 0x343e28, 0.25).setDepth(0.5);
       cuttableSprites.set(id, { sprite, shadow });
@@ -354,5 +361,5 @@ export function drawYard(scene, location) {
     if (kind === 'tree') treeSprites.set(id, sprite);
   }
   applyEveningLight(scene, location);
-  return { cuttableSprites, treeSprites };
+  return { cuttableSprites, treeSprites, balls };
 }
