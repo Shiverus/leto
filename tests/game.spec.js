@@ -505,3 +505,18 @@ test('cellar roof can only be reached and left along the western slope', async (
   expect((await fetchState(page)).playerCollision).toBe(true);
   expect((await fetchState(page)).player.x).toBeLessThan(1167);
 });
+
+test('chess table leaves the hero head visible from behind and the south side clear', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const position = (x, y) => page.evaluate(({ x, y }) => window.__LETO_DEBUG__.positionPlayer(x, y), { x, y });
+  await position(1536, 432);
+  await page.keyboard.down('ArrowDown');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('ArrowDown');
+  expect((await fetchState(page)).player.y).toBeCloseTo(456, 0);
+  await position(1536, 535);
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async () => (await fetchState(page)).player.y).toBeLessThan(499);
+  await page.keyboard.up('ArrowUp');
+});

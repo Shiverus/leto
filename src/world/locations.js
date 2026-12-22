@@ -90,7 +90,6 @@ const courtyardProps = [
   place('swings', 'swing', 970, 484, [68, 12], { pad: [126, 78] }),
   place('slide-one', 'slide', 1205, 474, [72, 19], { pad: [138, 75] }),
   place('chess-table', 'chess', 1536, 482, [69, 26], { pad: [120, 76] }),
-  place('chess-bench', 'bench-teal', 1536, 510, [48, 11]),
   place('tyres-one', 'tyres', 1057, 420, [72, 10]),
   place('carousel-one', 'carousel', 933, 620, [68, 30], { pad: [122, 92] }),
   place('sandbox-one', 'sand', 1090, 615, [78, 36], { kind: 'sandbox', pad: [137, 91] }),
