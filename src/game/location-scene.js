@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { drawLocation, preloadLocation } from '../world/draw-location.js';
 import { activeSolids, canInteract, cutNettle, getMovement, isNettleCut } from '../world/locations.js';
-import { createPlayer, showPlayerFrame } from './player.js';
+import { createPlayer, preloadPlayer, showPlayerFrame } from './player.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -13,6 +13,7 @@ export class LocationScene extends Phaser.Scene {
 
   preload() {
     preloadLocation(this, this.location);
+    preloadPlayer(this);
   }
 
   create(data) {
@@ -65,8 +66,9 @@ export class LocationScene extends Phaser.Scene {
     if (location.key === 'yard') player.setDepth(player.y + 0.5);
     for (const tree of this.treeSprites.values()) {
       const treeBottom = tree.y + tree.displayHeight;
-      const playerOverlapsTree = player.x + 8 > tree.x && player.x - 8 < tree.x + tree.displayWidth
-        && player.y > tree.y && player.y - 20 < treeBottom;
+      const heroHalfWidth = player.displayWidth / 2;
+      const playerOverlapsTree = player.x + heroHalfWidth > tree.x && player.x - heroHalfWidth < tree.x + tree.displayWidth
+        && player.y > tree.y && player.y - player.displayHeight < treeBottom;
       tree.setAlpha(playerOverlapsTree && player.y < treeBottom ? 0.34 : 1);
     }
   }
