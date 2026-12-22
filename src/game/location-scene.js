@@ -14,6 +14,7 @@ import { canClimbCellar, walkCellar } from '../world/cellar.js';
 import { PigeonFlock } from '../world/pigeons.js';
 import { findPullupTarget, Pullups } from './pullups.js';
 import { findArchTarget, ArchClimber } from './arch-climber.js';
+import { findSlideTarget, SlideRide } from './slide.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -346,9 +347,10 @@ export class LocationScene extends Phaser.Scene {
     const truck = findTruckDoor(location, player);
     const pullups = findPullupTarget(location, player);
     const arch = findArchTarget(location, player);
+    const slide = findSlideTarget(location, player);
     const nearDoor = canInteract(player, location.trigger);
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
-      : truck ? 'E · Сесть в грузовик' : pullups ? pullups.label : arch ? arch.label : nearDoor ? location.trigger.label : '';
+      : truck ? 'E · Сесть в грузовик' : pullups ? pullups.label : arch ? arch.label : slide ? slide.label : nearDoor ? location.trigger.label : '';
     this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
@@ -361,6 +363,8 @@ export class LocationScene extends Phaser.Scene {
       this.beginPlayground(pullups, Pullups);
     } else if (interacting && arch) {
       this.beginPlayground(arch, ArchClimber);
+    } else if (interacting && slide) {
+      this.beginPlayground(slide, SlideRide);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });

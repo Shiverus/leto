@@ -600,3 +600,25 @@ test('arch climber starts at the third rung, traverses only to the sixth, and ti
   expect((await fetchState(page)).playground).toBeNull();
   expect((await fetchState(page)).playerCollision).toBe(true);
 });
+
+test('both slides support ladder, platform, seated descent and the three-step failed climb', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const position = (x, y) => page.evaluate(({ x, y }) => window.__LETO_DEBUG__.positionPlayer(x, y), { x, y });
+  for (const prop of yard.props.filter(({ kind }) => kind === 'slide')) {
+    await position(prop.x - 33, prop.y + 11);
+    await expect(page.locator('#interaction')).toContainText('Скатиться');
+    await page.keyboard.press('e');
+    for (const phase of ['climb', 'platform', 'seat', 'slide']) {
+      await expect.poll(async () => (await fetchState(page)).playground?.phase, { intervals: [30, 50] }).toBe(phase);
+    }
+    await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+    expect((await fetchState(page)).player.x).toBe(prop.x + 38);
+    await expect(page.locator('#interaction')).toContainText('Забежать');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('attempt');
+    await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ phase: 'slip', steps: 3 });
+    await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+    expect((await fetchState(page)).playerCollision).toBe(true);
+  }
+});
