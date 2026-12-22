@@ -159,6 +159,34 @@ test('inventory equips and unequips the stick, keeps its blue selection and cons
   await expect(inventory.getByRole('button', { name: 'Пустая ячейка 3' })).toBeVisible();
 });
 
+test('sandwich animation works in all directions with and without the stick', async ({ page }) => {
+  test.setTimeout(45000);
+  for (const [direction, key] of [['down', 'ArrowDown'], ['up', 'ArrowUp'], ['left', 'ArrowLeft'], ['right', 'ArrowRight']]) {
+    for (const equipped of [false, true]) {
+      await page.goto('http://127.0.0.1:5179/?debug=1');
+      await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+      await page.keyboard.down(key);
+      await expect.poll(async () => (await fetchState(page)).facing).toBe(direction);
+      await page.keyboard.up(key);
+      await page.keyboard.press('i');
+      if (equipped) await page.keyboard.press('e');
+      await page.keyboard.press('d');
+      await page.keyboard.press('d');
+      await page.keyboard.press('e');
+      await expect.poll(async () => (await fetchState(page)).eating).toMatchObject({ direction });
+      const start = (await fetchState(page)).player;
+      expect((await fetchState(page)).playerTexture).toBe(equipped ? 'hero-walk-stick' : 'hero-walk-empty');
+      await page.keyboard.down('ArrowRight');
+      await page.waitForTimeout(120);
+      await page.keyboard.up('ArrowRight');
+      expect((await fetchState(page)).player).toEqual(start);
+      await expect(page.locator('#world-message')).toHaveText('Бутерброд съеден');
+      await page.keyboard.press('i');
+      await expect(page.getByRole('button', { name: 'Пустая ячейка 3' })).toHaveAttribute('aria-pressed', 'true');
+    }
+  }
+});
+
 test('the shovel closes inventory and shows the coupled phrase near a sandbox', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');

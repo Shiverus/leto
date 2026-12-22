@@ -27,8 +27,10 @@ export function findItemCoupling(item, player, location) {
 
 // JSON results can reference a script in this registry instead of a phrase.
 const scripts = {
-  'eat-sandwich': ({ inventory, item, showMessage }) => {
-    if (inventory.remove(item.id)) showMessage('Бутерброд съеден');
+  'eat-sandwich': ({ inventory, item, scene, showMessage }) => {
+    scene.beginEating(() => {
+      if (inventory.remove(item.id)) showMessage('Бутерброд съеден');
+    });
   },
 };
 
@@ -39,6 +41,7 @@ export function resolveItemAction(item, scene, inventory, showMessage) {
     : { result: { script: item.script } };
   if (!pair) return null;
   const { result, target } = pair;
+  if (result.script === 'eat-sandwich' && !scene.canBeginEating()) return null;
   if (typeof result.phrase === 'string') return () => showMessage(result.phrase);
   const run = Object.hasOwn(scripts, result.script) ? scripts[result.script] : null;
   return run ? () => run({ inventory, item, scene, target, showMessage }) : null;

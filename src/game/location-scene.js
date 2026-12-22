@@ -7,6 +7,7 @@ import { advanceLeafBurst, createLeafBurst } from '../world/nettle-effects.js';
 import { createPlayer, preloadPlayer, setPlayerStick, showPlayerFrame } from './player.js';
 import { drawStickSwing, SWING_DURATION, SWING_IMPACT } from './stick-swing.js';
 import { drawKickPose, KICK_DURATION, KICK_IMPACT } from './kick-pose.js';
+import { drawEatingPose, EATING_DURATION } from './eating-pose.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -30,6 +31,7 @@ export class LocationScene extends Phaser.Scene {
     this.swing = null;
     this.leafBursts = [];
     this.kick = null;
+    this.eating = null;
     this.ballMotions = new Map();
     this.physics.world.setBounds(0, 0, size.width, size.height);
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls }
@@ -179,6 +181,32 @@ export class LocationScene extends Phaser.Scene {
     }
   }
 
+  canBeginEating() {
+    return !this.swing && !this.kick && !this.eating && !this.transitioning;
+  }
+
+  beginEating(onComplete) {
+    if (!this.canBeginEating()) return false;
+    this.player.setVelocity(0, 0);
+    showPlayerFrame(this.player, this.direction, false, 0);
+    this.eating = { elapsed: 0, graphics: this.add.graphics(), onComplete };
+    this.ui.showInteraction('');
+    drawEatingPose(this.eating.graphics, this.player, this.direction, 0);
+    return true;
+  }
+
+  advanceEating(delta) {
+    const action = this.eating;
+    action.elapsed += delta;
+    if (action.elapsed >= EATING_DURATION) {
+      action.graphics.destroy();
+      this.eating = null;
+      action.onComplete();
+    } else {
+      drawEatingPose(action.graphics, this.player, this.direction, action.elapsed);
+    }
+  }
+
   update(time, delta) {
     if (this.paused || this.transitioning) return;
 
@@ -192,6 +220,11 @@ export class LocationScene extends Phaser.Scene {
     if (this.kick) {
       this.gameInput.takeInteraction();
       this.advanceKick(delta);
+      return;
+    }
+    if (this.eating) {
+      this.gameInput.takeInteraction();
+      this.advanceEating(delta);
       return;
     }
 
@@ -229,6 +262,7 @@ export class LocationScene extends Phaser.Scene {
       facing: this.direction,
       swinging: Boolean(this.swing),
       kicking: this.kick ? { heel: this.kick.heel, direction: this.kick.launchDirection, pose: this.kick.sprite.texture.key } : null,
+      eating: this.eating ? { direction: this.direction, elapsed: this.eating.elapsed } : null,
       balls: [...this.balls.values()].map(({ prop }) => ({ id: prop.id, ...getBallPosition(prop), flying: this.ballMotions.has(prop.id) })),
       leafBursts: this.leafBursts.length,
       cutNettles: (this.location.props ?? []).filter((prop) => prop.cuttable && isNettleCut(prop.id)).map(({ id }) => id),

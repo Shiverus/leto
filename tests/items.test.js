@@ -18,9 +18,13 @@ test('item flags, initial equipment and consumption are consistent', () => {
   assert.equal(inventory.toggleEquipment('stick'), false);
   assert.equal(inventory.isEquipped('stick'), false);
   const messages = [];
-  const use = resolveItemAction(ITEMS.sandwich, { location: stairwell, player: stairwell.spawn }, inventory, (text) => messages.push(text));
+  let finishEating;
+  const scene = { location: stairwell, player: stairwell.spawn, canBeginEating: () => true, beginEating: (done) => { finishEating = done; } };
+  const use = resolveItemAction(ITEMS.sandwich, scene, inventory, (text) => messages.push(text));
   assert.equal(typeof use, 'function');
   use();
+  assert.equal(inventory.itemAt(2), ITEMS.sandwich);
+  finishEating();
   assert.equal(inventory.itemAt(2), undefined);
   assert.deepEqual(messages, ['Бутерброд съеден']);
 });
