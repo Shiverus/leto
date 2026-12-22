@@ -11,6 +11,7 @@ import { drawEatingPose, EATING_DURATION } from './eating-pose.js';
 import { findTruckDoor, truckSeat } from '../world/truck.js';
 import { drawTruckDriver } from './truck-driver.js';
 import { canClimbCellar, walkCellar } from '../world/cellar.js';
+import { PigeonFlock } from '../world/pigeons.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -39,8 +40,8 @@ export class LocationScene extends Phaser.Scene {
     this.onCellar = false;
     this.ballMotions = new Map();
     this.physics.world.setBounds(0, 0, size.width, size.height);
-    ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls }
-      = drawLocation(this, this.location));
+    const art = drawLocation(this, this.location);
+    ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls } = art);
     const collision = this.physics.add.staticGroup();
 
     this.solidZones = new Map();
@@ -50,6 +51,7 @@ export class LocationScene extends Phaser.Scene {
       if (id) this.solidZones.set(id, zone);
     }
 
+    this.pigeons = new PigeonFlock(this.location, art.pigeons, art.loft, this.solidZones);
     this.player = createPlayer(this, spawn);
     if (this.location.key === 'yard') this.player.setDepth(spawn.y + 0.5);
     this.physics.add.collider(this.player, collision);
@@ -247,6 +249,7 @@ export class LocationScene extends Phaser.Scene {
 
     this.leafBursts = this.leafBursts.filter((burst) => advanceLeafBurst(burst, delta));
     this.advanceBalls(delta);
+    this.pigeons.advance(this.player, delta);
     if (this.swing) {
       this.gameInput.takeInteraction();
       this.advanceSwing(delta);
@@ -329,6 +332,8 @@ export class LocationScene extends Phaser.Scene {
       player: { x: this.player.x, y: this.player.y },
       playerTexture: this.player.texture.key,
       onCellar: this.onCellar,
+      pigeons: this.pigeons.snapshot(),
+      loftFrame: this.pigeons.loftFrame,
       facing: this.direction,
       swinging: Boolean(this.swing),
       kicking: this.kick ? { heel: this.kick.heel, direction: this.kick.launchDirection, pose: this.kick.sprite.texture.key } : null,

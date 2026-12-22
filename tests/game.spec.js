@@ -520,3 +520,23 @@ test('chess table leaves the hero head visible from behind and the south side cl
   await expect.poll(async () => (await fetchState(page)).player.y).toBeLessThan(499);
   await page.keyboard.up('ArrowUp');
 });
+
+test('pigeons wander, scatter when approached, and animate the loft', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const before = await fetchState(page);
+  await expect.poll(async () => (await fetchState(page)).loftFrame).not.toBe(before.loftFrame);
+  await expect.poll(async () => (await fetchState(page)).pigeons).not.toEqual(before.pigeons);
+  await page.evaluate(() => window.__LETO_DEBUG__.positionPlayer(914, 1090));
+  await expect.poll(async () => (await fetchState(page)).pigeons.filter((bird) => bird.flying).length).toBe(3);
+  const flight = (await fetchState(page)).pigeons;
+  await expect.poll(async () => (await fetchState(page)).pigeons.every((bird) => !bird.flying)).toBe(true);
+  const landed = (await fetchState(page)).pigeons;
+  for (let i = 0; i < 3; i += 1) {
+    expect(Math.hypot(landed[i].x - flight[i].x, landed[i].y - flight[i].y)).toBeGreaterThan(15);
+    const { x, y, id } = landed[i];
+    expect(yard.solids.some((solid) => solid.id !== id && !landed.some((bird) => bird.id === solid.id)
+      && x - 6 < solid.x + solid.width && x + 6 > solid.x
+      && y - 6 < solid.y + solid.height && y > solid.y)).toBe(false);
+  }
+});

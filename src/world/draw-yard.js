@@ -1,5 +1,5 @@
 import { applyEveningLight, shadeKey } from './evening-light.js';
-import { getBallPosition, isNettleCut } from './locations.js';
+import { getBallPosition, getPigeonPosition, isNettleCut } from './locations.js';
 
 const art = import.meta.glob('../assets/yard/*.png', {
   eager: true, query: '?url', import: 'default',
@@ -246,7 +246,7 @@ function objectShadows(scene, ctx, location) {
 
   const masks = new Map();
   for (const prop of location.props) {
-    if (prop.shadow === false || prop.cuttable || prop.kind === 'ball') continue;
+    if (prop.shadow === false || prop.cuttable || ['ball', 'pigeon'].includes(prop.kind)) continue;
     const { x, y, texture, kind, footprint, scale = 1 } = prop;
     const tree = kind === 'tree';
     if (!masks.has(texture)) masks.set(texture, shadowMask(image(scene, texture), tree));
@@ -341,11 +341,20 @@ export function drawYard(scene, location) {
   const cuttableSprites = new Map();
   const treeSprites = new Map();
   const balls = new Map();
+  const pigeons = [];
+  let loft;
   for (const prop of location.props) {
     const { id, x, y, texture, cuttable, kind, footprint, scale = 1 } = prop;
     if (cuttable && isNettleCut(id)) continue;
     const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setScale(scale).setDepth(y);
     sprite.setPosition(Math.round(x - sprite.displayWidth / 2), Math.round(y - sprite.displayHeight));
+    if (kind === 'loft') loft = sprite;
+    if (kind === 'pigeon') {
+      const position = getPigeonPosition(prop);
+      sprite.setOrigin(0.5, 1).setPosition(position.x, position.y).setDepth(position.y);
+      const shadow = scene.add.ellipse(position.x, position.y - 1, 12, 4, 0x34382c, 0.25).setDepth(0.5);
+      pigeons.push({ prop, sprite, shadow });
+    }
     if (kind === 'ball') {
       const position = getBallPosition(prop);
       sprite.setPosition(Math.round(position.x - sprite.width / 2), Math.round(position.y - sprite.height)).setDepth(position.y);
@@ -359,5 +368,5 @@ export function drawYard(scene, location) {
     if (kind === 'tree') treeSprites.set(id, sprite);
   }
   applyEveningLight(scene, location);
-  return { cuttableSprites, treeSprites, balls };
+  return { cuttableSprites, treeSprites, balls, pigeons, loft };
 }
