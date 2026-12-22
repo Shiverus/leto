@@ -162,7 +162,7 @@ const perimeterProps = [
 
   // The hidden nettle remains in the narrow gap between the garage hedges.
   place('garage-hedge-one', 'hedge-1', 718, 638, [71, 50]),
-  place('secret-nettle', 'nettle-wide', 666, 658, [39, 17]),
+  place('secret-nettle', 'nettle-wide', 666, 658, [39, 17], { cuttable: true }),
   place('garage-hedge-screen', 'hedge-1', 718, 712, [64, 24]),
   place('garage-hedge-two', 'hedge-2', 718, 738, [71, 52]),
   place('garage-hedge-three', 'hedge-1', 710, 790, [71, 52]),

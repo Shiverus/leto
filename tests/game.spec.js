@@ -178,7 +178,7 @@ test('the shovel closes inventory and shows the coupled phrase near a sandbox', 
   await expect(inventory.getByRole('button', { name: 'Детская лопатка' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('only the equipped stick cuts nettles in the yard', async ({ page }) => {
+test('only a facing, equipped hero cuts the nearest nettle after a swing and leaves a patch', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   await page.keyboard.down('ArrowRight');
@@ -200,10 +200,31 @@ test('only the equipped stick cuts nettles in the yard', async ({ page }) => {
   await page.keyboard.press('i');
   await page.keyboard.press('e');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#interaction')).toContainText('Срубить крапиву');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(35);
+  await page.keyboard.up('ArrowRight');
+  await expect(page.locator('#interaction')).toBeHidden();
   await page.keyboard.press('e');
+  expect(await cutNettles()).toEqual([]);
+  expect((await fetchState(page)).swinging).toBe(false);
+  await page.keyboard.down('ArrowLeft');
+  await expect(page.locator('#interaction')).toContainText('Срубить крапиву');
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('e');
+  const frames = await page.evaluate(async () => {
+    const states = [];
+    for (let i = 0; i < 45; i += 1) {
+      await new Promise(requestAnimationFrame);
+      states.push(window.__LETO_DEBUG__.snapshot());
+    }
+    return states;
+  });
+  expect(frames.some((state) => state.swinging && state.cutNettles.length === 0)).toBe(true);
+  expect(frames.some((state) => state.leafBursts > 0)).toBe(true);
   await expect.poll(cutNettles).toHaveLength(1);
   expect((await cutNettles())[0]).toMatch(/^power-nettle-/);
+  expect((await fetchState(page)).cutNettlePatches).toEqual(await cutNettles());
+  await expect.poll(async () => (await fetchState(page)).swinging).toBe(false);
 });
 
 test('Yandex build calls Game Ready after launch and follows SDK pause events', async ({ page }) => {

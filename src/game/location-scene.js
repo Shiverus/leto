@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { drawLocation, preloadLocation } from '../world/draw-location.js';
 import { activeSolids, canInteract, cutNettle, getMovement, isNettleCut } from '../world/locations.js';
+import { findNettleTarget } from '../world/interaction.js';
+import { advanceLeafBurst, createLeafBurst, drawCutNettlePatch } from '../world/nettle-effects.js';
 import { createPlayer, preloadPlayer, setPlayerStick, showPlayerFrame } from './player.js';
+import { drawStickSwing, SWING_DURATION, SWING_IMPACT } from './stick-swing.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -22,6 +25,8 @@ export class LocationScene extends Phaser.Scene {
     this.direction = this.location.key === 'stairwell' ? 'up' : 'down';
     this.transitioning = false;
     this.stickEquipped = false;
+    this.swing = null;
+    this.leafBursts = [];
     this.physics.world.setBounds(0, 0, size.width, size.height);
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites }
       = drawLocation(this, this.location));
@@ -86,25 +91,60 @@ export class LocationScene extends Phaser.Scene {
 
   setStickEquipped(equipped) {
     this.stickEquipped = equipped;
+    if (this.swing) {
+      if (!equipped) this.finishSwing();
+      return;
+    }
     setPlayerStick(this.player, equipped);
   }
 
-  nearestNettle() {
-    return (this.location.props ?? [])
-      .filter(({ cuttable, id }) => cuttable && !isNettleCut(id))
-      .map((prop) => ({ prop, distance: Math.hypot(this.player.x - prop.x, this.player.y - prop.y) }))
-      .filter(({ distance }) => distance <= 44)
-      .sort((a, b) => a.distance - b.distance)[0]?.prop;
-  }
-
   removeNettle(nettle) {
+    if (isNettleCut(nettle.id)) return;
     cutNettle(nettle.id);
     this.solidZones.get(nettle.id)?.destroy();
-    this.cuttableSprites.get(nettle.id)?.destroy();
+    const objects = this.cuttableSprites.get(nettle.id);
+    objects?.sprite.destroy();
+    objects?.shadow.destroy();
+    this.cuttableSprites.delete(nettle.id);
+    drawCutNettlePatch(this, nettle);
+    this.leafBursts.push(createLeafBurst(this, nettle));
   }
 
-  update(time) {
+  beginSwing(nettle) {
+    this.player.setVelocity(0, 0);
+    showPlayerFrame(this.player, this.direction, false, 0);
+    setPlayerStick(this.player, false);
+    this.swing = { nettle, elapsed: 0, hit: false, graphics: this.add.graphics() };
+    this.ui.showInteraction('');
+    drawStickSwing(this.swing.graphics, this.player, this.direction, 0);
+  }
+
+  finishSwing() {
+    this.swing.graphics.destroy();
+    this.swing = null;
+    setPlayerStick(this.player, this.stickEquipped);
+  }
+
+  advanceSwing(delta) {
+    const swing = this.swing;
+    swing.elapsed += delta;
+    if (!swing.hit && swing.elapsed >= SWING_IMPACT) {
+      swing.hit = true;
+      this.removeNettle(swing.nettle);
+    }
+    if (swing.elapsed >= SWING_DURATION) this.finishSwing();
+    else drawStickSwing(swing.graphics, this.player, this.direction, swing.elapsed);
+  }
+
+  update(time, delta) {
     if (this.paused || this.transitioning) return;
+
+    this.leafBursts = this.leafBursts.filter((burst) => advanceLeafBurst(burst, delta));
+    if (this.swing) {
+      this.gameInput.takeInteraction();
+      this.advanceSwing(delta);
+      return;
+    }
 
     const { player, location } = this;
     const { horizontal, vertical } = this.gameInput.movement();
@@ -116,12 +156,12 @@ export class LocationScene extends Phaser.Scene {
     else if (horizontal !== 0) this.direction = horizontal < 0 ? 'left' : 'right';
     showPlayerFrame(player, this.direction, moving, time);
 
-    const nettle = this.stickEquipped ? this.nearestNettle() : undefined;
+    const nettle = findNettleTarget(location, player, this.direction, this.stickEquipped);
     const nearDoor = canInteract(player, location.trigger);
     this.ui.showInteraction(nettle ? 'E · Срубить крапиву' : nearDoor ? location.trigger.label : '');
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
-      this.removeNettle(nettle);
+      this.beginSwing(nettle);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });
@@ -133,6 +173,10 @@ export class LocationScene extends Phaser.Scene {
       scene: this.location.key,
       player: { x: this.player.x, y: this.player.y },
       playerTexture: this.player.texture.key,
+      swinging: Boolean(this.swing),
+      leafBursts: this.leafBursts.length,
+      cutNettles: (this.location.props ?? []).filter((prop) => prop.cuttable && isNettleCut(prop.id)).map(({ id }) => id),
+      cutNettlePatches: (this.location.props ?? []).filter((prop) => prop.cuttable && this.children.getByName(`nettle-patch-${prop.id}`)).map(({ id }) => id),
       camera: { x: this.cameras.main.scrollX, y: this.cameras.main.scrollY },
       paused: this.paused,
       occludedTrees: [...this.treeSprites.entries()]

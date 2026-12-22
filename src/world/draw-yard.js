@@ -1,5 +1,6 @@
 import { applyEveningLight, shadeKey } from './evening-light.js';
 import { isNettleCut } from './locations.js';
+import { drawCutNettlePatch } from './nettle-effects.js';
 
 const art = import.meta.glob('../assets/yard/*.png', {
   eager: true, query: '?url', import: 'default',
@@ -246,7 +247,7 @@ function objectShadows(scene, ctx, location) {
 
   const masks = new Map();
   for (const prop of location.props) {
-    if (prop.shadow === false) continue;
+    if (prop.shadow === false || prop.cuttable) continue;
     const { x, y, texture, kind, footprint } = prop;
     const tree = kind === 'tree';
     if (!masks.has(texture)) masks.set(texture, shadowMask(image(scene, texture), tree));
@@ -338,11 +339,18 @@ export function drawYard(scene, location) {
   }
   const cuttableSprites = new Map();
   const treeSprites = new Map();
-  for (const { id, x, y, texture, cuttable, kind } of location.props) {
-    if (cuttable && isNettleCut(id)) continue;
+  for (const prop of location.props) {
+    const { id, x, y, texture, cuttable, kind, footprint } = prop;
+    if (cuttable && isNettleCut(id)) {
+      drawCutNettlePatch(scene, prop);
+      continue;
+    }
     const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setDepth(y);
     sprite.setPosition(Math.round(x - sprite.width / 2), y - sprite.height);
-    if (cuttable) cuttableSprites.set(id, sprite);
+    if (cuttable) {
+      const shadow = scene.add.ellipse(x + 3, y - 2, footprint[0], footprint[1] * 0.68, 0x343e28, 0.25).setDepth(0.5);
+      cuttableSprites.set(id, { sprite, shadow });
+    }
     if (kind === 'tree') treeSprites.set(id, sprite);
   }
   applyEveningLight(scene, location);
