@@ -97,6 +97,49 @@ test('trees fade while they overlap the player', async ({ page }) => {
   await expect.poll(async () => (await fetchState(page)).occludedTrees.length).toBe(0);
 });
 
+test('inventory navigates with arrows, pauses movement and uses the stick near nettles', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const inventory = page.getByRole('dialog', { name: 'Рюкзак' });
+  await page.keyboard.press('i');
+  await expect(inventory).toBeVisible();
+  await expect.poll(async () => (await fetchState(page)).paused).toBe(true);
+  const before = (await fetchState(page)).player;
+  await page.keyboard.press('ArrowRight');
+  await expect(inventory.getByRole('button', { name: 'Пустая ячейка 2' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('e');
+  await expect(inventory.getByRole('status')).toHaveText('Действие недоступно');
+  await page.keyboard.press('ArrowLeft');
+  await expect(inventory.getByRole('heading', { name: 'Деревянная палка' })).toBeVisible();
+  await page.keyboard.press('e');
+  await expect(inventory.getByRole('status')).toHaveText('Действие недоступно');
+  expect((await fetchState(page)).player).toEqual(before);
+  await page.keyboard.press('Escape');
+  await expect(inventory).toBeHidden();
+  await expect.poll(async () => (await fetchState(page)).paused).toBe(false);
+
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await fetchState(page)).player.x, { intervals: [20, 40, 60] }).toBeGreaterThan(1710);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(async () => (await fetchState(page)).player.y, { timeout: 10000, intervals: [20, 40, 60] }).toBeGreaterThan(910);
+  await page.keyboard.up('ArrowDown');
+  await page.keyboard.down('ArrowLeft');
+  await expect(page.locator('#interaction')).toContainText('Срубить крапиву');
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('i');
+  await expect(inventory).toBeVisible();
+  await page.keyboard.press('e');
+  await expect(inventory).toBeHidden();
+  await expect.poll(async () => (await fetchState(page)).paused).toBe(false);
+  const cut = await page.evaluate(async () => {
+    const { yard, isNettleCut } = await import('/src/world/locations.js');
+    return yard.props.filter((prop) => prop.cuttable && isNettleCut(prop.id)).map((prop) => prop.id);
+  });
+  expect(cut).toHaveLength(1);
+  expect(cut[0]).toMatch(/^power-nettle-/);
+});
+
 test('Yandex build calls Game Ready after launch and follows SDK pause events', async ({ page }) => {
   await page.route('**/sdk.js', (route) => route.fulfill({
     contentType: 'application/javascript',

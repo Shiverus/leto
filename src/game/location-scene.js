@@ -83,6 +83,20 @@ export class LocationScene extends Phaser.Scene {
     }
   }
 
+  nearestNettle() {
+    return (this.location.props ?? [])
+      .filter(({ cuttable, id }) => cuttable && !isNettleCut(id))
+      .map((prop) => ({ prop, distance: Math.hypot(this.player.x - prop.x, this.player.y - prop.y) }))
+      .filter(({ distance }) => distance <= 44)
+      .sort((a, b) => a.distance - b.distance)[0]?.prop;
+  }
+
+  removeNettle(nettle) {
+    cutNettle(nettle.id);
+    this.solidZones.get(nettle.id)?.destroy();
+    this.cuttableSprites.get(nettle.id)?.destroy();
+  }
+
   update(time) {
     if (this.paused || this.transitioning) return;
 
@@ -96,18 +110,12 @@ export class LocationScene extends Phaser.Scene {
     else if (horizontal !== 0) this.direction = horizontal < 0 ? 'left' : 'right';
     showPlayerFrame(player, this.direction, moving, time);
 
-    const nettle = (location.props ?? [])
-      .filter(({ cuttable, id }) => cuttable && !isNettleCut(id))
-      .map((prop) => ({ prop, distance: Math.hypot(player.x - prop.x, player.y - prop.y) }))
-      .filter(({ distance }) => distance <= 44)
-      .sort((a, b) => a.distance - b.distance)[0]?.prop;
+    const nettle = this.nearestNettle();
     const nearDoor = canInteract(player, location.trigger);
     this.ui.showInteraction(nettle ? 'E · Срубить крапиву' : nearDoor ? location.trigger.label : '');
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
-      cutNettle(nettle.id);
-      this.solidZones.get(nettle.id)?.destroy();
-      this.cuttableSprites.get(nettle.id)?.destroy();
+      this.removeNettle(nettle);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });

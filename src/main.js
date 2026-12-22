@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import './style.css';
 import { createGameInput } from './game/input.js';
+import { createInventory } from './game/inventory.js';
 import { LocationScene } from './game/location-scene.js';
 import { locations, VIEW } from './world/locations.js';
 import { createPlatform } from './platform/yandex.js';
@@ -10,11 +11,21 @@ const loading = document.querySelector('#loading');
 const interaction = document.querySelector('#interaction');
 const controls = document.querySelector('#controls');
 const openControls = document.querySelector('#controls-open');
+const openInventory = document.querySelector('#inventory-open');
 const pauseReasons = new Set();
 let currentScene;
 let ready = false;
 let promptText = '';
 const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
+const inventory = createInventory({
+  onOpenChange: (open) => setPauseReason('inventory', open),
+  getItemAction(id) {
+    if (id !== 'stick' || !currentScene || pauseReasons.has('platform') || document.hidden) return null;
+    const scene = currentScene;
+    const nettle = scene.nearestNettle();
+    return nettle ? () => scene.removeNettle(nettle) : null;
+  },
+});
 
 const platform = createPlatform({
   enabled: import.meta.env.MODE === 'yandex',
@@ -54,6 +65,7 @@ function locationReady(scene) {
     requestAnimationFrame(() => {
       ready = true;
       shell.dataset.ready = 'true';
+      openInventory.disabled = false;
       loading.hidden = true;
       platform.ready();
       syncPause();
@@ -68,12 +80,27 @@ function syncVisibility() {
 function showControls() {
   controls.showModal();
   setPauseReason('controls', true);
+  inventory.close();
+}
+
+function toggleInventory() {
+  if (!ready || controls.open) return;
+  if (inventory.isOpen()) inventory.close();
+  else inventory.open();
 }
 
 openControls.addEventListener('click', showControls);
+openInventory.addEventListener('click', toggleInventory);
 controls.addEventListener('close', () => setPauseReason('controls', false));
 document.addEventListener('visibilitychange', syncVisibility);
 document.addEventListener('keydown', (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (inventory.handleKey(event)) return;
+  if (event.code === 'KeyI' && !controls.open && !event.repeat) {
+    event.preventDefault();
+    toggleInventory();
+    return;
+  }
   if (event.code === 'Escape' && !controls.open && !event.repeat) {
     event.preventDefault();
     showControls();

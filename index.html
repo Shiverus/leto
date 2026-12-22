@@ -10,12 +10,33 @@
     <main class="game-shell" id="game-shell">
       <header class="game-header">
         <h1>Лето во дворе</h1>
-        <button id="controls-open" type="button" aria-haspopup="dialog">Управление</button>
+        <div class="game-actions">
+          <button id="inventory-open" type="button" aria-controls="inventory" aria-expanded="false" disabled>Рюкзак</button>
+          <button id="controls-open" type="button" aria-haspopup="dialog">Управление</button>
+        </div>
       </header>
       <section class="stage" aria-label="Игровой экран">
         <div id="game"></div>
         <p id="loading" class="loading" role="status">Загружаем двор…</p>
         <p id="interaction" class="interaction" aria-live="polite" hidden></p>
+        <section id="inventory" class="inventory" role="dialog" aria-labelledby="inventory-title" hidden>
+          <div class="inventory-bag">
+            <div class="inventory-heading">
+              <h2 id="inventory-title">Рюкзак</h2>
+              <button id="inventory-close" type="button" aria-label="Закрыть рюкзак">Esc</button>
+            </div>
+            <div id="inventory-grid" class="inventory-grid" aria-label="Ячейки рюкзака"></div>
+          </div>
+          <div class="inventory-detail">
+            <div class="inventory-thumbnail"><img id="inventory-icon" alt="" hidden></div>
+            <div class="inventory-description">
+              <h3 id="inventory-item-name"></h3>
+              <p id="inventory-item-description"></p>
+              <p id="inventory-message" role="status"></p>
+            </div>
+            <button id="inventory-use" type="button">E · Действие</button>
+          </div>
+        </section>
       </section>
       <dialog id="controls" aria-labelledby="controls-title">
         <form method="dialog">
@@ -23,6 +44,8 @@
           <dl>
             <dt>Движение</dt><dd>WASD или стрелки</dd>
             <dt>Войти / выйти</dt><dd>E возле двери</dd>
+            <dt>Рюкзак</dt><dd>I</dd>
+            <dt>Выбор и действие</dt><dd>Стрелки, E</dd>
             <dt>Пауза и управление</dt><dd>Esc</dd>
           </dl>
           <button type="submit" autofocus>Вернуться в игру</button>

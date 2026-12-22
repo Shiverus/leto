@@ -36,6 +36,11 @@ body {
   margin-bottom: 0.65rem;
 }
 
+.game-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
 h1, h2 {
   margin: 0;
   font-size: clamp(0.625rem, 1.5vw, 1rem);
@@ -66,6 +71,7 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
   background: #29332b;
   box-shadow: 0 0.7rem 2.5rem #121a15a0;
   overflow: hidden;
+  container-type: inline-size;
 }
 
 #game {
@@ -94,6 +100,111 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 
 .loading { top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .interaction { bottom: 0.7rem; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+
+.inventory {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 2.5cqw;
+  background: rgba(19, 23, 20, 0.24);
+  color: #f6e4b6;
+  font-size: clamp(0.375rem, 1.15cqw, 0.6875rem);
+  line-height: 1.6;
+}
+
+.inventory-bag, .inventory-detail {
+  border: 1px solid #9d916a;
+  background: rgba(28, 32, 27, 0.87);
+  box-shadow: inset 0 0 0 1px #151c17, 0 3px 12px #1119127a;
+}
+
+.inventory-bag {
+  width: min(41%, 304px);
+  padding: 0.85cqw;
+}
+
+.inventory-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5cqw;
+  margin: 0 0 0.8cqw;
+}
+
+.inventory-heading h2 {
+  font-size: inherit;
+  color: #e4d6ad;
+}
+
+.inventory button {
+  font-size: inherit;
+  border-radius: 0;
+}
+
+#inventory-close { padding: 0.5cqw 0.7cqw; }
+
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.inventory-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #6a705a;
+  background: rgba(13, 18, 14, 0.45);
+  box-shadow: inset 0 0 0 1px #2e362d;
+}
+
+.inventory-cell[aria-pressed="true"] {
+  border-color: #f4cf78;
+  box-shadow: inset 0 0 0 1px #b68c4d;
+  background: rgba(134, 111, 57, 0.58);
+}
+
+.inventory-cell img, .inventory-thumbnail img {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.inventory-detail {
+  align-self: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.4cqw;
+  width: min(100%, 760px);
+  padding: 1.3cqw;
+  min-height: 12cqw;
+}
+
+.inventory-thumbnail {
+  display: grid;
+  place-items: center;
+  width: clamp(26px, 7cqw, 72px);
+  aspect-ratio: 1;
+  border: 1px solid #746e53;
+  background: #17201994;
+}
+
+.inventory-description h3 {
+  margin: 0 0 0.6cqw;
+  font-size: inherit;
+  font-weight: normal;
+  color: #f6d692;
+}
+
+.inventory-description p { margin: 0; color: #dbd4b9; }
+#inventory-message { min-height: 1.6em; margin-top: 0.4cqw; color: #ffb299; }
+.inventory-detail button { padding: 0.8cqw 1cqw; }
 
 dialog {
   width: min(90vw, 26rem);
