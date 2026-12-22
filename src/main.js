@@ -143,7 +143,7 @@ new Phaser.Game({
   input: { keyboard: false },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
-  scene: locations.map((location) => new LocationScene(location, gameInput, { showInteraction, locationReady })),
+  scene: locations.map((location) => new LocationScene(location, gameInput, { showInteraction, showWorldMessage, locationReady })),
 });
 
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {

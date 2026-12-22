@@ -12,6 +12,7 @@ import { findTruckDoor, truckSeat } from '../world/truck.js';
 import { drawTruckDriver } from './truck-driver.js';
 import { canClimbCellar, walkCellar } from '../world/cellar.js';
 import { PigeonFlock } from '../world/pigeons.js';
+import { findPullupTarget, Pullups } from './pullups.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui) {
@@ -37,6 +38,7 @@ export class LocationScene extends Phaser.Scene {
     this.kick = null;
     this.eating = null;
     this.truckRide = null;
+    this.playground = null;
     this.onCellar = false;
     this.ballMotions = new Map();
     this.physics.world.setBounds(0, 0, size.width, size.height);
@@ -109,7 +111,7 @@ export class LocationScene extends Phaser.Scene {
       if (!equipped) this.finishSwing();
       return;
     }
-    setPlayerStick(this.player, equipped);
+    setPlayerStick(this.player, equipped && !this.playground);
     if (this.kick) drawKickPose(this, this.kick, this.player, this.direction);
   }
 
@@ -190,7 +192,7 @@ export class LocationScene extends Phaser.Scene {
   }
 
   canBeginEating() {
-    return !this.swing && !this.kick && !this.eating && !this.truckRide && !this.transitioning;
+    return !this.swing && !this.kick && !this.eating && !this.truckRide && !this.playground && !this.transitioning;
   }
 
   beginEating(onComplete) {
@@ -244,12 +246,44 @@ export class LocationScene extends Phaser.Scene {
     this.syncView();
   }
 
+  beginPlayground(target, Action) {
+    this.playgroundExit = { x: this.player.x, y: this.player.y };
+    this.player.setVelocity(0, 0);
+    this.player.body.enable = false;
+    this.player.setVisible(false);
+    this.shadow.setVisible(false);
+    setPlayerStick(this.player, false);
+    this.playground = new Action(this, target, this.playgroundExit);
+    this.syncView();
+  }
+
+  finishPlayground() {
+    this.playground.destroy();
+    this.playground = null;
+    const { x, y } = this.playgroundExit;
+    this.player.body.reset(x, y);
+    this.player.body.enable = true;
+    this.player.setVisible(true);
+    this.shadow.setVisible(true);
+    setPlayerStick(this.player, this.stickEquipped);
+    showPlayerFrame(this.player, this.direction, false, 0);
+    this.gameInput.reset();
+    this.ui.showInteraction('');
+    this.syncView();
+  }
+
   update(time, delta) {
     if (this.paused || this.transitioning) return;
 
     this.leafBursts = this.leafBursts.filter((burst) => advanceLeafBurst(burst, delta));
     this.advanceBalls(delta);
     this.pigeons.advance(this.player, delta);
+    const action = this.gameInput.takeAction();
+    if (this.playground) {
+      const input = { ...this.gameInput.movement(), interact: this.gameInput.takeInteraction(), action };
+      if (this.playground.advance(delta, input)) this.finishPlayground();
+      return;
+    }
     if (this.swing) {
       this.gameInput.takeInteraction();
       this.advanceSwing(delta);
@@ -309,9 +343,10 @@ export class LocationScene extends Phaser.Scene {
     const nettle = findNettleTarget(location, player, this.direction, this.stickEquipped);
     const ball = findBallKick(location, player, this.direction, this.ballMotions);
     const truck = findTruckDoor(location, player);
+    const pullups = findPullupTarget(location, player);
     const nearDoor = canInteract(player, location.trigger);
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
-      : truck ? 'E · Сесть в грузовик' : nearDoor ? location.trigger.label : '';
+      : truck ? 'E · Сесть в грузовик' : pullups ? pullups.label : nearDoor ? location.trigger.label : '';
     this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
@@ -320,6 +355,8 @@ export class LocationScene extends Phaser.Scene {
       this.beginKick(ball);
     } else if (interacting && truck) {
       this.enterTruck(truck);
+    } else if (interacting && pullups) {
+      this.beginPlayground(pullups, Pullups);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });
@@ -332,6 +369,7 @@ export class LocationScene extends Phaser.Scene {
       player: { x: this.player.x, y: this.player.y },
       playerTexture: this.player.texture.key,
       onCellar: this.onCellar,
+      playground: this.playground?.snapshot() ?? null,
       pigeons: this.pigeons.snapshot(),
       loftFrame: this.pigeons.loftFrame,
       facing: this.direction,

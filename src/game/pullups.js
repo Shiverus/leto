@@ -1,0 +1,115 @@
+import { BoyPose } from './boy-pose.js';
+
+const SECTIONS = [
+  { x: -35, y: -31 },
+  { x: -2, y: -42 },
+  { x: 31, y: -49 },
+];
+
+export function findPullupTarget(location, player) {
+  let nearest;
+  let best = 25;
+  for (const prop of location.props ?? []) {
+    if (prop.kind !== 'pullups') continue;
+    const distanceY = Math.max(0, prop.y - 16 - player.y, player.y - prop.y);
+    if (distanceY > 20) continue;
+    for (const [section, offset] of SECTIONS.entries()) {
+      const x = prop.x + offset.x;
+      const distance = Math.hypot(player.x - x, distanceY);
+      if (distance < best) {
+        nearest = { prop, section, x, barY: prop.y + offset.y, label: 'E · Турник' };
+        best = distance;
+      }
+    }
+  }
+  return nearest;
+}
+
+const lerp = (a, b, t) => a + (b - a) * t;
+
+export class Pullups {
+  constructor(scene, target, exit) {
+    this.scene = scene;
+    this.target = target;
+    this.exit = exit;
+    this.pose = new BoyPose(scene);
+    this.facing = exit.y < target.prop.y - 8 ? 'down' : 'up';
+    this.phase = target.section === 2 ? 'fail' : 'jump';
+    this.elapsed = 0;
+    this.reps = 0;
+    this.draw();
+    scene.ui.showInteraction('');
+  }
+
+  draw() {
+    const { x, barY, prop } = this.target;
+    let hipX = x;
+    let hipY = barY + 19;
+    let reach = 1;
+    if (this.phase === 'jump') {
+      const t = Math.min(1, this.elapsed / 380);
+      hipX = lerp(this.exit.x, x, t);
+      hipY = lerp(this.exit.y - 6, hipY, t) - Math.sin(Math.PI * t) * 7;
+      reach = t;
+    } else if (this.phase === 'pull') {
+      hipY -= Math.sin(Math.PI * Math.min(1, this.elapsed / 680)) * 11;
+    } else if (this.phase === 'drop') {
+      const t = Math.min(1, this.elapsed / 360);
+      hipX = lerp(x, this.exit.x, t);
+      hipY = lerp(hipY, this.exit.y - 6, t) - Math.sin(Math.PI * t) * 3;
+      reach = 1 - t;
+    } else if (this.phase === 'fail') {
+      const t = this.elapsed % 420 / 420;
+      hipX = this.exit.x;
+      hipY = this.exit.y - 6 - Math.sin(Math.PI * t) * 13;
+      reach = Math.sin(Math.PI * t) * 0.3;
+    }
+    const depth = prop.y + 1;
+    this.pose.draw({
+      x: hipX, y: hipY, depth, facing: this.facing,
+      hands: [-1, 1].map((side) => ({
+        x: lerp(hipX + side * 5, x + side * 5, reach),
+        y: lerp(hipY, barY, reach),
+      })),
+    });
+    this.scene.player.body.reset(hipX, hipY + 6);
+  }
+
+  advance(delta, input) {
+    this.elapsed += delta;
+    if (this.phase === 'jump' && this.elapsed >= 380) {
+      this.phase = 'hang';
+      this.elapsed = 0;
+      this.scene.ui.showInteraction('Q · Подтянуться   E · Спрыгнуть');
+    } else if (this.phase === 'hang') {
+      if (input.interact) {
+        this.phase = 'drop';
+        this.elapsed = 0;
+        this.scene.ui.showInteraction('');
+      } else if (input.action) {
+        this.phase = 'pull';
+        this.elapsed = 0;
+      }
+    } else if (this.phase === 'pull' && this.elapsed >= 680) {
+      this.reps += 1;
+      this.phase = 'hang';
+      this.elapsed = 0;
+    } else if (this.phase === 'drop' && this.elapsed >= 360) {
+      return true;
+    } else if (this.phase === 'fail' && this.elapsed >= 1260) {
+      this.scene.ui.showWorldMessage('слишком высоко');
+      return true;
+    }
+    this.draw();
+    return false;
+  }
+
+  snapshot() {
+    return { kind: 'pullups', id: this.target.prop.id, section: this.target.section,
+      phase: this.phase, facing: this.facing, reps: this.reps };
+  }
+
+  destroy() {
+    this.pose.destroy();
+  }
+}

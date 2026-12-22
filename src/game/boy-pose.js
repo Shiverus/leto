@@ -1,0 +1,52 @@
+// Render articulated limbs around the same pixel-art head used by the walker.
+function pixelLine(graphics, a, b, color, size) {
+  const count = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
+  graphics.fillStyle(color);
+  for (let i = 0; i <= count; i += 1) {
+    graphics.fillRect(Math.round(a.x + (b.x - a.x) * i / count - (size - 1) / 2),
+      Math.round(a.y + (b.y - a.y) * i / count - (size - 1) / 2), size, size);
+  }
+}
+
+const DIRECTIONS = { down: 0, left: 4, right: 8, up: 12 };
+
+export class BoyPose {
+  constructor(scene) {
+    this.graphics = scene.add.graphics();
+    this.head = scene.add.image(0, 0, 'hero-walk-empty', 0).setOrigin(0.5, 1);
+    this.head.setCrop(0, 0, 28, 11);
+  }
+
+  draw({ x, y, depth, facing = 'down', hands, feet, bend = 0, lean = 0 }) {
+    const g = this.graphics.clear().setDepth(depth);
+    const hip = { x, y };
+    const shoulder = { x: x + lean, y: y - 7 + bend };
+    const headX = shoulder.x;
+    const headY = shoulder.y - 9;
+    this.head.setFrame(DIRECTIONS[facing]).setPosition(Math.round(headX), Math.round(headY + 24)).setDepth(depth + 0.01);
+    for (const [i, side] of [-1, 1].entries()) {
+      const leg = { x: hip.x + side * 2, y: hip.y + 1 };
+      const foot = feet?.[i] ?? { x: leg.x, y: hip.y + 6 };
+      pixelLine(g, leg, foot, 0x514037, 3);
+      pixelLine(g, leg, { x: foot.x, y: foot.y - 1 }, 0xd1a07a, 1);
+      g.fillStyle(0x553d30).fillRect(Math.round(foot.x - 1), Math.round(foot.y - 2), 3, 3);
+      g.fillStyle(0x966f50).fillRect(Math.round(foot.x - 1), Math.round(foot.y - 2), 3, 1);
+    }
+    pixelLine(g, shoulder, hip, 0x7d443a, 7);
+    pixelLine(g, { x: shoulder.x - 2, y: shoulder.y }, { x: hip.x - 2, y: hip.y - 2 }, 0xc07c62, 2);
+    g.fillStyle(0x4f687a).fillRect(Math.round(x - 3), Math.round(y - 1), 7, 4);
+    for (const [i, side] of [-1, 1].entries()) {
+      const arm = { x: shoulder.x + side * 4, y: shoulder.y + 1 };
+      const hand = hands?.[i] ?? { x: arm.x + side, y: hip.y + 1 };
+      const elbow = { x: (arm.x + hand.x) / 2 + side * (hand.y < arm.y ? 1.5 : 0.5), y: (arm.y + hand.y) / 2 };
+      pixelLine(g, arm, elbow, 0x895747, 3);
+      pixelLine(g, elbow, hand, 0xe0ac82, 2);
+      g.fillStyle(0xe4b288).fillRect(Math.round(hand.x - 1), Math.round(hand.y - 1), 2, 2);
+    }
+  }
+
+  destroy() {
+    this.graphics.destroy();
+    this.head.destroy();
+  }
+}

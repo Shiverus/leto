@@ -540,3 +540,32 @@ test('pigeons wander, scatter when approached, and animate the loft', async ({ p
       && y - 6 < solid.y + solid.height && y > solid.y)).toBe(false);
   }
 });
+
+test('pullup sections allow front and back hanging, one pull per Q, and reject the tall bar', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const position = (x, y) => page.evaluate(({ x, y }) => window.__LETO_DEBUG__.positionPlayer(x, y), { x, y });
+  await page.keyboard.press('i');
+  await page.keyboard.press('e');
+  await page.keyboard.press('i');
+  for (const [section, x, y, facing] of [[0, 884, 790, 'up'], [1, 917, 758, 'down']]) {
+    await position(x, y);
+    await expect(page.locator('#interaction')).toContainText('Турник');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'pullups', section, facing, phase: 'hang' });
+    expect((await fetchState(page)).playerTexture).toBe('hero-walk-empty');
+    await page.keyboard.press('q');
+    await expect.poll(async () => (await fetchState(page)).playground.phase).toBe('pull');
+    await expect.poll(async () => (await fetchState(page)).playground.reps).toBe(1);
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+    expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');
+    expect((await fetchState(page)).playerCollision).toBe(true);
+  }
+  await position(950, 790);
+  await expect(page.locator('#interaction')).toContainText('Турник');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('fail');
+  await expect(page.locator('#world-message')).toHaveText('слишком высоко');
+  expect((await fetchState(page)).playground).toBeNull();
+});
