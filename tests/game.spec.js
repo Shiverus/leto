@@ -601,7 +601,7 @@ test('pullups get harder from two to seven taps, stop at six, and work facing bo
   expect((await fetchState(page)).playground).toBeNull();
 });
 
-test('arch climber starts at the third rung, traverses only to the sixth, and tires after twenty gameplay seconds', async ({ page }) => {
+test('arch climber keeps both arm lengths fixed, traverses rungs three to six and tires after twenty gameplay seconds', async ({ page }) => {
   test.setTimeout(40_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
@@ -614,6 +614,22 @@ test('arch climber starts at the third rung, traverses only to the sixth, and ti
   await page.keyboard.up('ArrowLeft');
   expect((await fetchState(page)).playground.rung).toBe(3);
   await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await fetchState(page)).playground.phase).toBe('move');
+  const frames = await page.evaluate(async () => {
+    const states = [];
+    for (let i = 0; i < 35; i += 1) {
+      await new Promise(requestAnimationFrame);
+      states.push(window.__LETO_DEBUG__.snapshot());
+    }
+    return states;
+  });
+  for (const state of frames) {
+    for (const arm of state.playground.arms) {
+      expect(arm.upper).toBeCloseTo(5, 5);
+      expect(arm.lower).toBeCloseTo(5, 5);
+    }
+  }
+  expect(new Set(frames.map((state) => state.player.y)).size).toBeGreaterThan(4);
   await expect.poll(async () => (await fetchState(page)).playground.rung).toBe(6);
   await page.waitForTimeout(650);
   await page.keyboard.up('ArrowRight');

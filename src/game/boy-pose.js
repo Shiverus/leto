@@ -17,7 +17,7 @@ export class BoyPose {
     this.head.setCrop(0, 0, 28, 11);
   }
 
-  draw({ x, y, depth, facing = 'down', hands, feet, bend = 0, lean = 0, smile = false, verticalScale = 1 }) {
+  draw({ x, y, depth, facing = 'down', hands, elbows, feet, bend = 0, lean = 0, smile = false, verticalScale = 1 }) {
     const g = this.graphics.clear().setDepth(depth).setScale(1, verticalScale).setPosition(0, y * (1 - verticalScale));
     const hip = { x, y };
     const shoulder = { x: x + lean, y: y - 7 + bend };
@@ -50,7 +50,7 @@ export class BoyPose {
     for (const [i, side] of [-1, 1].entries()) {
       const arm = { x: shoulder.x + side * 4, y: shoulder.y + 1 };
       const hand = hands?.[i] ?? { x: arm.x + side, y: hip.y + 1 };
-      const elbow = { x: (arm.x + hand.x) / 2 + side * (hand.y < arm.y ? 1.5 : 0.5), y: (arm.y + hand.y) / 2 };
+      const elbow = elbows?.[i] ?? { x: (arm.x + hand.x) / 2 + side * (hand.y < arm.y ? 1.5 : 0.5), y: (arm.y + hand.y) / 2 };
       pixelLine(g, arm, elbow, 0x895747, 3);
       pixelLine(g, elbow, hand, 0xe0ac82, 2);
       g.fillStyle(0xe4b288).fillRect(Math.round(hand.x - 1), Math.round(hand.y - 1), 2, 2);

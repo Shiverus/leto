@@ -21,6 +21,64 @@ export function findArchTarget(location, player) {
   return Math.hypot(dx, dy) <= 19 ? { prop, label: 'E · Рукоход' } : null;
 }
 
+// A shoulder and elbow are drawn at five pixels each. The torso follows
+// the intersection of the two arms' reach circles as each hand changes rung.
+export const ARM_SEGMENT = 5;
+const REACH = ARM_SEGMENT * 2;
+
+function grip(prop, rung, side = 0) {
+  const offset = RUNGS[rung];
+  return { x: prop.x + offset.x + side * 3, y: prop.y + offset.y + side * 4 };
+}
+
+function hipForHands(hands) {
+  const centers = hands.map((hand, i) => ({ x: hand.x - (i * 2 - 1) * 4, y: hand.y + 6 }));
+  const x = (centers[0].x + centers[1].x) / 2;
+  const drop = Math.sqrt(Math.max(0, REACH ** 2 - (x - centers[0].x) ** 2));
+  return { x, y: Math.min(centers[0].y, centers[1].y) + drop };
+}
+
+function elbowForHand(shoulder, hand, side) {
+  const dx = hand.x - shoulder.x;
+  const dy = hand.y - shoulder.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 1e-8) return { x: shoulder.x + side * ARM_SEGMENT, y: shoulder.y };
+  const bend = Math.sqrt(Math.max(0, ARM_SEGMENT ** 2 - (distance / 2) ** 2));
+  return { x: (shoulder.x + hand.x) / 2 - dy / distance * bend * side,
+    y: (shoulder.y + hand.y) / 2 + dx / distance * bend * side };
+}
+
+export function archPose(prop, rung, nextRung, phase, elapsed, exit) {
+  let hands = [-1, 1].map((side) => grip(prop, rung, side));
+  let hip = hipForHands(hands);
+  let feet;
+  if (phase === 'jump' || phase === 'drop') {
+    const t = Math.min(1, elapsed / (phase === 'jump' ? JUMP : DROP));
+    const progress = phase === 'jump' ? t : 1 - t * t;
+    const ground = { x: exit.x, y: exit.y - 6 };
+    const arc = phase === 'jump' ? -Math.sin(Math.PI * t) * 5 : 0;
+    hip = { x: lerp(ground.x, hip.x, progress), y: lerp(ground.y, hip.y, progress) + arc };
+    hands = hands.map((hand, i) => ({
+      x: lerp(ground.x + (i * 2 - 1) * 5, hand.x, progress),
+      y: lerp(ground.y + 1, hand.y, progress) + arc,
+    }));
+  } else if (phase === 'move') {
+    const t = Math.min(1, elapsed / STEP);
+    const leading = nextRung > rung ? 1 : 0;
+    hands = hands.map((hand, i) => {
+      const progress = Math.max(0, Math.min(1, i === leading ? t * 2 : (t - 0.5) * 2));
+      const next = grip(prop, nextRung, i * 2 - 1);
+      return { x: lerp(hand.x, next.x, progress), y: lerp(hand.y, next.y, progress) - Math.sin(Math.PI * progress) * 4 };
+    });
+    hip = hipForHands(hands);
+    const swing = Math.sin(Math.PI * t) * Math.sign(nextRung - rung) * 4;
+    feet = [{ x: hip.x - 2 + swing, y: hip.y + 6 }, { x: hip.x + 2 + swing, y: hip.y + 5 }];
+  }
+  const shoulders = [-1, 1].map((side) => ({ x: hip.x + side * 4, y: hip.y - 6 }));
+  const elbows = shoulders.map((shoulder, i) => elbowForHand(shoulder, hands[i], i * 2 - 1));
+  return { ...hip, hands, feet, shoulders, elbows };
+}
+
 export class ArchClimber {
   constructor(scene, target, exit) {
     this.scene = scene;
@@ -38,45 +96,15 @@ export class ArchClimber {
     scene.ui.showInteraction('');
   }
 
-  grip(rung, side = 0) {
-    const { prop } = this.target;
-    const offset = RUNGS[rung];
-    return { x: prop.x + offset.x + side * 3, y: prop.y + offset.y + side * 4 };
-  }
-
   draw() {
     const { prop } = this.target;
-    const start = this.grip(this.rung);
-    const end = this.grip(this.nextRung);
-    let x = start.x;
-    let y = start.y + 19;
-    let hands = [-1, 1].map((side) => this.grip(this.rung, side));
-    let feet;
-    if (this.phase === 'jump') {
-      const t = Math.min(1, this.elapsed / JUMP);
-      x = lerp(this.exit.x, start.x, t);
-      y = lerp(this.exit.y - 6, start.y + 19, t) - Math.sin(Math.PI * t) * 9;
-      hands = hands.map((hand, i) => ({ x: lerp(x + (i * 2 - 1) * 5, hand.x, t), y: lerp(y, hand.y, t) }));
-    } else if (this.phase === 'move') {
-      const t = Math.min(1, this.elapsed / STEP);
-      const leading = this.nextRung > this.rung ? 1 : 0;
-      x = lerp(start.x, end.x, t);
-      y = lerp(start.y, end.y, t) + 19 + Math.sin(Math.PI * t) * 3;
-      hands = hands.map((hand, i) => {
-        const phase = Math.max(0, Math.min(1, i === leading ? t * 2 : (t - 0.5) * 2));
-        const next = this.grip(this.nextRung, i * 2 - 1);
-        return { x: lerp(hand.x, next.x, phase), y: lerp(hand.y, next.y, phase) - Math.sin(Math.PI * phase) * 4 };
-      });
-      const swing = Math.sin(Math.PI * t) * Math.sign(this.nextRung - this.rung) * 4;
-      feet = [{ x: x - 2 + swing, y: y + 6 }, { x: x + 2 + swing, y: y + 5 }];
-    } else if (this.phase === 'drop') {
-      const t = Math.min(1, this.elapsed / DROP);
-      x = lerp(start.x, this.exit.x, t);
-      y = lerp(start.y + 19, this.exit.y - 6, t * t);
-      hands = hands.map((hand, i) => ({ x: lerp(hand.x, x + (i * 2 - 1) * 5, t), y: lerp(hand.y, y, t) }));
-    }
-    this.pose.draw({ x, y, facing: this.facing, depth: prop.y + 1, hands, feet });
-    this.scene.player.body.reset(x, y + 6);
+    const pose = archPose(prop, this.rung, this.nextRung, this.phase, this.elapsed, this.exit);
+    this.joints = pose.shoulders.map((shoulder, i) => ({
+      upper: Math.hypot(shoulder.x - pose.elbows[i].x, shoulder.y - pose.elbows[i].y),
+      lower: Math.hypot(pose.hands[i].x - pose.elbows[i].x, pose.hands[i].y - pose.elbows[i].y),
+    }));
+    this.pose.draw({ ...pose, facing: this.facing, depth: prop.y + 1 });
+    this.scene.player.body.reset(pose.x, pose.y + 6);
   }
 
   drop(tired) {
@@ -85,8 +113,8 @@ export class ArchClimber {
     this.phase = 'drop';
     this.elapsed = 0;
     const { prop } = this.target;
-    const grip = this.grip(this.rung);
-    this.exit.x = grip.x;
+    const landing = grip(prop, this.rung);
+    this.exit.x = landing.x;
     this.exit.y = prop.y + 8;
     this.scene.ui.showInteraction('');
   }
@@ -126,7 +154,7 @@ export class ArchClimber {
   }
 
   snapshot() {
-    return { kind: 'arch', phase: this.phase, rung: this.rung + 3, nextRung: this.nextRung + 3, hangTime: this.hangTime };
+    return { kind: 'arch', phase: this.phase, rung: this.rung + 3, nextRung: this.nextRung + 3, hangTime: this.hangTime, arms: this.joints };
   }
 
   destroy() {
