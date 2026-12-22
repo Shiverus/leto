@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { drawLocation, preloadLocation } from '../world/draw-location.js';
-import { activeSolids, canInteract, cutNettle, getBallPosition, getMovement, isNettleCut, setBallPosition } from '../world/locations.js';
+import { activeSolids, canInteract, cutNettle, getBallPosition, getMovement, isNettleCut, resetPigeons, setBallPosition } from '../world/locations.js';
 import { findNettleTarget } from '../world/interaction.js';
 import { ballFlightFrame, findBallKick, planBallFlight } from '../world/ball.js';
 import { advanceLeafBurst, createLeafBurst } from '../world/nettle-effects.js';
@@ -47,6 +47,7 @@ export class LocationScene extends Phaser.Scene {
     this.onCellar = false;
     this.ballMotions = new Map();
     this.physics.world.setBounds(0, 0, size.width, size.height);
+    if (this.location.key === 'yard') resetPigeons();
     const art = drawLocation(this, this.location);
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls } = art);
     const collision = this.physics.add.staticGroup();
@@ -283,7 +284,7 @@ export class LocationScene extends Phaser.Scene {
 
     this.leafBursts = this.leafBursts.filter((burst) => advanceLeafBurst(burst, delta));
     this.advanceBalls(delta);
-    this.pigeons.advance(this.player, delta);
+    this.pigeons.advance(this.player, delta, this.cameras.main);
     const action = this.gameInput.takeAction();
     if (this.playground) {
       const input = { ...this.gameInput.movement(), interact: this.gameInput.takeInteraction(), action };

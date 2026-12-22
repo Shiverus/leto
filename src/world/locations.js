@@ -7,6 +7,7 @@ export const INTERACTION_DISTANCE = 26;
 const cutNettles = new Set();
 const ballPositions = new Map();
 const pigeonPositions = new Map();
+const airbornePigeons = new Set();
 
 export function getBallPosition(prop) {
   return ballPositions.get(prop.id) ?? { x: prop.x, y: prop.y };
@@ -24,6 +25,16 @@ export function setPigeonPosition(id, position) {
   pigeonPositions.set(id, { x: position.x, y: position.y });
 }
 
+export function setPigeonAirborne(id, airborne) {
+  if (airborne) airbornePigeons.add(id);
+  else airbornePigeons.delete(id);
+}
+
+export function resetPigeons() {
+  pigeonPositions.clear();
+  airbornePigeons.clear();
+}
+
 export function isNettleCut(id) {
   return cutNettles.has(id);
 }
@@ -37,7 +48,7 @@ export function resetCutNettles() {
 }
 
 export function activeSolids(location) {
-  return location.solids.filter(({ id }) => !cutNettles.has(id)).map((solid) => {
+  return location.solids.filter(({ id }) => !cutNettles.has(id) && !airbornePigeons.has(id)).map((solid) => {
     const position = ballPositions.get(solid.id) ?? pigeonPositions.get(solid.id);
     if (!position) return solid;
     return { ...solid, x: position.x - solid.width / 2, y: position.y - solid.height };
@@ -129,9 +140,9 @@ const courtyardProps = [
 
   // The quieter half of the yard, with the pigeon loft, carpet and laundry.
   place('pigeon-loft', 'loft', 914, 1032, [82, 25], { pad: [150, 73] }),
-  place('pigeon-one', 'pigeon', 877, 1056, [12, 6]),
-  place('pigeon-two', 'pigeon', 939, 1060, [12, 6]),
-  place('pigeon-three', 'pigeon', 965, 1036, [12, 6]),
+  place('pigeon-one', 'pigeon', 877, 1056, [12, 6], { refuge: { x: 12, y: 1289 } }),
+  place('pigeon-two', 'pigeon', 939, 1060, [12, 6], { refuge: { x: 24, y: 1300 } }),
+  place('pigeon-three', 'pigeon', 965, 1036, [12, 6], { refuge: { x: 12, y: 1314 } }),
   place('rug-beating-frame', 'rug', 1062, 988, [99, 16], { pad: [136, 61] }),
   place('clothesline', 'laundry', 1210, 1030, [98, 9], { pad: [134, 54] }),
   place('slide-two', 'slide', 1490, 1045, [72, 19], { pad: [138, 75] }),
