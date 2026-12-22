@@ -156,16 +156,18 @@ export class CarouselRide {
       this.elapsed = 0;
       this.scene.ui.showInteraction('Q · Раскручиваться   E · Слезть');
     } else if (this.phase === 'ride' || this.phase === 'brake') {
-      if (this.phase === 'ride' && input.action) {
-        this.presses += 1;
-        pushCarousel(this.motion);
+      if (this.phase === 'ride') {
+        for (let i = 0; i < input.action; i += 1) {
+          this.presses += 1;
+          pushCarousel(this.motion);
+        }
       }
       if (input.interact && this.phase === 'ride') {
         this.phase = 'brake';
         this.scene.ui.showInteraction('Остановка карусели…');
       }
       advanceCarouselMotion(this.motion, delta, this.phase === 'brake');
-      if (this.phase === 'brake' && this.motion.speed < 0.08) {
+      if (this.phase === 'brake' && this.motion.speed < 0.16) {
         this.motion.speed = 0;
         this.phase = 'dismount';
         this.elapsed = 0;

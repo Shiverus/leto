@@ -11,7 +11,8 @@ function pump(count, interval) {
   return motion;
 }
 
-test('a hundred evenly spaced presses in a minute reach the motion lines threshold', () => {
+test('a hundred taps per minute reach the doubled 8.4 rad/s threshold and drag drops below it in five seconds', () => {
+  assert.equal(MOTION_LINES_SPEED, 8.4);
   const motion = pump(100, 600);
   assert.ok(motion.speed >= MOTION_LINES_SPEED, motion.speed);
   advanceCarouselMotion(motion, 5000);
@@ -37,4 +38,12 @@ test('seat positions rotate around the same center with no radial drift', () => 
       assert.ok(Math.abs(radius - 1) < 1e-10);
     }
   }
+});
+
+
+test('the angular speed in the animation is measured in actual radians per second', () => {
+  const motion = { angle: 0, speed: MOTION_LINES_SPEED };
+  advanceCarouselMotion(motion, 100);
+  assert.ok(motion.angle > 0.82 && motion.angle < 0.84);
+  assert.ok(motion.speed < MOTION_LINES_SPEED);
 });

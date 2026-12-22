@@ -737,13 +737,21 @@ test('carousel rotates the nearest seat with the rider, accelerates with Q and f
   expect(moving.playground.presses).toBe(1);
   expect(moving.player).not.toEqual(stationary);
   expect(moving.player).toEqual(moving.playground.seatPosition);
+  let passedOldThreshold = false;
   for (let i = 0; i < 100; i += 1) {
     await page.keyboard.press('q');
     await page.waitForTimeout(40);
-    if ((await fetchState(page)).playground.motionLines) break;
+    const state = (await fetchState(page)).playground;
+    if (state.speed >= 4.2 && state.speed < 8.4) {
+      expect(state.motionLines).toBe(false);
+      passedOldThreshold = true;
+    }
+    if (state.motionLines) break;
   }
+  expect(passedOldThreshold).toBe(true);
   const fast = await fetchState(page);
   expect(fast.playground.motionLines).toBe(true);
+  expect(fast.playground.speed).toBeGreaterThanOrEqual(8.4);
   expect(fast.player).toEqual(fast.playground.seatPosition);
   await page.waitForTimeout(5000);
   expect((await fetchState(page)).playground.motionLines).toBe(false);
