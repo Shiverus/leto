@@ -49,9 +49,6 @@ function drawRoad(ctx, location, asphalt, gravel, grass) {
   const { road, courtyard, garageLane, entranceApron, parking } = location;
   roundedRect(ctx, road, '#77796a');
   roundedRect(ctx, inset(road, 2), asphalt);
-  // Keep the northern arm of the ring connected to the garage lane.
-  ctx.fillStyle = asphalt;
-  ctx.fillRect(road.x, road.y, road.width, garageLane.y + garageLane.height - road.y);
 
   // The garage lane joins the ring along the north facade; parking follows
   // the southern bend and runs up to the rear wall of the eastern building.
@@ -61,14 +58,6 @@ function drawRoad(ctx, location, asphalt, gravel, grass) {
   }
   ctx.fillStyle = asphalt;
   ctx.fillRect(entranceApron.x, entranceApron.y, entranceApron.width, entranceApron.height);
-  // Pedestrian apron along the entrances, distinct from the narrower road.
-  ctx.fillStyle = 'rgba(188, 182, 159, 0.28)';
-  ctx.fillRect(entranceApron.x, entranceApron.y, entranceApron.width, entranceApron.height);
-  const apronEdge = entranceApron.y + entranceApron.height;
-  ctx.fillStyle = '#9b9784';
-  ctx.fillRect(entranceApron.x, apronEdge - 2, entranceApron.width, 2);
-  ctx.fillStyle = '#c1b498';
-  ctx.fillRect(entranceApron.x, apronEdge - 3, entranceApron.width, 1);
   // Gravel spills slightly onto the asphalt at the garage entrance.
   ctx.fillStyle = gravel;
   for (let i = 0; i < garageLane.height; i += 3) {
@@ -464,7 +453,7 @@ export function drawYard(scene, location) {
       }
     }
     if (id === 'garage-north') key = openGarageTexture(scene, building);
-    scene.add.image(x, y, key).setOrigin(0).setDepth(y + height);
+    scene.add.image(x, y + (building.artOffsetY ?? 0), key).setOrigin(0).setDepth(y + height);
   }
   const cuttableSprites = new Map();
   const treeSprites = new Map();

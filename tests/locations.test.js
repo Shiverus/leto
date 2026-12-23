@@ -50,6 +50,28 @@ test('the courtyard contains the planned equipment and vegetation', () => {
   }
 });
 
+test('entrance lawns extend from the facade to the original road, with benches and bins beside each path', () => {
+  assert.deepEqual(yard.road, { x: 736, y: 314, width: 1024, height: 932, radius: 88 });
+  const house = yard.buildings.find(({ id }) => id === 'north-house');
+  const bins = yard.props.filter(({ id }) => id.startsWith('entry-bin-'));
+  for (const [index, bin] of bins.entries()) {
+    const leftBench = yard.props.find(({ id }) => id === `entrance-${index + 1}-bench-left`);
+    const rightBench = yard.props.find(({ id }) => id === `entrance-${index + 1}-bench-right`);
+    const entrance = yard.props.find(({ id }) => id === `entrance-${index + 1}`);
+    for (const prop of [bin, leftBench, rightBench]) {
+      const [width, height] = prop.footprint;
+      const bed = yard.entranceBeds.find((area) => prop.x - width / 2 >= area.x && prop.x + width / 2 <= area.x + area.width);
+      assert.ok(bed, prop.id);
+      assert.equal(bed.y, house.y + house.height);
+      assert.ok(bed.height > 42);
+      assert.ok(prop.y - height >= bed.y && prop.y <= bed.y + bed.height, prop.id);
+    }
+    assert.equal(bin.x, leftBench.x);
+    assert.ok(bin.y - bin.footprint[1] > leftBench.y);
+    assert.ok(!yard.entranceBeds.some((bed) => entrance.x > bed.x && entrance.x < bed.x + bed.width));
+  }
+});
+
 test('all placed yard objects have a footprint or compound car collision', () => {
   for (const prop of yard.props) {
     if (prop.id === 'zhiguli') {

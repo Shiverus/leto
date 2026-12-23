@@ -67,12 +67,14 @@ function footprintOf({ id, x, y, footprint }) {
 }
 
 const courtyard = { x: 834, y: 398, width: 830, height: 736, radius: 46 };
-const road = { x: 736, y: 350, width: 1024, height: 896, radius: 88 };
+const road = { x: 736, y: 314, width: 1024, height: 932, radius: 88 };
+const northFacade = 240;
+const lawnBottom = 322;
 const entrances = [1034, 1320, 1606];
-const door = { x: entrances[2], y: 292 };
+const door = { x: entrances[2], y: northFacade + 12 };
 
 const buildings = [
-  { id: 'north-house', texture: 'house-front', x: 902, y: 0, width: 858, height: 280 },
+  { id: 'north-house', texture: 'house-front', x: 902, y: 0, width: 858, height: northFacade, artOffsetY: northFacade - 280 },
   { id: 'east-house', texture: 'house-back', x: 1760, y: 0, width: 160, height: 1320 },
   // Ten gates face the garage lane. The parallel row presents its roof and rear wall.
   { id: 'garage-north', texture: 'garages-front', x: 0, y: 110, width: 720, height: 170 },
@@ -84,11 +86,11 @@ const buildings = [
 ];
 
 const entranceBeds = [
-  { id: 'entrance-bed-west', x: 738, y: 280, width: 264, height: 42 },
-  { id: 'entrance-bed-one-two', x: 1066, y: 280, width: 222, height: 42 },
-  { id: 'entrance-bed-two-three', x: 1352, y: 280, width: 222, height: 42 },
-  { id: 'entrance-bed-east', x: 1638, y: 280, width: 122, height: 42 },
-];
+  { id: 'entrance-bed-west', x: 738, width: 264 },
+  { id: 'entrance-bed-one-two', x: 1066, width: 222 },
+  { id: 'entrance-bed-two-three', x: 1352, width: 222 },
+  { id: 'entrance-bed-east', x: 1638, width: 122 },
+].map((bed) => ({ ...bed, y: northFacade, height: lawnBottom - northFacade }));
 
 // Bumper-to-bumper parking leaves no route beyond the southern edge.
 const parkedModels = [
@@ -179,20 +181,20 @@ const perimeterProps = [
   place('north-hedge-three', 'hedge-1', 886, 280, [74, 45]),
   ...entrances.flatMap((x, index) => [
     place(`entrance-${index + 1}`, `entrance-${index + 1}`, x, door.y, [42, 12], { shadow: false }),
-    place(`entrance-${index + 1}-bench-left`, 'bench-left', x - 44, 326, [16, 32]),
-    place(`entrance-${index + 1}-bench-right`, 'bench-right', x + 44, 326, [16, 32]),
+    place(`entrance-${index + 1}-bench-left`, 'bench-left', x - 44, lawnBottom - 28, [16, 32]),
+    place(`entrance-${index + 1}-bench-right`, 'bench-right', x + 44, lawnBottom - 28, [16, 32]),
   ]),
   ...entranceBeds.flatMap((bed, index) => {
     const count = Math.floor(bed.width / 110);
     return Array.from({ length: count }, (_, i) => place(
       `entry-flowers-${index + 1}-${i + 1}`, ['flowers-a', 'flowers-b', 'flowers-c'][(index + i) % 3],
-      bed.x + bed.width * (i + 0.5) / count, bed.y + bed.height - 3, [96, 16], { shadow: false },
+      bed.x + bed.width * (i + 0.5) / count, bed.y + 33, [96, 16], { shadow: false },
     ));
   }),
   place('bicycle', 'bike', 1436, 327, [34, 8]),
-  place('entry-bin-one', 'bin', 971, 332, [13, 9]),
-  place('entry-bin-two', 'bin', 1383, 332, [13, 9]),
-  place('entry-bin-three', 'bin', 1669, 332, [13, 9]),
+  place('entry-bin-one', 'bin', entrances[0] - 44, lawnBottom - 9, [13, 9]),
+  place('entry-bin-two', 'bin', entrances[1] - 44, lawnBottom - 9, [13, 9]),
+  place('entry-bin-three', 'bin', entrances[2] - 44, lawnBottom - 9, [13, 9]),
 
   // Irregular mixture of eight permanent bushes and eight nettles between
   // the garage wall, the rear fence and the north end of the truck.
@@ -314,7 +316,7 @@ export const yard = {
   courtyard,
   road,
   garageLane: { x: 28, y: 280, width: 708, height: 140 },
-  entranceApron: { x: 736, y: 280, width: 1024, height: 70 },
+  entranceApron: { x: 736, y: northFacade, width: 1024, height: 420 - northFacade },
   parking: { x: 734, y: 1246, width: 1026, height: 74 },
   ballArea: { x: 1160, y: 854, width: 184, height: 106 },
   outsideAreas: [
@@ -322,7 +324,7 @@ export const yard = {
     { x: 0, y: 868, width: 710, height: 452 },
   ],
   asphaltDetails: {
-    manholes: [[1185, 372], [1686, 372], [783, 588], [1710, 845], [1020, 1191], [1500, 1200]],
+    manholes: [[1185, 359], [1686, 350], [783, 588], [1710, 845], [1020, 1191], [1500, 1200]],
     chalk: { x: 1714, y: 620 },
   },
   buildings,
