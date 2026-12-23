@@ -330,6 +330,81 @@ function createTerrain(scene, location) {
   texture.refresh();
 }
 
+function openGarageTexture(scene, building) {
+  const key = textureKey('garages-open');
+  if (scene.textures.exists(key)) return key;
+  const garage = scene.textures.createCanvas(key, building.width, building.height + 10);
+  const ctx = garage.getContext();
+  ctx.drawImage(image(scene, building.texture), 0, 0);
+  // The sixth bay has open metal leaves and the cluttered workshop from the
+  // reference: shelves of oil cans, tools, a workbench, a ladder and offcuts.
+  ctx.save();
+  ctx.translate(369, 124);
+  const rect = (x, y, width, height, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+  rect(0, 0, 54, 43, '#302c29');
+  rect(4, 2, 46, 30, '#5b5141');
+  rect(4, 2, 46, 2, '#413a33');
+  rect(1, 32, 52, 10, '#786548');
+  for (let x = 4; x < 52; x += 7) line(ctx, [[27 + (x - 27) * 0.55, 32], [x, 42]], '#514739');
+  for (const y of [11, 21, 30]) {
+    rect(5, y, 44, 2, '#a08057');
+    rect(5, y + 2, 44, 1, '#332e2a');
+  }
+  const cans = ['#9c896c', '#657c69', '#b65f49', '#b3a181', '#455969', '#c9ac60'];
+  for (const [row, y] of [3, 13, 23].entries()) {
+    for (let i = 0; i < 8; i += 1) {
+      const x = 6 + i * 5 + (row + i) % 2;
+      const h = 5 + (i + row * 2) % 3;
+      rect(x, y + 7 - h, 3 + i % 2, h, cans[(i * 3 + row) % cans.length]);
+      rect(x + 1, y + 6 - h, 2, 1, '#ded1b1');
+    }
+  }
+  rect(29, 13, 11, 8, '#b6ab94');
+  rect(30, 14, 9, 6, '#292e2e');
+  rect(32, 20, 5, 1, '#696155');
+  rect(12, 27, 17, 3, '#947551');
+  rect(13, 30, 2, 7, '#4b3e32');
+  rect(26, 30, 2, 7, '#4b3e32');
+  rect(15, 34, 13, 2, '#bba27b');
+  rect(17, 36, 12, 2, '#bba27b');
+  rect(20, 31, 7, 3, '#ad523b');
+  rect(14, 31, 6, 1, '#bc9d78');
+  ctx.strokeStyle = '#22292a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(44, 23, 4, 7, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#817764';
+  ctx.beginPath();
+  ctx.ellipse(44, 23, 2, 5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  line(ctx, [[5, 14], [8, 38]], '#b79a72', 2);
+  line(ctx, [[1, 14], [4, 38]], '#745a42', 2);
+  for (let y = 17; y < 37; y += 5) line(ctx, [[2, y], [7, y]], '#a58862');
+  rect(37, 34, 7, 6, '#898775');
+  rect(39, 33, 3, 2, '#b6ae94');
+  rect(45, 35, 5, 6, '#51634c');
+  rect(46, 33, 3, 2, '#818a6a');
+  for (const [x, side] of [[0, -1], [54, 1]]) {
+    ctx.fillStyle = '#6e3e39';
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + side * 8, 9);
+    ctx.lineTo(x + side * 8, 53);
+    ctx.lineTo(x, 43);
+    ctx.closePath();
+    ctx.fill();
+    line(ctx, [[x, 0], [x + side * 8, 9], [x + side * 8, 53], [x, 43], [x, 0]], '#3e3331', 1);
+    line(ctx, [[x + side * 2, 5], [x + side * 2, 45]], '#bc7460');
+  }
+  ctx.restore();
+  garage.refresh();
+  return key;
+}
+
 export function drawYard(scene, location) {
   if (!scene.textures.exists(groundKey)) createTerrain(scene, location);
   if (!scene.textures.exists(shadeKey)) createShadeMap(scene, location);
@@ -355,6 +430,7 @@ export function drawYard(scene, location) {
         roof.refresh();
       }
     }
+    if (id === 'garage-north') key = openGarageTexture(scene, building);
     scene.add.image(x, y, key).setOrigin(0).setDepth(y + height);
   }
   const cuttableSprites = new Map();

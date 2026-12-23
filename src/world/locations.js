@@ -283,6 +283,8 @@ const perimeterProps = [
 const yardProps = [...courtyardProps, ...perimeterProps, ...createWildGarden()];
 const yardSolids = [
   ...buildings.map(({ id, x, y, width, height }) => ({ id, x, y, width, height })),
+  { id: 'garage-six-left-door', x: 361, y: 280, width: 8, height: 7 },
+  { id: 'garage-six-right-door', x: 423, y: 280, width: 8, height: 7 },
   ...entranceBeds,
   ...yardProps.filter(({ footprint }) => footprint[0] > 0).map(footprintOf),
   // The whole northern edge is sealed by the roof, the hedge and the facade.
