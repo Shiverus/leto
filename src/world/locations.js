@@ -143,7 +143,7 @@ const courtyardProps = [
   place('pigeon-one', 'pigeon', 877, 1056, [12, 6], { refuge: { x: 12, y: 1289 } }),
   place('pigeon-two', 'pigeon', 939, 1060, [12, 6], { refuge: { x: 24, y: 1300 } }),
   place('pigeon-three', 'pigeon', 965, 1036, [12, 6], { refuge: { x: 12, y: 1314 } }),
-  place('rug-beating-frame', 'rug', 1062, 988, [99, 16], { pad: [136, 61] }),
+  place('rug-beating-frame', 'rug', 1388, 1010, [99, 16], { pad: [136, 61] }),
   place('clothesline', 'laundry', 1210, 1030, [98, 9], { pad: [134, 54] }),
   place('slide-two', 'slide', 1490, 1045, [72, 19], { pad: [138, 75] }),
   place('carousel-two', 'carousel', 1558, 1100, [68, 30], { pad: [122, 92] }),
