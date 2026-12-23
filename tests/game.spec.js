@@ -767,6 +767,7 @@ test('carousel rotates the nearest seat with the rider, accelerates with Q and f
   expect((await fetchState(page)).playground.motionLines).toBe(false);
   expect((await fetchState(page)).playground.speed).toBeGreaterThan(0);
   await page.keyboard.press('e');
+  await expect(page.locator('#interaction')).toBeHidden();
   await expect.poll(async () => (await fetchState(page)).playground, {timeout: 10_000}).toBeNull();
   expect((await fetchState(page)).playerCollision).toBe(true);
   await page.evaluate(() => window.__LETO_DEBUG__.positionPlayer(1599, 1085));

@@ -164,7 +164,7 @@ export class CarouselRide {
       }
       if (input.interact && this.phase === 'ride') {
         this.phase = 'brake';
-        this.scene.ui.showInteraction('Остановка карусели…');
+        this.scene.ui.showInteraction('');
       }
       advanceCarouselMotion(this.motion, delta, this.phase === 'brake');
       if (this.phase === 'brake' && this.motion.speed < 0.16) {
