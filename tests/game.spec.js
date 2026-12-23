@@ -892,3 +892,40 @@ test('both sandboxes allow digging and making sand pies near the scoop, then ret
     expect((await fetchState(page)).playerCollision).toBe(true);
   }
 });
+
+test('hopscotch completes every landing, turns on ten, ignores movement and exit input, and retains the stick', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const { x, y } = yard.asphaltDetails.chalk;
+  for (const stick of [false, true]) {
+    if (stick) {
+      await page.keyboard.press('i');
+      await page.keyboard.press('e');
+      await page.keyboard.press('i');
+    }
+    await positionPlayer(page, x, y + 18);
+    await expect(page.locator('#interaction')).toHaveText('E · Классики');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground?.kind).toBe('hopscotch');
+    const landings = page.evaluate(async () => {
+      const seen = new Map();
+      while (true) {
+        const state = window.__LETO_DEBUG__.snapshot().playground;
+        if (!state) return [...seen.values()];
+        if (state.landed) seen.set(state.jump, { numbers: state.numbers, facing: state.facing, support: state.support, stick: state.stick });
+        await new Promise(requestAnimationFrame);
+      }
+    });
+    await page.keyboard.press('e');
+    await page.keyboard.down('ArrowLeft');
+    await page.waitForTimeout(500);
+    await page.keyboard.up('ArrowLeft');
+    const frames = await landings;
+    expect(frames.map((frame) => frame.numbers)).toEqual([[1], [2, 3], [4], [5, 6], [7], [8, 9], [10], [10], [8, 9], [7], [5, 6], [4], [2, 3], [1], []]);
+    expect(frames.map((frame) => frame.support)).toEqual(['right', 'both', 'left', 'both', 'right', 'both', 'left', 'right', 'both', 'left', 'both', 'right', 'both', 'right', 'both']);
+    expect(frames.slice(0, 7).every((frame) => frame.facing === 'up' && frame.stick === stick)).toBe(true);
+    expect(frames.slice(7).every((frame) => frame.facing === 'down' && frame.stick === stick)).toBe(true);
+    expect((await fetchState(page)).player).toEqual({ x, y: y + 18 });
+    expect((await fetchState(page)).playerTexture).toBe(stick ? 'hero-walk-stick' : 'hero-walk-empty');
+  }
+});

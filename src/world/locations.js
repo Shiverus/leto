@@ -314,7 +314,7 @@ export const yard = {
   ],
   asphaltDetails: {
     manholes: [[1185, 359], [1686, 350], [783, 588], [1710, 845], [1020, 1191], [1500, 1200]],
-    chalk: { x: 1551, y: 384 },
+    chalk: { x: 1714, y: 620 },
   },
   buildings,
   entranceBeds,

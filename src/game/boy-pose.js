@@ -42,7 +42,7 @@ export class BoyPose {
     this.head.setCrop(0, 0, 28, 11);
   }
 
-  draw({ x, y, depth, facing = 'down', hands, elbows, feet, bend = 0, lean = 0, smile = false, verticalScale = 1, rotation = 0, stick = false }) {
+  draw({ x, y, depth, facing = 'down', hands, elbows, feet, knees, bend = 0, lean = 0, smile = false, verticalScale = 1, rotation = 0, stick = false }) {
     // Transform around the hips so a seated rider can follow a rotating
     // obstacle without shifting the point where he contacts its seat.
     const cos = Math.cos(rotation);
@@ -76,8 +76,14 @@ export class BoyPose {
     for (const [i, side] of [-1, 1].entries()) {
       const leg = { x: hip.x + side * 2, y: hip.y + 1 };
       const foot = feet?.[i] ?? { x: leg.x, y: hip.y + 6 };
-      pixelLine(g, leg, foot, 0x514037, 3);
-      pixelLine(g, leg, { x: foot.x, y: foot.y - 1 }, 0xd1a07a, 1);
+      if (knees) {
+        pixelLine(g, leg, knees[i], 0x514037, 3);
+        pixelLine(g, knees[i], foot, 0x514037, 3);
+        pixelLine(g, knees[i], { x: foot.x, y: foot.y - 1 }, 0xd1a07a, 1);
+      } else {
+        pixelLine(g, leg, foot, 0x514037, 3);
+        pixelLine(g, leg, { x: foot.x, y: foot.y - 1 }, 0xd1a07a, 1);
+      }
       g.fillStyle(0x553d30).fillRect(Math.round(foot.x - 1), Math.round(foot.y - 2), 3, 3);
       g.fillStyle(0x966f50).fillRect(Math.round(foot.x - 1), Math.round(foot.y - 2), 3, 1);
     }

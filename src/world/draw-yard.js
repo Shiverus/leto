@@ -1,5 +1,6 @@
 import { applyEveningLight, shadeKey } from './evening-light.js';
 import { getBallPosition, getPigeonPosition, isNettleCut } from './locations.js';
+import { hopscotchRows } from './hopscotch.js';
 
 const art = import.meta.glob('../assets/yard/*.png', {
   eager: true, query: '?url', import: 'default',
@@ -164,40 +165,60 @@ function drawEntranceBeds(ctx, beds, grass) {
   }
 }
 
-const digits = [
-  ['111','101','101','101','111'], ['010','110','010','010','111'],
-  ['111','001','111','100','111'], ['111','001','111','001','111'],
-  ['101','101','111','001','001'], ['111','100','111','001','111'],
-  ['111','100','111','101','111'], ['111','001','010','010','010'],
-  ['111','101','111','101','111'], ['111','101','111','001','111'],
+const chalkDigits = [
+  [[2, 0], [0, 2], [0, 6], [2, 8], [4, 7], [5, 3], [4, 0], [2, 0]],
+  [[0, 2], [3, 0], [2, 8]],
+  [[0, 2], [2, 0], [5, 1], [5, 3], [0, 7], [5, 8]],
+  [[0, 0], [4, 0], [5, 2], [2, 4], [5, 5], [4, 8], [0, 7]],
+  [[0, 0], [0, 4], [5, 4], [4, 0], [4, 8]],
+  [[5, 0], [1, 0], [0, 3], [3, 3], [5, 5], [4, 8], [0, 7]],
+  [[4, 0], [1, 1], [0, 5], [1, 8], [4, 8], [5, 6], [3, 4], [0, 5]],
+  [[0, 1], [5, 0], [2, 8]],
+  [[2, 4], [0, 2], [2, 0], [5, 1], [4, 3], [2, 4], [0, 6], [1, 8], [4, 8], [5, 6], [2, 4]],
+  [[4, 5], [1, 5], [0, 3], [1, 0], [4, 0], [5, 3], [4, 6], [1, 8]],
 ];
 
-function drawChalk(ctx, x, y) {
-  const rows = [[1], [2, 3], [4], [5, 6], [7], [8, 9]];
-  for (const [row, numbers] of rows.entries()) {
-    const top = y - row * 10;
-    const left = x - numbers.length * 5;
-    ctx.strokeStyle = row % 2 ? 'rgba(237, 202, 161, 0.7)' : 'rgba(224, 171, 153, 0.75)';
-    ctx.lineWidth = 1;
-    for (const [column, number] of numbers.entries()) {
-      const cell = left + column * 10;
-      ctx.strokeRect(cell + 0.5, top + 0.5, 10, 10);
-      ctx.fillStyle = ctx.strokeStyle;
-      digits[number].forEach((pixels, dy) => {
-        [...pixels].forEach((pixel, dx) => {
-          if (pixel === '1') ctx.fillRect(cell + 4 + dx, top + 3 + dy, 1, 1);
-        });
-      });
+function drawChalk(ctx, chalk) {
+  const colors = ['#f8df99', '#f5bacd', '#a8edff', '#f6dba7', '#d1efad', '#f6a6a1', '#e7e8bf'];
+  for (const [row, { x, y, width, height, cells }] of hopscotchRows(chalk).entries()) {
+    const left = x - width / 2;
+    const right = x + width / 2;
+    const top = y - height / 2;
+    const bottom = y + height / 2;
+    ctx.globalAlpha = 0.95;
+    const color = colors[row];
+    const outline = [[left + 1, top], [x - 2, top - 1], [right - 1, top + 1], [right + 1, y + 2],
+      [right, bottom], [x + 3, bottom + 1], [left - 1, bottom - 1], [left + 1, y], [left + 1, top]];
+    line(ctx, outline, 'rgba(65, 53, 43, 0.35)', 2.6);
+    line(ctx, outline, color, 1.6);
+    if (cells.length === 2) line(ctx, [[x + 1, top], [x, y - 1], [x - 1, bottom]], color, 1.5);
+    for (const { number, x: cx, y: cy } of cells) {
+      const digits = String(number).split('').map(Number);
+      const scale = 0.82 + number % 3 * 0.13;
+      for (const [i, digit] of digits.entries()) {
+        const dx = cx - (digits.length === 2 ? 5.5 : 2.5) * scale + i * 6 * scale;
+        const dy = cy - 4 * scale + (number % 2 ? 0.5 : -0.5);
+        const stroke = chalkDigits[digit].map(([px, py]) => [dx + (px + py * (number % 3 - 1) * 0.12) * scale, dy + py * scale]);
+        line(ctx, stroke, 'rgba(65, 53, 43, 0.35)', 2.3);
+        line(ctx, stroke, colors[(row + 2) % colors.length], 1.5);
+      }
+    }
+    // Small gaps in the chalk trails let the asphalt grain show through.
+    ctx.globalAlpha = 0.28;
+    for (let k = 0; k < 7; k++) {
+      const px = Math.round(left + (k * 11 + row * 7) % width);
+      ctx.fillStyle = color;
+      ctx.fillRect(px, Math.round(k % 2 ? top + 1 : bottom - 1), 1, 1);
     }
   }
+  ctx.globalAlpha = 1;
 }
 
-function drawAsphaltDetails(scene, ctx, { manholes, chalk }) {
+function drawAsphaltDetails(scene, ctx, { manholes }) {
   const cover = image(scene, 'manhole');
   for (const [x, y] of manholes) {
     ctx.drawImage(cover, x - 13, y - 8);
   }
-  drawChalk(ctx, chalk.x, chalk.y);
 }
 
 function shadowMask(sprite, tree) {
@@ -327,6 +348,7 @@ function createTerrain(scene, location) {
   drawAsphaltDetails(scene, ctx, location.asphaltDetails);
 
   objectShadows(scene, ctx, location);
+  drawChalk(ctx, location.asphaltDetails.chalk);
   texture.refresh();
 }
 

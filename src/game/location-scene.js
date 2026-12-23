@@ -21,6 +21,7 @@ import { findGlobeTarget, GlobeClimber } from './globe-climber.js';
 import { findLadderTarget, LadderClimber } from './ladder-climber.js';
 import { findTyreTarget, TyreWalk } from './tyre-walk.js';
 import { findSandboxTarget, SandboxPlay } from './sandbox-play.js';
+import { findHopscotchTarget, Hopscotch } from './hopscotch.js';
 import { advancePullupFatigue } from '../world/pullup-motion.js';
 import { dizzyMovement } from '../world/swing-motion.js';
 
@@ -371,6 +372,7 @@ export class LocationScene extends Phaser.Scene {
       [findLadderTarget(location, player), LadderClimber],
       [findTyreTarget(location, player), TyreWalk],
       [findSandboxTarget(location, player), SandboxPlay],
+      [findHopscotchTarget(location, player), Hopscotch],
     ].find(([target]) => target);
     const nearDoor = canInteract(player, location.trigger);
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
