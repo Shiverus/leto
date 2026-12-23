@@ -12,26 +12,26 @@ const DIRECTIONS = { down: 0, left: 4, right: 8, up: 12 };
 
 export const ARM_SEGMENT = 5;
 
-export function elbowForHand(shoulder, hand, side) {
+export function elbowForHand(shoulder, hand, side, segmentLength = ARM_SEGMENT) {
   const dx = hand.x - shoulder.x;
   const dy = hand.y - shoulder.y;
   const distance = Math.hypot(dx, dy);
-  if (distance < 1e-8) return { x: shoulder.x + side * ARM_SEGMENT, y: shoulder.y };
-  const bend = Math.sqrt(Math.max(0, ARM_SEGMENT ** 2 - (distance / 2) ** 2));
+  if (distance < 1e-8) return { x: shoulder.x + side * segmentLength, y: shoulder.y };
+  const bend = Math.sqrt(Math.max(0, segmentLength ** 2 - (distance / 2) ** 2));
   return { x: (shoulder.x + hand.x) / 2 - dy / distance * bend * side,
     y: (shoulder.y + hand.y) / 2 + dx / distance * bend * side };
 }
 
-export function fixedArms(hip, grips, lean = 0) {
+export function fixedArms(hip, grips, lean = 0, segmentLength = ARM_SEGMENT) {
   const shoulders = [-1, 1].map((side) => ({ x: hip.x + lean + side * 4, y: hip.y - 6 }));
   const hands = grips.map((grip, i) => {
     const shoulder = shoulders[i];
     const dx = grip.x - shoulder.x;
     const dy = grip.y - shoulder.y;
-    const ratio = Math.min(1, ARM_SEGMENT * 2 / (Math.hypot(dx, dy) || 1));
+    const ratio = Math.min(1, segmentLength * 2 / (Math.hypot(dx, dy) || 1));
     return { x: shoulder.x + dx * ratio, y: shoulder.y + dy * ratio };
   });
-  const elbows = shoulders.map((shoulder, i) => elbowForHand(shoulder, hands[i], i * 2 - 1));
+  const elbows = shoulders.map((shoulder, i) => elbowForHand(shoulder, hands[i], i * 2 - 1, segmentLength));
   return { shoulders, hands, elbows };
 }
 

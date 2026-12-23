@@ -866,6 +866,11 @@ test('both tyre rows accept entry at their ends and support balancing with or wi
     await page.keyboard.press('e');
     await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'tyres', id, phase: 'walk', stick });
     await page.keyboard.down(key);
+    await expect.poll(async () => Math.abs((await fetchState(page)).playground?.x ?? 32)).toBeLessThan(15);
+    for (const arm of (await fetchState(page)).playground.arms) {
+      expect(arm.upper).toBeCloseTo(2.5);
+      expect(arm.lower).toBeCloseTo(2.5);
+    }
     await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
     await page.keyboard.up(key);
     expect((await fetchState(page)).player).toEqual({ x: x - side * 48, y: y + 8 });

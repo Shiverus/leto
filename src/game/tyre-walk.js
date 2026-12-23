@@ -1,4 +1,4 @@
-import { BoyPose, fixedArms } from './boy-pose.js';
+import { ARM_SEGMENT, BoyPose, fixedArms } from './boy-pose.js';
 
 const MOUNT = 330;
 const END = 32;
@@ -49,9 +49,14 @@ export class TyreWalk {
       y = lerp(this.exit.y - 6, y, reach) - Math.sin(Math.PI * reach) * 5;
     }
     const lean = Math.sin(this.step * 0.5) * 3 * reach;
-    const hands = [-1, 1].map((side) => ({ x: x + side * lerp(5, 12, reach), y: y + lerp(1, -6 + side * Math.sin(this.step) * 2, reach) }));
+    const hands = [-1, 1].map((side) => ({ x: x + lean + side * lerp(5, 8, reach), y: y + lerp(-1, -6 + side * Math.sin(this.step) * 2, reach) }));
     const feet = [-1, 1].map((side) => ({ x: x + side * (2 + Math.sin(this.step) * 3 * reach), y: y + 6 - Math.max(0, side * Math.sin(this.step)) * 3 * reach }));
-    this.pose.draw({ x, y, facing: this.facing, lean, feet, ...fixedArms({ x, y }, hands, lean), depth: prop.y + 1, stick: this.scene.stickEquipped });
+    const arms = fixedArms({ x, y }, hands, lean, ARM_SEGMENT / 2);
+    this.pose.draw({ x, y, facing: this.facing, lean, feet, ...arms, depth: prop.y + 1, stick: this.scene.stickEquipped });
+    this.armLengths = arms.shoulders.map((shoulder, i) => ({
+      upper: Math.hypot(arms.elbows[i].x - shoulder.x, arms.elbows[i].y - shoulder.y),
+      lower: Math.hypot(arms.hands[i].x - arms.elbows[i].x, arms.hands[i].y - arms.elbows[i].y),
+    }));
     this.scene.player.body.reset(x, y + 6);
   }
 
@@ -79,7 +84,7 @@ export class TyreWalk {
   }
 
   snapshot() {
-    return { kind: 'tyres', phase: this.phase, id: this.target.prop.id, facing: this.facing, x: this.x, stick: this.scene.stickEquipped };
+    return { kind: 'tyres', phase: this.phase, id: this.target.prop.id, facing: this.facing, x: this.x, stick: this.scene.stickEquipped, arms: this.armLengths };
   }
 
   destroy() {
