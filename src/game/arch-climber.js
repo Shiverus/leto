@@ -1,4 +1,5 @@
-import { BoyPose } from './boy-pose.js';
+import { ARM_SEGMENT, BoyPose, elbowForHand } from './boy-pose.js';
+export { ARM_SEGMENT } from './boy-pose.js';
 
 // The third through sixth rungs, their grip centers sampled from the arch art.
 const RUNGS = [
@@ -23,7 +24,6 @@ export function findArchTarget(location, player) {
 
 // A shoulder and elbow are drawn at five pixels each. The torso follows
 // the intersection of the two arms' reach circles as each hand changes rung.
-export const ARM_SEGMENT = 5;
 const REACH = ARM_SEGMENT * 2;
 
 function grip(prop, rung, side = 0) {
@@ -36,16 +36,6 @@ function hipForHands(hands) {
   const x = (centers[0].x + centers[1].x) / 2;
   const drop = Math.sqrt(Math.max(0, REACH ** 2 - (x - centers[0].x) ** 2));
   return { x, y: Math.min(centers[0].y, centers[1].y) + drop };
-}
-
-function elbowForHand(shoulder, hand, side) {
-  const dx = hand.x - shoulder.x;
-  const dy = hand.y - shoulder.y;
-  const distance = Math.hypot(dx, dy);
-  if (distance < 1e-8) return { x: shoulder.x + side * ARM_SEGMENT, y: shoulder.y };
-  const bend = Math.sqrt(Math.max(0, ARM_SEGMENT ** 2 - (distance / 2) ** 2));
-  return { x: (shoulder.x + hand.x) / 2 - dy / distance * bend * side,
-    y: (shoulder.y + hand.y) / 2 + dx / distance * bend * side };
 }
 
 export function archPose(prop, rung, nextRung, phase, elapsed, exit) {

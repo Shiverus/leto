@@ -778,3 +778,37 @@ test('carousel rotates the nearest seat with the rider, accelerates with Q and f
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
 });
+
+test('the globe can be climbed around either side to its top with constant arm lengths', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await page.keyboard.press('i');
+  await page.keyboard.press('e');
+  await page.keyboard.press('i');
+  for (const side of [-1, 1]) {
+    const start = { x: 1430 + side * 22, y: 771 };
+    await positionPlayer(page, start.x, start.y);
+    await expect(page.locator('#interaction')).toContainText('Лазалка-шар');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'globe', phase: 'climb', side });
+    const bottom = (await fetchState(page)).player;
+    await page.keyboard.down('ArrowUp');
+    await expect.poll(async () => (await fetchState(page)).playground.progress, { intervals: [30, 50] }).toBeGreaterThan(0.3);
+    const middle = await fetchState(page);
+    expect(Math.abs(middle.player.x - 1430)).toBeGreaterThan(Math.abs(bottom.x - 1430));
+    for (const arm of middle.playground.arms) {
+      expect(arm.upper).toBeCloseTo(5);
+      expect(arm.lower).toBeCloseTo(5);
+    }
+    await expect.poll(async () => (await fetchState(page)).playground.progress).toBe(1);
+    await page.keyboard.up('ArrowUp');
+    const top = await fetchState(page);
+    expect(top.player.x).toBeCloseTo(1430);
+    expect(top.player.y).toBeCloseTo(682);
+    expect(top.playerTexture).toBe('hero-walk-empty');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground, { timeout: 6000 }).toBeNull();
+    expect((await fetchState(page)).player).toEqual(start);
+    expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');
+  }
+});

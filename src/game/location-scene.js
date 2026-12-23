@@ -17,6 +17,7 @@ import { findArchTarget, ArchClimber } from './arch-climber.js';
 import { findSlideTarget, SlideRide } from './slide.js';
 import { findSwingTarget, SwingRide } from './swing-ride.js';
 import { findCarouselTarget, CarouselRide } from './carousel.js';
+import { findGlobeTarget, GlobeClimber } from './globe-climber.js';
 import { advancePullupFatigue } from '../world/pullup-motion.js';
 import { dizzyMovement } from '../world/swing-motion.js';
 
@@ -362,9 +363,10 @@ export class LocationScene extends Phaser.Scene {
     const slide = findSlideTarget(location, player);
     const swing = findSwingTarget(location, player);
     const carousel = findCarouselTarget(location, player, this.carouselVisuals);
+    const globe = findGlobeTarget(location, player);
     const nearDoor = canInteract(player, location.trigger);
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
-      : truck ? 'E · Сесть в грузовик' : pullups ? pullups.label : arch ? arch.label : slide ? slide.label : swing ? swing.label : carousel ? carousel.label : nearDoor ? location.trigger.label : '';
+      : truck ? 'E · Сесть в грузовик' : pullups ? pullups.label : arch ? arch.label : slide ? slide.label : swing ? swing.label : carousel ? carousel.label : globe ? globe.label : nearDoor ? location.trigger.label : '';
     this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
@@ -384,6 +386,8 @@ export class LocationScene extends Phaser.Scene {
       this.beginPlayground(swing, SwingRide);
     } else if (interacting && carousel) {
       this.beginPlayground(carousel, CarouselRide);
+    } else if (interacting && globe) {
+      this.beginPlayground(globe, GlobeClimber);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });
