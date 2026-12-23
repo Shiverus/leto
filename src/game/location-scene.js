@@ -18,6 +18,7 @@ import { findSlideTarget, SlideRide } from './slide.js';
 import { findSwingTarget, SwingRide } from './swing-ride.js';
 import { findCarouselTarget, CarouselRide } from './carousel.js';
 import { findGlobeTarget, GlobeClimber } from './globe-climber.js';
+import { findLadderTarget, LadderClimber } from './ladder-climber.js';
 import { advancePullupFatigue } from '../world/pullup-motion.js';
 import { dizzyMovement } from '../world/swing-motion.js';
 
@@ -358,15 +359,18 @@ export class LocationScene extends Phaser.Scene {
     const nettle = findNettleTarget(location, player, this.direction, this.stickEquipped);
     const ball = findBallKick(location, player, this.direction, this.ballMotions);
     const truck = findTruckDoor(location, player);
-    const pullups = findPullupTarget(location, player);
-    const arch = findArchTarget(location, player);
-    const slide = findSlideTarget(location, player);
-    const swing = findSwingTarget(location, player);
-    const carousel = findCarouselTarget(location, player, this.carouselVisuals);
-    const globe = findGlobeTarget(location, player);
+    const playground = [
+      [findPullupTarget(location, player), Pullups],
+      [findArchTarget(location, player), ArchClimber],
+      [findSlideTarget(location, player), SlideRide],
+      [findSwingTarget(location, player), SwingRide],
+      [findCarouselTarget(location, player, this.carouselVisuals), CarouselRide],
+      [findGlobeTarget(location, player), GlobeClimber],
+      [findLadderTarget(location, player), LadderClimber],
+    ].find(([target]) => target);
     const nearDoor = canInteract(player, location.trigger);
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
-      : truck ? 'E · Сесть в грузовик' : pullups ? pullups.label : arch ? arch.label : slide ? slide.label : swing ? swing.label : carousel ? carousel.label : globe ? globe.label : nearDoor ? location.trigger.label : '';
+      : truck ? 'E · Сесть в грузовик' : playground ? playground[0].label : nearDoor ? location.trigger.label : '';
     this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
@@ -375,19 +379,10 @@ export class LocationScene extends Phaser.Scene {
       this.beginKick(ball);
     } else if (interacting && truck) {
       this.enterTruck(truck);
-    } else if (interacting && pullups) {
-      if (pullups.section !== 2 && this.pullupFatigue.rest > 0) this.ui.showWorldMessage('мне надо еще немного отдохнуть...');
-      else this.beginPlayground(pullups, Pullups);
-    } else if (interacting && arch) {
-      this.beginPlayground(arch, ArchClimber);
-    } else if (interacting && slide) {
-      this.beginPlayground(slide, SlideRide);
-    } else if (interacting && swing) {
-      this.beginPlayground(swing, SwingRide);
-    } else if (interacting && carousel) {
-      this.beginPlayground(carousel, CarouselRide);
-    } else if (interacting && globe) {
-      this.beginPlayground(globe, GlobeClimber);
+    } else if (interacting && playground) {
+      const [target, Action] = playground;
+      if (Action === Pullups && target.section !== 2 && this.pullupFatigue.rest > 0) this.ui.showWorldMessage('мне надо еще немного отдохнуть...');
+      else this.beginPlayground(target, Action);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });

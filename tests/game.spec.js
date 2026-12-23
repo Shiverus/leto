@@ -812,3 +812,40 @@ test('the globe can be climbed around either side to its top with constant arm l
     expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');
   }
 });
+
+test('ladder climber accepts front entry, traverses the bar, slides down the poles and animates the rings', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await page.keyboard.press('i');
+  await page.keyboard.press('e');
+  await page.keyboard.press('i');
+  await positionPlayer(page, 1193, 610);
+  await expect(page.locator('#interaction')).toBeHidden();
+  await page.keyboard.press('e');
+  await page.waitForTimeout(150);
+  expect((await fetchState(page)).playground).toBeNull();
+  await positionPlayer(page, 1193, 642);
+  await expect(page.locator('#interaction')).toContainText('Лестница');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('ladder');
+  await page.keyboard.down('w');
+  await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('bar');
+  await page.keyboard.up('w');
+  await page.keyboard.down('d');
+  await expect.poll(async () => (await fetchState(page)).playground?.phase, { intervals: [30, 50] }).toBe('slide');
+  await page.keyboard.up('d');
+  await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+  expect((await fetchState(page)).player).toEqual({ x: 1254, y: 641 });
+  expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');
+  await positionPlayer(page, 1225, 642);
+  await expect(page.locator('#interaction')).toContainText('кольцам');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('rings');
+  const start = (await fetchState(page)).player;
+  await expect.poll(async () => (await fetchState(page)).player).not.toEqual(start);
+  expect((await fetchState(page)).playerTexture).toBe('hero-walk-empty');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+  expect((await fetchState(page)).player).toEqual({ x: 1225, y: 642 });
+  expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');
+});
