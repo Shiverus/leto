@@ -42,7 +42,7 @@ export class BoyPose {
     this.head.setCrop(0, 0, 28, 11);
   }
 
-  draw({ x, y, depth, facing = 'down', hands, elbows, feet, bend = 0, lean = 0, smile = false, verticalScale = 1, rotation = 0 }) {
+  draw({ x, y, depth, facing = 'down', hands, elbows, feet, bend = 0, lean = 0, smile = false, verticalScale = 1, rotation = 0, stick = false }) {
     // Transform around the hips so a seated rider can follow a rotating
     // obstacle without shifting the point where he contacts its seat.
     const cos = Math.cos(rotation);
@@ -91,6 +91,13 @@ export class BoyPose {
       pixelLine(g, arm, elbow, 0x895747, 3);
       pixelLine(g, elbow, hand, 0xe0ac82, 2);
       g.fillStyle(0xe4b288).fillRect(Math.round(hand.x - 1), Math.round(hand.y - 1), 2, 2);
+      const rightHand = facing === 'down' || facing === 'left' ? 0 : 1;
+      if (stick && i === rightHand) {
+        const tip = { x: hand.x + side * 12, y: hand.y - 5 };
+        pixelLine(g, hand, tip, 0x493321, 3);
+        pixelLine(g, hand, tip, 0xb48b58, 1);
+        g.fillStyle(0xe4b288).fillRect(Math.round(hand.x - 1), Math.round(hand.y - 1), 2, 2);
+      }
     }
   }
 

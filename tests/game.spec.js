@@ -849,3 +849,26 @@ test('ladder climber accepts front entry, traverses the bar, slides down the pol
   expect((await fetchState(page)).player).toEqual({ x: 1225, y: 642 });
   expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');
 });
+
+test('both tyre rows accept entry at their ends and support balancing with or without the stick', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await positionPlayer(page, 1057, 431);
+  await expect(page.locator('#interaction')).toBeHidden();
+  for (const [id, x, y, side, key, stick] of [['tyres-one', 1057, 420, -1, 'd', false], ['tyres-two', 1277, 935, 1, 'ArrowLeft', true]]) {
+    if (stick) {
+      await page.keyboard.press('i');
+      await page.keyboard.press('e');
+      await page.keyboard.press('i');
+    }
+    await positionPlayer(page, x + side * 48, y + 8);
+    await expect(page.locator('#interaction')).toContainText('шины');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'tyres', id, phase: 'walk', stick });
+    await page.keyboard.down(key);
+    await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+    await page.keyboard.up(key);
+    expect((await fetchState(page)).player).toEqual({ x: x - side * 48, y: y + 8 });
+    expect((await fetchState(page)).playerTexture).toBe(stick ? 'hero-walk-stick' : 'hero-walk-empty');
+  }
+});
