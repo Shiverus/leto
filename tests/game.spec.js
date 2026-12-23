@@ -554,7 +554,7 @@ test('pigeons fly to the inaccessible southwest, wait until the loft is offscree
   }
 });
 
-test('pullups get harder from two to seven taps, stop at six, and work facing both ways', async ({ page }) => {
+test('pullups accumulate across bars, get harder, and require rest after six', async ({ page }) => {
   test.setTimeout(40_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
@@ -569,7 +569,7 @@ test('pullups get harder from two to seven taps, stop at six, and work facing bo
     await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'pullups', section, facing, phase: 'hang' });
     expect((await fetchState(page)).playerTexture).toBe('hero-walk-empty');
     const hanging = (await fetchState(page)).player.y;
-    for (let n = 1; n <= (section === 0 ? 6 : 1); n += 1) {
+    for (let n = section === 0 ? 1 : 2; n <= (section === 0 ? 1 : 6); n += 1) {
       for (let press = 1; press <= n + 1; press += 1) {
         await page.keyboard.press('q');
         await expect.poll(async () => (await fetchState(page)).playground.targetHeight, { intervals: [30, 50] }).toBeCloseTo(press / (n + 1));
@@ -579,16 +579,17 @@ test('pullups get harder from two to seven taps, stop at six, and work facing bo
           expect((await fetchState(page)).playground.reps).toBe(n - 1);
         }
       }
-      await expect.poll(async () => (await fetchState(page)).playground.reps).toBe(n);
+      if (n < 6) await expect.poll(async () => (await fetchState(page)).playground.reps).toBe(n);
     }
-    if (section === 0) {
+    if (section === 1) {
       await expect(page.locator('#world-message')).toHaveText('больше не могу, руки устали');
-      await page.keyboard.press('q');
-      await page.waitForTimeout(300);
-      expect((await fetchState(page)).playground).toMatchObject({ reps: 6, height: 0, targetHeight: 0 });
-      await expect(page.locator('#interaction')).toHaveText('E · Спрыгнуть');
-    }
-    await page.keyboard.press('e');
+      await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+      expect((await fetchState(page)).pullupFatigue.reps).toBe(0);
+      await expect(page.locator('#interaction')).toContainText('Турник');
+      await page.keyboard.press('e');
+      await expect(page.locator('#world-message')).toHaveText('мне надо еще немного отдохнуть...');
+      expect((await fetchState(page)).playground).toBeNull();
+    } else await page.keyboard.press('e');
     await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
     expect((await fetchState(page)).playerTexture).toBe('hero-walk-stick');
     expect((await fetchState(page)).playerCollision).toBe(true);

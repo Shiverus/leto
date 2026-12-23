@@ -1,5 +1,5 @@
 import { BoyPose } from './boy-pose.js';
-import { advancePullupMotion, createPullupMotion, PULLUP_LIMIT } from '../world/pullup-motion.js';
+import { advancePullupMotion, createPullupMotion, PULLUP_LIMIT, restAfterPullups } from '../world/pullup-motion.js';
 
 const SECTIONS = [
   { x: -35, y: -31 },
@@ -37,7 +37,7 @@ export class Pullups {
     this.facing = exit.y < target.prop.y - 8 ? 'down' : 'up';
     this.phase = target.section === 2 ? 'fail' : 'jump';
     this.elapsed = 0;
-    this.motion = createPullupMotion();
+    this.motion = createPullupMotion(scene.pullupFatigue);
     this.draw();
     scene.ui.showInteraction('');
   }
@@ -88,11 +88,13 @@ export class Pullups {
         this.elapsed = 0;
         this.scene.ui.showInteraction('');
       } else {
-        const before = this.motion.reps;
         advancePullupMotion(this.motion, delta, input.action);
-        if (before < PULLUP_LIMIT && this.motion.reps === PULLUP_LIMIT) {
+        if (this.motion.fatigue.reps === PULLUP_LIMIT) {
+          restAfterPullups(this.motion.fatigue);
+          this.phase = 'drop';
+          this.elapsed = 0;
           this.scene.ui.showWorldMessage('больше не могу, руки устали');
-          this.scene.ui.showInteraction('E · Спрыгнуть');
+          this.scene.ui.showInteraction('');
         }
       }
     } else if (this.phase === 'drop' && this.elapsed >= 360) {
@@ -108,7 +110,7 @@ export class Pullups {
   snapshot() {
     return { kind: 'pullups', id: this.target.prop.id, section: this.target.section,
       phase: this.phase === 'exercise' ? this.motion.phase : this.phase, facing: this.facing,
-      reps: this.motion.reps, height: this.motion.height, targetHeight: this.motion.target, presses: this.motion.presses };
+      reps: this.motion.fatigue.reps, height: this.motion.height, targetHeight: this.motion.target, presses: this.motion.presses };
   }
 
   destroy() {

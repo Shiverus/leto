@@ -7,6 +7,7 @@ import { resolveItemAction } from './game/item-actions.js';
 import { LocationScene } from './game/location-scene.js';
 import { locations, VIEW } from './world/locations.js';
 import { createPlatform } from './platform/yandex.js';
+import { createPullupFatigue } from './world/pullup-motion.js';
 
 const shell = document.querySelector('#game-shell');
 const loading = document.querySelector('#loading');
@@ -23,6 +24,7 @@ let messageTimer;
 const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
 // Initial items for the playable prototype; equipment is empty on every new game.
 const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich']);
+const pullupFatigue = createPullupFatigue();
 const inventory = createInventory({
   state: inventoryState,
   onOpenChange: (open) => setPauseReason('inventory', open),
@@ -143,7 +145,7 @@ new Phaser.Game({
   input: { keyboard: false },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
-  scene: locations.map((location) => new LocationScene(location, gameInput, { showInteraction, showWorldMessage, locationReady })),
+  scene: locations.map((location) => new LocationScene(location, gameInput, { showInteraction, showWorldMessage, locationReady }, pullupFatigue)),
 });
 
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {

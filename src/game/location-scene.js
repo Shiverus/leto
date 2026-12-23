@@ -17,13 +17,15 @@ import { findArchTarget, ArchClimber } from './arch-climber.js';
 import { findSlideTarget, SlideRide } from './slide.js';
 import { findSwingTarget, SwingRide } from './swing-ride.js';
 import { findCarouselTarget, CarouselRide } from './carousel.js';
+import { advancePullupFatigue } from '../world/pullup-motion.js';
 
 export class LocationScene extends Phaser.Scene {
-  constructor(location, input, ui) {
+  constructor(location, input, ui, pullupFatigue) {
     super(location.key);
     this.location = location;
     this.gameInput = input;
     this.ui = ui;
+    this.pullupFatigue = pullupFatigue;
   }
 
   preload() {
@@ -282,6 +284,8 @@ export class LocationScene extends Phaser.Scene {
   update(time, delta) {
     if (this.paused || this.transitioning) return;
 
+    advancePullupFatigue(this.pullupFatigue, delta);
+
     this.leafBursts = this.leafBursts.filter((burst) => advanceLeafBurst(burst, delta));
     this.advanceBalls(delta);
     this.pigeons.advance(this.player, delta, this.cameras.main);
@@ -367,7 +371,8 @@ export class LocationScene extends Phaser.Scene {
     } else if (interacting && truck) {
       this.enterTruck(truck);
     } else if (interacting && pullups) {
-      this.beginPlayground(pullups, Pullups);
+      if (pullups.section !== 2 && this.pullupFatigue.rest > 0) this.ui.showWorldMessage('мне надо еще немного отдохнуть...');
+      else this.beginPlayground(pullups, Pullups);
     } else if (interacting && arch) {
       this.beginPlayground(arch, ArchClimber);
     } else if (interacting && slide) {
@@ -389,6 +394,7 @@ export class LocationScene extends Phaser.Scene {
       playerTexture: this.player.texture.key,
       onCellar: this.onCellar,
       playground: this.playground?.snapshot() ?? null,
+      pullupFatigue: { ...this.pullupFatigue },
       pigeons: this.pigeons.snapshot(),
       loftFrame: this.pigeons.loftFrame,
       facing: this.direction,
