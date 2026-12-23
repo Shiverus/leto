@@ -872,3 +872,23 @@ test('both tyre rows accept entry at their ends and support balancing with or wi
     expect((await fetchState(page)).playerTexture).toBe(stick ? 'hero-walk-stick' : 'hero-walk-empty');
   }
 });
+
+test('both sandboxes allow digging and making sand pies near the scoop, then return to the approach', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  expect(yard.props.filter((prop) => prop.kind === 'sandbox').map((prop) => prop.texture)).toEqual(['sand', 'sand']);
+  for (const [id, x, y] of [['sandbox-one', 1109, 625], ['sandbox-two', 1434, 630]]) {
+    await positionPlayer(page, x, y);
+    await expect(page.locator('#interaction')).toContainText('песочнице');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'sandbox', id, phase: 'play' });
+    await page.keyboard.down('ArrowRight');
+    await expect.poll(async () => (await fetchState(page)).playground.patties).toBeGreaterThan(0);
+    await page.keyboard.up('ArrowRight');
+    expect((await fetchState(page)).playground.phase).toBe('play');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+    expect((await fetchState(page)).player).toEqual({ x, y });
+    expect((await fetchState(page)).playerCollision).toBe(true);
+  }
+});

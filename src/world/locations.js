@@ -113,7 +113,7 @@ const courtyardProps = [
   place('tyres-one', 'tyres', 1057, 420, [72, 10]),
   place('carousel-one', 'carousel', 933, 620, [68, 30], { pad: [122, 92] }),
   place('sandbox-one', 'sand', 1090, 615, [78, 36], { kind: 'sandbox', pad: [137, 91] }),
-  place('sandbox-two', 'sand-castle', 1415, 620, [78, 36], { kind: 'sandbox', pad: [137, 91] }),
+  place('sandbox-two', 'sand', 1415, 620, [78, 36], { kind: 'sandbox', pad: [137, 91] }),
   place('ladder-climber', 'climber-bars', 1225, 632, [75, 12], { kind: 'climber', pad: [132, 68] }),
 
   // Sports equipment, the sloping cellar and the power hut.
