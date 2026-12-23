@@ -335,8 +335,27 @@ export function drawYard(scene, location) {
   if (!scene.textures.exists(shadeKey)) createShadeMap(scene, location);
   scene.add.image(0, 0, groundKey).setOrigin(0).setDepth(0);
   for (const building of location.buildings) {
-    const { x, y, height, texture } = building;
-    scene.add.image(x, y, textureKey(texture)).setOrigin(0).setDepth(y + height);
+    const { id, x, y, width, height, texture } = building;
+    let key = textureKey(texture);
+    if (id === 'east-house') {
+      key = textureKey('east-roof');
+      if (!scene.textures.exists(key)) {
+        const roof = scene.textures.createCanvas(key, width, height);
+        const ctx = roof.getContext();
+        const source = image(scene, texture);
+        // Reuse the roof tiles and ventilation shafts at their original scale.
+        for (let left = 0; left < width; left += 14) {
+          ctx.drawImage(source, 122, 0, 14, height, left, 0, 14, height);
+        }
+        ctx.drawImage(source, 121, 0, 39, height, Math.round((width - 39) / 2), 0, 39, height);
+        ctx.fillStyle = '#494b46';
+        ctx.fillRect(0, 0, 2, height);
+        ctx.fillStyle = '#ada99a';
+        ctx.fillRect(2, 0, 2, height);
+        roof.refresh();
+      }
+    }
+    scene.add.image(x, y, key).setOrigin(0).setDepth(y + height);
   }
   const cuttableSprites = new Map();
   const treeSprites = new Map();
