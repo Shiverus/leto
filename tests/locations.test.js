@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { activeSolids, canInteract, cutNettle, getMovement, locations, PLAYER_SPEED, resetCutNettles, VIEW, yard } from '../src/world/locations.js';
 import { findNettleTarget } from '../src/world/interaction.js';
+import { findCatTarget } from '../src/world/cats.js';
 
 test('diagonal movement has the same speed as axis-aligned movement', () => {
   assert.equal(PLAYER_SPEED, 78 * 1.5);
@@ -157,6 +158,27 @@ test('the ring remains connected and the thicket behind garages opens only throu
     for (const [x, y] of [[54, 690], [270, 700], [480, 690]]) assert.ok(state.canReach(x, y), `clearing ${x}, ${y}`);
     assert.ok(state.free <= 32227 * 0.25, `free area after all cuts: ${state.free} samples`);
     assert.ok(state.reachable >= state.free * 0.95, 'cleared area remains walkable');
+  } finally {
+    resetCutNettles();
+  }
+});
+
+test('all six cats have a reachable petting stance, including the cat in the unlocked grove', () => {
+  const cats = yard.props.filter(({ kind }) => kind === 'cat');
+  assert.equal(cats.length, 6);
+  assert.equal(new Set(cats.map(({ coat }) => coat)).size, 6);
+  assert.equal(new Set(cats.map(({ pose }) => pose)).size, 6);
+  resetCutNettles();
+  try {
+    let state = scanYard();
+    for (const cat of cats) {
+      const position = { x: cat.x, y: cat.y + 9 };
+      assert.equal(state.canReach(position.x, position.y), cat.id !== 'cat-ginger', cat.id);
+      assert.equal(findCatTarget(yard, position)?.prop.id, cat.id);
+    }
+    for (const prop of yard.props.filter(({ id }) => id.startsWith('secret-nettle'))) cutNettle(prop.id);
+    state = scanYard();
+    for (const cat of cats) assert.ok(state.canReach(cat.x, cat.y + 9), cat.id);
   } finally {
     resetCutNettles();
   }

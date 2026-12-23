@@ -280,7 +280,16 @@ const perimeterProps = [
   ...parkedCars,
 ];
 
-const yardProps = [...courtyardProps, ...perimeterProps, ...createWildGarden()];
+const cats = [
+  place('cat-gray', 'cat', 40, 384, [10, 7], { coat: 'gray', pose: 'sit', shadow: false }),
+  place('cat-black-white', 'cat', 772, 336, [16, 6], { coat: 'black-white', pose: 'prone', shadow: false }),
+  place('cat-ginger', 'cat', 46, 660, [12, 7], { coat: 'ginger', pose: 'curled', shadow: false }),
+  place('cat-tabby', 'cat', 1298, 726, [10, 7], { coat: 'tabby', pose: 'groom', shadow: false }),
+  place('cat-white', 'cat', 1380, 921, [16, 6], { coat: 'white', pose: 'belly-up', shadow: false }),
+  place('cat-calico', 'cat', 1746, 1214, [16, 6], { coat: 'calico', pose: 'side', shadow: false }),
+];
+
+const yardProps = [...courtyardProps, ...perimeterProps, ...cats, ...createWildGarden()];
 const yardSolids = [
   ...buildings.map(({ id, x, y, width, height }) => ({ id, x, y, width, height })),
   { id: 'garage-six-left-door', x: 361, y: 280, width: 8, height: 7 },

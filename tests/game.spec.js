@@ -934,3 +934,38 @@ test('hopscotch completes every landing, turns on ten, ignores movement and exit
     expect((await fetchState(page)).playerTexture).toBe(stick ? 'hero-walk-stick' : 'hero-walk-empty');
   }
 });
+
+test('six cats have different animated poses and each accepts three strokes before restoring the hero', async ({ page }) => {
+  test.setTimeout(45_000);
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const cats = (await fetchState(page)).cats;
+  expect(cats).toHaveLength(6);
+  expect(new Set(cats.map(({ coat }) => coat)).size).toBe(6);
+  expect(new Set(cats.map(({ pose }) => pose)).size).toBe(6);
+  await expect.poll(async () => (await fetchState(page)).cats.every((cat, i) => cat.frame !== cats[i].frame)).toBe(true);
+  await page.keyboard.press('i');
+  await page.keyboard.press('e');
+  await page.keyboard.press('i');
+  for (const cat of cats) {
+    const start = { x: cat.x, y: cat.y + 16 };
+    await positionPlayer(page, start.x, start.y);
+    await expect(page.locator('#interaction')).toHaveText('E · Погладить котика');
+    await page.keyboard.press('e');
+    await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'cat-pet', id: cat.id, phase: 'pet', strokes: 0 });
+    const petting = await fetchState(page);
+    expect(petting.cats.filter(({ petting }) => petting).map(({ id }) => id)).toEqual([cat.id]);
+    expect(petting.playerTexture).toBe('hero-walk-empty');
+    await page.keyboard.press('e');
+    for (const strokes of [1, 2, 3]) {
+      await expect.poll(async () => (await fetchState(page)).playground?.strokes, { intervals: [30, 50] }).toBe(strokes);
+    }
+    await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+    const done = await fetchState(page);
+    expect(done.player).toEqual(start);
+    expect(done.playerTexture).toBe('hero-walk-stick');
+    expect(done.playerCollision).toBe(true);
+    expect(done.cats.every(({ petting }) => !petting)).toBe(true);
+    expect(done.cats.map(({ id, x, y, pose, coat }) => ({ id, x, y, pose, coat }))).toEqual(cats.map(({ id, x, y, pose, coat }) => ({ id, x, y, pose, coat })));
+  }
+});

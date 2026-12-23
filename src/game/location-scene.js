@@ -22,6 +22,8 @@ import { findLadderTarget, LadderClimber } from './ladder-climber.js';
 import { findTyreTarget, TyreWalk } from './tyre-walk.js';
 import { findSandboxTarget, SandboxPlay } from './sandbox-play.js';
 import { findHopscotchTarget, Hopscotch } from './hopscotch.js';
+import { YardCats, findCatTarget } from '../world/cats.js';
+import { CatPet } from './cat-pet.js';
 import { advancePullupFatigue } from '../world/pullup-motion.js';
 import { dizzyMovement } from '../world/swing-motion.js';
 
@@ -69,6 +71,7 @@ export class LocationScene extends Phaser.Scene {
     }
 
     this.pigeons = new PigeonFlock(this.location, art.pigeons, art.loft, this.solidZones);
+    this.cats = new YardCats(this, this.location);
     this.player = createPlayer(this, spawn);
     if (this.location.key === 'yard') this.player.setDepth(spawn.y + 0.5);
     this.physics.add.collider(this.player, collision);
@@ -297,6 +300,7 @@ export class LocationScene extends Phaser.Scene {
     this.leafBursts = this.leafBursts.filter((burst) => advanceLeafBurst(burst, delta));
     this.advanceBalls(delta);
     this.pigeons.advance(this.player, delta, this.cameras.main);
+    this.cats.advance(delta);
     const action = this.gameInput.takeAction();
     if (this.playground) {
       const input = { ...this.gameInput.movement(), interact: this.gameInput.takeInteraction(), action };
@@ -373,6 +377,7 @@ export class LocationScene extends Phaser.Scene {
       [findTyreTarget(location, player), TyreWalk],
       [findSandboxTarget(location, player), SandboxPlay],
       [findHopscotchTarget(location, player), Hopscotch],
+      [findCatTarget(location, player), CatPet],
     ].find(([target]) => target);
     const nearDoor = canInteract(player, location.trigger);
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
@@ -405,6 +410,7 @@ export class LocationScene extends Phaser.Scene {
       pullupFatigue: { ...this.pullupFatigue },
       dizzyRemaining: this.playerState.dizzyRemaining,
       pigeons: this.pigeons.snapshot(),
+      cats: this.cats.snapshot(),
       loftFrame: this.pigeons.loftFrame,
       facing: this.direction,
       swinging: Boolean(this.swing),
