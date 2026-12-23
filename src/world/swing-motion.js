@@ -1,7 +1,13 @@
 export const SWING_GRAVITY = 5.5;
-const TORQUE = 1.7;
+const TORQUE = 1.3;
 const DRAG = 0.28;
 const MAX_SPEED = 5.8;
+export const SWING_TURN_LIMIT = 5;
+export const DIZZINESS_DURATION = 15_000;
+
+export function createSwingMotion() {
+  return { angle: 0, velocity: 0, turns: 0, turnStart: 0, turnDirection: 0 };
+}
 
 export function wrappedAngle(angle) {
   return Math.atan2(Math.sin(angle), Math.cos(angle));
@@ -18,10 +24,26 @@ export function advanceSwingMotion(motion, vertical, delta, braking = false) {
       ? -9 * angle - 5 * motion.velocity
       : -SWING_GRAVITY * Math.sin(angle) - DRAG * motion.velocity + vertical * TORQUE;
     motion.velocity = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, motion.velocity + acceleration * dt));
+    const direction = Math.sign(motion.velocity);
+    if (!braking && direction && direction !== motion.turnDirection) {
+      motion.turnDirection = direction;
+      motion.turnStart = motion.angle;
+      motion.turns = 0;
+    }
     motion.angle += motion.velocity * dt;
+    if (!braking) motion.turns = Math.floor(Math.abs(motion.angle - motion.turnStart) / (2 * Math.PI));
     remaining -= dt;
   }
   return motion;
+}
+
+export function dizzyMovement(velocity, remaining) {
+  if (remaining <= 0) return velocity;
+  const angle = Math.sin((DIZZINESS_DURATION - remaining) / 220) * 0.19;
+  return {
+    x: velocity.x * Math.cos(angle) - velocity.y * Math.sin(angle),
+    y: velocity.x * Math.sin(angle) + velocity.y * Math.cos(angle),
+  };
 }
 
 export function swingProjection(angle) {

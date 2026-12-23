@@ -671,8 +671,8 @@ test('both slides support ladder, platform, seated descent and the three-step fa
   }
 });
 
-test('swing chooses the nearest seat, requires pumping, visibly rotates in an oblique plane and stops before dismounting', async ({ page }) => {
-  test.setTimeout(45_000);
+test('swing requires pumping, rotates in an oblique plane, and causes dizziness after five rotations', async ({ page }) => {
+  test.setTimeout(70_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   const position = (x, y) => page.evaluate(({ x, y }) => window.__LETO_DEBUG__.positionPlayer(x, y), { x, y });
@@ -686,17 +686,20 @@ test('swing chooses the nearest seat, requires pumping, visibly rotates in an ob
   let key = 'ArrowDown';
   await page.keyboard.down(key);
   await page.waitForTimeout(150);
-  const deadline = Date.now() + 20_000;
+  const deadline = Date.now() + 45_000;
   let maxAngle = 0;
   let minX = restX;
   let maxX = restX;
   let maxRotation = 0;
-  while (Date.now() < deadline && maxAngle < 2 * Math.PI) {
+  let turns = 0;
+  while (Date.now() < deadline && turns < 5) {
     const state = (await fetchState(page)).playground;
+    if (!state) break;
     maxAngle = Math.max(maxAngle, Math.abs(state.angle));
     minX = Math.min(minX, state.seatPosition.x);
     maxX = Math.max(maxX, state.seatPosition.x);
     maxRotation = Math.max(maxRotation, Math.abs(state.poseRotation));
+    turns = state.turns;
     const desired = state.velocity >= 0 ? 'ArrowDown' : 'ArrowUp';
     if (desired !== key) {
       await page.keyboard.up(key);
@@ -710,10 +713,16 @@ test('swing chooses the nearest seat, requires pumping, visibly rotates in an ob
   expect(maxX).toBeGreaterThan(restX + 15);
   expect(minX).toBeLessThan(restX - 15);
   expect(maxRotation).toBeGreaterThan(2.9);
-  await expect.poll(async () => (await fetchState(page)).playground.input).toBe(0);
-  await page.keyboard.press('e');
+  expect(turns).toBe(5);
+  await expect(page.locator('#interaction')).toBeHidden();
   await expect.poll(async () => (await fetchState(page)).playground, { timeout: 12_000 }).toBeNull();
   expect((await fetchState(page)).playerCollision).toBe(true);
+  await expect(page.locator('#world-message')).toHaveText('что-то меня укачало');
+  expect((await fetchState(page)).dizzyRemaining).toBeGreaterThan(14_000);
+  await position(1000, 350);
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => Math.abs((await fetchState(page)).player.y - 350)).toBeGreaterThan(1);
+  await page.keyboard.up('ArrowRight');
   await position(981, 496);
   await expect(page.locator('#interaction')).toContainText('качели');
   await page.keyboard.press('e');

@@ -1,5 +1,5 @@
 import { BoyPose, pixelLine } from './boy-pose.js';
-import { advanceSwingMotion, swingProjection, wrappedAngle } from '../world/swing-motion.js';
+import { advanceSwingMotion, createSwingMotion, DIZZINESS_DURATION, SWING_TURN_LIMIT, swingProjection, wrappedAngle } from '../world/swing-motion.js';
 
 const OFFSETS = [-13, 11];
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -23,7 +23,7 @@ export class SwingRide {
     this.seat = scene.add.graphics();
     this.frame = scene.children.getByName(target.prop.id);
     this.frame.setTexture(`yard-swing-free-${target.seat}`);
-    this.motion = { angle: 0, velocity: 0 };
+    this.motion = createSwingMotion();
     this.phase = 'jump';
     this.elapsed = 0;
     this.input = 0;
@@ -98,10 +98,16 @@ export class SwingRide {
     } else if (this.phase === 'ride' || this.phase === 'brake') {
       if (input.interact && this.phase === 'ride') {
         this.phase = 'brake';
-        this.scene.ui.showInteraction('Остановка качелей…');
+        this.scene.ui.showInteraction('');
       }
       this.input = this.phase === 'ride' ? input.vertical : 0;
       advanceSwingMotion(this.motion, this.input, delta, this.phase === 'brake');
+      if (this.phase === 'ride' && this.motion.turns >= SWING_TURN_LIMIT) {
+        this.phase = 'brake';
+        this.input = 0;
+        this.dizzy = true;
+        this.scene.ui.showInteraction('');
+      }
       if (this.phase === 'brake' && Math.abs(wrappedAngle(this.motion.angle)) < 0.08 && Math.abs(this.motion.velocity) < 0.2) {
         this.motion.angle = 0;
         this.motion.velocity = 0;
@@ -111,6 +117,10 @@ export class SwingRide {
         this.exit.y = this.target.prop.y + 9;
       }
     } else if (this.phase === 'dismount' && this.elapsed >= 420) {
+      if (this.dizzy) {
+        this.scene.playerState.dizzyRemaining = DIZZINESS_DURATION;
+        this.scene.ui.showWorldMessage('что-то меня укачало');
+      }
       return true;
     }
     this.draw();
@@ -119,7 +129,7 @@ export class SwingRide {
 
   snapshot() {
     return { kind: 'swing', seat: this.target.seat, phase: this.phase, angle: this.motion.angle,
-      velocity: this.motion.velocity, input: this.input, seatPosition: this.seatPosition, poseRotation: this.poseRotation };
+      velocity: this.motion.velocity, turns: this.motion.turns, input: this.input, seatPosition: this.seatPosition, poseRotation: this.poseRotation };
   }
 
   destroy() {

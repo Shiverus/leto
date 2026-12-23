@@ -18,14 +18,16 @@ import { findSlideTarget, SlideRide } from './slide.js';
 import { findSwingTarget, SwingRide } from './swing-ride.js';
 import { findCarouselTarget, CarouselRide } from './carousel.js';
 import { advancePullupFatigue } from '../world/pullup-motion.js';
+import { dizzyMovement } from '../world/swing-motion.js';
 
 export class LocationScene extends Phaser.Scene {
-  constructor(location, input, ui, pullupFatigue) {
+  constructor(location, input, ui, playerState) {
     super(location.key);
     this.location = location;
     this.gameInput = input;
     this.ui = ui;
-    this.pullupFatigue = pullupFatigue;
+    this.playerState = playerState;
+    this.pullupFatigue = playerState.pullupFatigue;
   }
 
   preload() {
@@ -285,6 +287,7 @@ export class LocationScene extends Phaser.Scene {
     if (this.paused || this.transitioning) return;
 
     advancePullupFatigue(this.pullupFatigue, delta);
+    this.playerState.dizzyRemaining = Math.max(0, this.playerState.dizzyRemaining - delta);
 
     this.leafBursts = this.leafBursts.filter((burst) => advanceLeafBurst(burst, delta));
     this.advanceBalls(delta);
@@ -322,7 +325,7 @@ export class LocationScene extends Phaser.Scene {
     const { player, location } = this;
     const { horizontal, vertical } = this.gameInput.movement();
     const moving = horizontal !== 0 || vertical !== 0;
-    const velocity = getMovement(horizontal, vertical);
+    const velocity = dizzyMovement(getMovement(horizontal, vertical), this.playerState.dizzyRemaining);
     if (location.key === 'yard' && !this.onCellar && canClimbCellar(player, horizontal)) {
       this.onCellar = true;
       player.setVelocity(0, 0);
@@ -395,6 +398,7 @@ export class LocationScene extends Phaser.Scene {
       onCellar: this.onCellar,
       playground: this.playground?.snapshot() ?? null,
       pullupFatigue: { ...this.pullupFatigue },
+      dizzyRemaining: this.playerState.dizzyRemaining,
       pigeons: this.pigeons.snapshot(),
       loftFrame: this.pigeons.loftFrame,
       facing: this.direction,
