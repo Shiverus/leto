@@ -67,7 +67,7 @@ function footprintOf({ id, x, y, footprint }) {
 }
 
 const courtyard = { x: 834, y: 398, width: 830, height: 736, radius: 46 };
-const road = { x: 736, y: 314, width: 1024, height: 932, radius: 88 };
+const road = { x: 736, y: 350, width: 1024, height: 896, radius: 88 };
 const entrances = [1034, 1320, 1606];
 const door = { x: entrances[2], y: 292 };
 
@@ -190,9 +190,9 @@ const perimeterProps = [
     ));
   }),
   place('bicycle', 'bike', 1436, 327, [34, 8]),
-  place('entry-bin-one', 'bin', 982, 339, [13, 9]),
-  place('entry-bin-two', 'bin', 1365, 339, [13, 9]),
-  place('entry-bin-three', 'bin', 1653, 339, [13, 9]),
+  place('entry-bin-one', 'bin', 971, 332, [13, 9]),
+  place('entry-bin-two', 'bin', 1383, 332, [13, 9]),
+  place('entry-bin-three', 'bin', 1669, 332, [13, 9]),
 
   // Irregular mixture of eight permanent bushes and eight nettles between
   // the garage wall, the rear fence and the north end of the truck.
@@ -305,7 +305,7 @@ export const yard = {
   courtyard,
   road,
   garageLane: { x: 28, y: 280, width: 708, height: 140 },
-  entranceApron: { x: 736, y: 280, width: 1024, height: 140 },
+  entranceApron: { x: 736, y: 280, width: 1024, height: 70 },
   parking: { x: 734, y: 1246, width: 1026, height: 74 },
   ballArea: { x: 1160, y: 854, width: 184, height: 106 },
   outsideAreas: [
@@ -313,7 +313,7 @@ export const yard = {
     { x: 0, y: 868, width: 710, height: 452 },
   ],
   asphaltDetails: {
-    manholes: [[1185, 359], [1686, 350], [783, 588], [1710, 845], [1020, 1191], [1500, 1200]],
+    manholes: [[1185, 372], [1686, 372], [783, 588], [1710, 845], [1020, 1191], [1500, 1200]],
     chalk: { x: 1714, y: 620 },
   },
   buildings,
