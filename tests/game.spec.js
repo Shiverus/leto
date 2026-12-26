@@ -315,7 +315,7 @@ test('yard caches give loot once, including after returning from the stairwell',
   }
 });
 
-test('sitting on a bench breathes at rest and restores walking when standing', async ({ page }) => {
+test('the boy hops onto a bench, breathes at rest and hops back to walking', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   const prompt = page.locator('#interaction');
@@ -329,11 +329,19 @@ test('sitting on a bench breathes at rest and restores walking when standing', a
   const bench = benches.at(-1);
   const start = (await fetchState(page)).player;
   await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('jump');
   await expect(prompt).toHaveText('E · Встать');
   await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'bench', id: bench.id, phase: 'rest' });
   await expect.poll(async () => (await fetchState(page)).playground.breath).toBeGreaterThan(0.5);
   expect((await fetchState(page)).playerVisible).toBe(false);
+  await page.keyboard.press('i');
+  const paused = await fetchState(page);
+  expect(paused.paused).toBe(true);
+  await page.waitForTimeout(120);
+  expect((await fetchState(page)).playground).toEqual(paused.playground);
+  await page.keyboard.press('i');
   await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('dismount');
   await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
   expect(await fetchState(page)).toMatchObject({ playerVisible: true, playerCollision: true, player: start });
   await page.keyboard.down('ArrowDown');

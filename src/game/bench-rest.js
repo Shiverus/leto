@@ -1,7 +1,43 @@
 import { BoyPose, fixedArms } from './boy-pose.js';
 
-const TRANSITION = 360;
+const JUMP_DURATION = 440;
+const DISMOUNT_DURATION = 320;
+const LEG_SEGMENT = 2.5;
 const lerp = (start, end, t) => start + (end - start) * t;
+
+export function benchPose(target, exit, phase, elapsed) {
+  const { prop, seat, side } = target;
+  const resting = phase === 'rest';
+  const leaving = phase === 'dismount';
+  const t = resting ? 1 : Math.min(1, elapsed / (leaving ? DISMOUNT_DURATION : JUMP_DURATION));
+  const progress = t * t * (3 - 2 * t);
+  const seated = leaving ? 1 - progress : progress;
+  const arc = 4 * t * (1 - t);
+  const x = lerp(exit.x, seat.x, seated);
+  const y = lerp(exit.y - 6, seat.y - 1, seated) - arc * (leaving ? 5 : 11);
+  const ground = { x: lerp(exit.x, seat.x + side * 4, seated), y: lerp(exit.y, seat.y + 9, seated) };
+  const breath = resting ? (1 - Math.cos(elapsed * Math.PI / 1100)) * 0.55 : 0;
+  const torsoAngle = (side || 1) * breath * 0.14;
+  const lean = Math.sin(torsoAngle) * 7;
+  const bend = (1 - Math.cos(torsoAngle)) * 7;
+  const thigh = Math.min(1, seated + arc * 0.4) * Math.PI / 2;
+  const shin = seated * 0.1 - arc * 0.75;
+  const knees = [];
+  const feet = [];
+  const grips = [];
+  for (const legSide of [-1, 1]) {
+    const forward = side || legSide;
+    const knee = { x: x + legSide * 2 + forward * Math.sin(thigh) * LEG_SEGMENT, y: y + 1 + Math.cos(thigh) * LEG_SEGMENT };
+    knees.push(knee);
+    feet.push({ x: knee.x + forward * Math.sin(shin) * LEG_SEGMENT, y: knee.y + Math.cos(shin) * LEG_SEGMENT });
+    grips.push({ x: x + legSide * 4 + side * (seated - arc), y: y + 1 - 2 * seated - arc * 5 });
+  }
+  return {
+    x, y, ground, breath, depth: lerp(exit.y, prop.y, seated) + 0.6,
+    facing: side > 0 ? 'right' : side < 0 ? 'left' : 'down',
+    knees, feet, lean, bend, ...fixedArms({ x, y: y + bend }, grips, lean),
+  };
+}
 
 export class BenchRest {
   constructor(scene, target, exit) {
@@ -9,48 +45,35 @@ export class BenchRest {
     this.target = target;
     this.exit = exit;
     this.pose = new BoyPose(scene);
-    this.phase = 'sit-down';
+    this.phase = 'jump';
     this.elapsed = 0;
+    scene.shadow.setVisible(true);
     scene.ui.clearWorldMessage();
-    scene.ui.showInteraction('E · Встать');
+    scene.ui.showInteraction('');
     this.draw();
   }
 
   draw() {
-    const { prop, seat, side } = this.target;
-    let sitting = 1;
-    if (this.phase !== 'rest') {
-      const t = Math.min(1, this.elapsed / TRANSITION);
-      const movement = t * t * (3 - 2 * t);
-      sitting = this.phase === 'sit-down' ? movement : this.standFrom * (1 - movement);
-    }
-    this.sitting = sitting;
-    const breath = this.phase === 'rest' ? (1 - Math.cos(this.elapsed * Math.PI / 1100)) * 0.55 : 0;
-    const x = lerp(this.exit.x, seat.x, sitting);
-    const y = lerp(this.exit.y - 6, seat.y, sitting);
-    const footY = y + lerp(6, 9, sitting);
-    const feet = [-1, 1].map((direction) => ({ x: x + direction * 2 + side * 7 * sitting, y: footY }));
-    const knees = feet.map((foot) => ({ x: foot.x, y: lerp(y + 3, y + 1, sitting) }));
-    const hands = feet.map((foot, index) => ({ x: lerp(x + (index * 2 - 1) * 5, foot.x, sitting), y: y + 1 }));
-    this.pose.draw({ x, y: y - breath, facing: side > 0 ? 'right' : side < 0 ? 'left' : 'down',
-      depth: lerp(this.exit.y, prop.y, sitting) + 0.6, feet, knees, ...fixedArms({ x, y: y - breath }, hands) });
-    this.scene.player.body.reset(x + side * 7 * sitting, footY);
-    this.breath = breath;
+    const frame = benchPose(this.target, this.exit, this.phase, this.elapsed);
+    this.pose.draw(frame);
+    // Keep the camera and shadow at ground level through the hop.
+    this.scene.player.body.reset(frame.ground.x, frame.ground.y);
+    this.breath = frame.breath;
   }
 
   advance(delta, input) {
-    if (input.interact && this.phase !== 'stand') {
-      this.standFrom = this.sitting;
-      this.phase = 'stand';
+    if (input.interact && this.phase === 'rest') {
+      this.phase = 'dismount';
       this.elapsed = 0;
       this.scene.ui.showInteraction('');
     }
     this.elapsed += delta;
-    if (this.phase === 'sit-down' && this.elapsed >= TRANSITION) {
+    if (this.phase === 'jump' && this.elapsed >= JUMP_DURATION) {
       this.phase = 'rest';
-      this.elapsed = 0;
+      this.elapsed -= JUMP_DURATION;
+      this.scene.ui.showInteraction('E · Встать');
     }
-    if (this.phase === 'stand' && this.elapsed >= TRANSITION) return true;
+    if (this.phase === 'dismount' && this.elapsed >= DISMOUNT_DURATION) return true;
     this.draw();
     return false;
   }
