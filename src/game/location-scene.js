@@ -25,7 +25,7 @@ import { findHopscotchTarget, Hopscotch } from './hopscotch.js';
 import { YardCats, findCatTarget } from '../world/cats.js';
 import { CatPet } from './cat-pet.js';
 import { advancePullupFatigue } from '../world/pullup-motion.js';
-import { dizzyCameraRoll, dizzyMovement } from '../world/swing-motion.js';
+import { DIZZINESS_DURATION, dizzyCameraRoll, dizzyMovement } from '../world/swing-motion.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui, playerState) {
@@ -284,6 +284,11 @@ export class LocationScene extends Phaser.Scene {
     setPlayerStick(this.player, false);
     this.playground = new Action(this, target, this.playgroundExit);
     this.syncView();
+  }
+
+  startDizziness() {
+    this.playerState.dizzyRemaining = DIZZINESS_DURATION;
+    this.ui.showWorldMessage('что-то меня укачало');
   }
 
   finishPlayground() {

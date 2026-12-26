@@ -745,7 +745,7 @@ test('swing requires pumping, rotates in an oblique plane, and causes dizziness 
   expect((await fetchState(page)).camera.rotation).toBe(0);
 });
 
-test('carousel rotates the nearest seat with the rider, accelerates with Q and fades motion lines naturally', async ({ page }) => {
+test('carousel follows the nearest seat and causes dizziness only after reaching motion lines', async ({ page }) => {
   test.setTimeout(40_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
@@ -784,13 +784,18 @@ test('carousel rotates the nearest seat with the rider, accelerates with Q and f
   await expect(page.locator('#interaction')).toBeHidden();
   await expect.poll(async () => (await fetchState(page)).playground, {timeout: 10_000}).toBeNull();
   expect((await fetchState(page)).playerCollision).toBe(true);
+  await expect(page.locator('#world-message')).toHaveText('что-то меня укачало');
+  expect((await fetchState(page)).dizzyRemaining).toBeGreaterThan(14_000);
+  await expect.poll(async () => Math.abs((await fetchState(page)).camera.rotation)).toBeGreaterThan(0.02);
   await page.evaluate(() => window.__LETO_DEBUG__.positionPlayer(1599, 1085));
   await expect(page.locator('#interaction')).toContainText('карусель');
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ id: 'carousel-two', phase: 'ride' });
   expect((await fetchState(page)).player).toEqual((await fetchState(page)).playground.seatPosition);
+  const beforeSlowExit = (await fetchState(page)).dizzyRemaining;
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+  expect((await fetchState(page)).dizzyRemaining).toBeLessThan(beforeSlowExit);
 });
 
 test('the globe can be climbed around either side to its top with constant arm lengths', async ({ page }) => {

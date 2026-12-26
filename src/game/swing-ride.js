@@ -1,5 +1,5 @@
 import { BoyPose, pixelLine } from './boy-pose.js';
-import { advanceSwingMotion, createSwingMotion, DIZZINESS_DURATION, SWING_TURN_LIMIT, swingProjection, wrappedAngle } from '../world/swing-motion.js';
+import { advanceSwingMotion, createSwingMotion, SWING_TURN_LIMIT, swingProjection, wrappedAngle } from '../world/swing-motion.js';
 
 const OFFSETS = [-13, 11];
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -117,10 +117,7 @@ export class SwingRide {
         this.exit.y = this.target.prop.y + 9;
       }
     } else if (this.phase === 'dismount' && this.elapsed >= 420) {
-      if (this.dizzy) {
-        this.scene.playerState.dizzyRemaining = DIZZINESS_DURATION;
-        this.scene.ui.showWorldMessage('что-то меня укачало');
-      }
+      if (this.dizzy) this.scene.startDizziness();
       return true;
     }
     this.draw();

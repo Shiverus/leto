@@ -114,6 +114,7 @@ export class CarouselRide {
     this.phase = 'jump';
     this.elapsed = 0;
     this.presses = 0;
+    this.reachedMotionLines = false;
     this.seatPosition = carouselSeat(target.prop, this.motion.angle, target.seat);
     this.draw();
     scene.ui.showInteraction('');
@@ -127,6 +128,7 @@ export class CarouselRide {
   draw() {
     const { prop, seat } = this.target;
     const fast = this.motion.speed >= MOTION_LINES_SPEED;
+    this.reachedMotionLines ||= fast;
     this.visual.draw(this.motion.angle, fast);
     this.seatPosition = carouselSeat(prop, this.motion.angle, seat);
     let { x, y } = this.seatPosition;
@@ -175,6 +177,7 @@ export class CarouselRide {
         // an adjacent object or the solid carousel platform.
       }
     } else if (this.phase === 'dismount' && this.elapsed >= 420) {
+      if (this.reachedMotionLines) this.scene.startDizziness();
       return true;
     }
     this.draw();
