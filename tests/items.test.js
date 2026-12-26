@@ -3,6 +3,7 @@ import test from 'node:test';
 import { ITEMS, createInventoryState } from '../src/game/items.js';
 import { findItemCoupling, resolveItemAction } from '../src/game/item-actions.js';
 import { yard, stairwell } from '../src/world/locations.js';
+import { rugReactionInterval } from '../src/world/rug.js';
 
 test('item flags, initial equipment and consumption are consistent', () => {
   for (const item of Object.values(ITEMS)) {
@@ -45,4 +46,22 @@ test('the shovel can interact with either sandbox only within reach', () => {
   assert.equal(resolveItemAction(ITEMS.shovel, { location: yard, player: yard.spawn }, inventory, () => {}), null);
   assert.equal(resolveItemAction(ITEMS.shovel, { location: stairwell, player: stairwell.spawn }, inventory, () => {}), null);
   assert.deepEqual(messages, ['можно лепить куличики', 'можно лепить куличики']);
+});
+
+test('the spade is used on the rug while the toy shovel retains its sandbox action', () => {
+  const rug = yard.props.find(({ kind }) => kind === 'rug');
+  const player = { x: rug.x, y: rug.y + 15 };
+  const inventory = createInventoryState(['spade', 'shovel']);
+  let beaten;
+  const scene = { location: yard, player, canBeatRug: () => true, beginRugBeating: (target) => { beaten = target; } };
+  assert.equal(findItemCoupling(ITEMS.shovel, player, yard), undefined);
+  resolveItemAction(ITEMS.spade, scene, inventory, () => {})();
+  assert.equal(beaten, rug);
+  assert.equal(resolveItemAction(ITEMS.spade, { ...scene, player: yard.spawn }, inventory, () => {}), null);
+  assert.equal(resolveItemAction(ITEMS.spade, { ...scene, canBeatRug: () => false }, inventory, () => {}), null);
+  assert.equal(inventory.itemAt(0), ITEMS.spade);
+  assert.equal(rugReactionInterval('stick', () => 0), 5);
+  assert.equal(rugReactionInterval('stick', () => 0.99), 8);
+  assert.equal(rugReactionInterval('spade', () => 0), 3);
+  assert.equal(rugReactionInterval('spade', () => 0.99), 6);
 });

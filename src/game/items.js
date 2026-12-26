@@ -24,6 +24,13 @@ export const ITEMS = {
     coupling: 0,
     script: 'eat-sandwich',
   },
+  spade: {
+    id: 'spade',
+    name: 'Штыковая лопата',
+    description: 'Лопата с деревянным черенком. Ей можно выбить ковёр во дворе.',
+    equipable: 0,
+    coupling: 1,
+  },
 };
 
 export function createInventoryState(initialItems = []) {

@@ -23,8 +23,8 @@ let promptText = '';
 let messageTimer;
 const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
 // Initial items for the playable prototype; equipment is empty on every new game.
-const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich']);
-const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0 };
+const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich', 'spade']);
+const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 } };
 const inventory = createInventory({
   state: inventoryState,
   onOpenChange: (open) => setPauseReason('inventory', open),
@@ -145,7 +145,8 @@ new Phaser.Game({
   input: { keyboard: false },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
-  scene: locations.map((location) => new LocationScene(location, gameInput, { showInteraction, showWorldMessage, locationReady }, playerState)),
+  scene: locations.map((location) => new LocationScene(location, gameInput,
+    { showInteraction, showWorldMessage, clearWorldMessage, locationReady }, playerState)),
 });
 
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {

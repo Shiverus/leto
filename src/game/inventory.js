@@ -1,9 +1,10 @@
 import stickIcon from '../assets/items/stick.png';
 import shovelIcon from '../assets/items/shovel.png';
 import sandwichIcon from '../assets/items/sandwich.png';
+import spadeIcon from '../assets/items/spade.png';
 import { INVENTORY_COLUMNS as COLUMNS, INVENTORY_ROWS as ROWS } from './items.js';
 
-const ICONS = { stick: stickIcon, shovel: shovelIcon, sandwich: sandwichIcon };
+const ICONS = { stick: stickIcon, shovel: shovelIcon, sandwich: sandwichIcon, spade: spadeIcon };
 
 export function createInventory({ state, onOpenChange, onEquipmentChange, getItemAction, canAct }) {
   const panel = document.querySelector('#inventory');

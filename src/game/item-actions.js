@@ -32,6 +32,7 @@ const scripts = {
       if (inventory.remove(item.id)) showMessage('Бутерброд съеден');
     });
   },
+  'beat-rug': ({ scene, target }) => scene.beginRugBeating(target),
 };
 
 export function resolveItemAction(item, scene, inventory, showMessage) {
@@ -42,6 +43,7 @@ export function resolveItemAction(item, scene, inventory, showMessage) {
   if (!pair) return null;
   const { result, target } = pair;
   if (result.script === 'eat-sandwich' && !scene.canBeginEating()) return null;
+  if (result.script === 'beat-rug' && !scene.canBeatRug(target)) return null;
   if (typeof result.phrase === 'string') return () => showMessage(result.phrase);
   const run = Object.hasOwn(scripts, result.script) ? scripts[result.script] : null;
   return run ? () => run({ inventory, item, scene, target, showMessage }) : null;

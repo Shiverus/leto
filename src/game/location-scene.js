@@ -27,6 +27,8 @@ import { YardCats, findCatTarget } from '../world/cats.js';
 import { CatPet } from './cat-pet.js';
 import { advancePullupFatigue } from '../world/pullup-motion.js';
 import { DIZZINESS_DURATION, dizzyCameraRoll, dizzyMovement } from '../world/swing-motion.js';
+import { YardRug } from '../world/rug.js';
+import { RugBeating } from './rug-beating.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui, playerState) {
@@ -73,6 +75,8 @@ export class LocationScene extends Phaser.Scene {
 
     this.pigeons = new PigeonFlock(this.location, art.pigeons, art.loft, this.solidZones);
     this.cats = new YardCats(this, this.location);
+    const rug = this.location.props?.find(({ kind }) => kind === 'rug');
+    this.rug = rug ? new YardRug(this, rug, this.playerState.rug) : null;
     this.player = createPlayer(this, spawn);
     if (this.location.key === 'yard') this.player.setDepth(spawn.y + 0.5);
     this.physics.add.collider(this.player, collision);
@@ -231,8 +235,20 @@ export class LocationScene extends Phaser.Scene {
     }
   }
 
-  canBeginEating() {
+  canBeginAction() {
     return !this.swing && !this.kick && !this.eating && !this.truckRide && !this.playground && !this.transitioning;
+  }
+
+  canBeginEating() {
+    return this.canBeginAction();
+  }
+
+  canBeatRug(prop) {
+    return this.canBeginAction() && this.rug?.target(this.player)?.prop.id === prop.id;
+  }
+
+  beginRugBeating(prop) {
+    if (this.canBeatRug(prop)) this.beginPlayground({ ...this.rug.target(this.player), tool: 'spade' }, RugBeating);
   }
 
   beginEating(onComplete) {
@@ -327,6 +343,7 @@ export class LocationScene extends Phaser.Scene {
     this.advanceBalls(delta);
     this.pigeons.advance(this.player, delta, this.cameras.main);
     this.cats.advance(delta);
+    this.rug?.advance(delta);
     const action = this.gameInput.takeAction();
     if (this.playground) {
       const input = { ...this.gameInput.movement(), interact: this.gameInput.takeInteraction(), action };
@@ -404,6 +421,7 @@ export class LocationScene extends Phaser.Scene {
       [findSandboxTarget(location, player), SandboxPlay],
       [findHopscotchTarget(location, player), Hopscotch],
       [findCatTarget(location, player), CatPet],
+      [this.rug?.target(player), RugBeating],
     ].find(([target]) => target);
     const nearDoor = canInteract(player, location.trigger);
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
@@ -419,6 +437,7 @@ export class LocationScene extends Phaser.Scene {
     } else if (interacting && playground) {
       const [target, Action] = playground;
       if (Action === Pullups && target.section !== 2 && this.pullupFatigue.rest > 0) this.ui.showWorldMessage('мне надо еще немного отдохнуть...');
+      else if (Action === RugBeating && !this.stickEquipped) this.ui.showWorldMessage('мне нужно что-то для выбивания пыли');
       else this.beginPlayground(target, Action);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
@@ -436,6 +455,7 @@ export class LocationScene extends Phaser.Scene {
       playground: this.playground?.snapshot() ?? null,
       pullupFatigue: { ...this.pullupFatigue },
       dizzyRemaining: this.playerState.dizzyRemaining,
+      rug: this.rug?.snapshot() ?? null,
       pigeons: this.pigeons.snapshot(),
       cats: this.cats.snapshot(),
       loftFrame: this.pigeons.loftFrame,

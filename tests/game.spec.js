@@ -276,13 +276,83 @@ test('a facing, equipped hero cuts only the nearest nettle with three to six aut
 const ballState = async (page) => (await fetchState(page)).balls[0];
 const positionPlayer = (page, x, y) => page.evaluate(([px, py]) => window.__LETO_DEBUG__.positionPlayer(px, py), [x, y]);
 
+test('rug beating uses both tools, interrupts for reactions and cleans after fifteen spade strikes', async ({ page }) => {
+  test.setTimeout(45_000);
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const rug = yard.props.find(({ kind }) => kind === 'rug');
+  const inventory = page.getByRole('dialog', { name: 'Рюкзак' });
+  const prompt = page.locator('#interaction');
+  const message = page.locator('#world-message');
+  const useSpade = async () => {
+    await page.keyboard.press('i');
+    await inventory.getByRole('button', { name: 'Штыковая лопата' }).click();
+    await page.keyboard.press('e');
+  };
+
+  await useSpade();
+  await expect(inventory.getByRole('status')).toHaveText('Действие недоступно');
+  await page.keyboard.press('i');
+  await positionPlayer(page, rug.x, rug.y + 20);
+  await expect(prompt).toContainText('Выбить ковёр');
+  await page.keyboard.press('e');
+  await expect(message).toHaveText('мне нужно что-то для выбивания пыли');
+
+  await page.keyboard.press('i');
+  await inventory.getByRole('button', { name: 'Деревянная палка' }).click();
+  await page.keyboard.press('e');
+  await page.keyboard.press('i');
+  await page.evaluate(() => { Math.random = () => 0.1; });
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'rug-beating', tool: 'stick' });
+  await expect(message).toBeHidden();
+  await expect.poll(async () => {
+    const dust = (await fetchState(page)).playground?.dust;
+    return dust?.alpha === 0.5 && dust.width > 63;
+  }, { intervals: [25, 50] }).toBe(true);
+  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ phase: 'sneeze', hits: 5 });
+  await page.keyboard.press('e');
+  await expect(message).toHaveText('кажется, он всё ещё пыльный...');
+  expect((await fetchState(page)).rug).toMatchObject({ clean: false, spadeHits: 0 });
+
+  await page.evaluate(() => { Math.random = () => 0.8; });
+  await useSpade();
+  await expect(inventory).toBeHidden();
+  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ tool: 'spade' });
+  await expect.poll(async () => {
+    const dust = (await fetchState(page)).playground?.dust;
+    return dust?.alpha === 0.8 && dust.width > 63;
+  }, { intervals: [25, 50] }).toBe(true);
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+  expect((await fetchState(page)).rug).toMatchObject({ clean: false, spadeHits: 1 });
+
+  await useSpade();
+  await expect.poll(async () => (await fetchState(page)).playground, { timeout: 6000 }).toMatchObject({ phase: 'cough', hits: 6 });
+  await expect(message).toHaveText('кажется, теперь ковер чистый', { timeout: 15_000 });
+  const clean = await fetchState(page);
+  expect(clean.playground).toBeNull();
+  expect(clean.rug).toMatchObject({ clean: true, spadeHits: 15, texture: 'yard-rug-clean' });
+  expect(clean.playerCollision).toBe(true);
+  await expect.poll(async () => (await fetchState(page)).rug.shining, { intervals: [25, 60] }).toBe(true);
+  await positionPlayer(page, yard.trigger.x, yard.trigger.y + 13);
+  await expect(prompt).toContainText('Войти в подъезд');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).scene).toBe('stairwell');
+  await positionPlayer(page, stairwell.trigger.x, stairwell.trigger.y);
+  await expect(prompt).toContainText('Выйти');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).rug).toMatchObject({ clean: true, texture: 'yard-rug-clean' });
+});
+
 test('garage shrubs block the player at their footprint', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   const shrubs = yard.props.filter(({ id }) => /^garage-hedge-(five|six|seven|eight|nine|ten|eleven|twelve)$/.test(id));
   expect(shrubs).toHaveLength(8);
   for (const shrub of shrubs) {
-    await positionPlayer(page, shrub.x, shrub.y + 18);
+    // The sleeping cat blocks the center approach to the westernmost shrub.
+    await positionPlayer(page, shrub.x + 9, shrub.y + 18);
     await page.keyboard.down('ArrowUp');
     await expect.poll(async () => (await fetchState(page)).player.y, { intervals: [20, 40, 60] }).toBeCloseTo(shrub.y + 7, 0);
     await page.keyboard.up('ArrowUp');
