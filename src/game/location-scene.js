@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { drawLocation, preloadLocation } from '../world/draw-location.js';
-import { activeSolids, canInteract, cutNettle, getBallPosition, getMovement, isNettleCut, resetPigeons, setBallPosition } from '../world/locations.js';
+import { activeSolids, canInteract, getBallPosition, getMovement, isNettleCut, resetPigeons, setBallPosition } from '../world/locations.js';
 import { findNettleTarget } from '../world/interaction.js';
 import { ballFlightFrame, findBallKick, planBallFlight } from '../world/ball.js';
-import { advanceLeafBurst, createLeafBurst } from '../world/nettle-effects.js';
+import { advanceLeafBurst, createLeafBurst, updateNettleArt } from '../world/nettle-effects.js';
+import { nettleDamage, nettleScale, nettleStage, strikeNettle } from '../world/nettle-cutting.js';
 import { createPlayer, preloadPlayer, setPlayerStick, showPlayerFrame } from './player.js';
 import { drawStickSwing, SWING_DURATION, SWING_IMPACT } from './stick-swing.js';
 import { drawKickPose, KICK_DURATION, KICK_IMPACT } from './kick-pose.js';
@@ -144,22 +145,32 @@ export class LocationScene extends Phaser.Scene {
     if (this.kick) drawKickPose(this, this.kick, this.player, this.direction);
   }
 
-  removeNettle(nettle) {
-    if (isNettleCut(nettle.id)) return;
-    cutNettle(nettle.id);
-    this.solidZones.get(nettle.id)?.destroy();
-    const objects = this.cuttableSprites.get(nettle.id);
-    objects?.sprite.destroy();
-    objects?.shadow.destroy();
-    this.cuttableSprites.delete(nettle.id);
-    this.leafBursts.push(createLeafBurst(this, nettle));
+  hitNettle(nettle) {
+    const { id } = nettle;
+    this.leafBursts.push(createLeafBurst(this, nettle, nettleScale(id)));
+    strikeNettle(id);
+    const objects = this.cuttableSprites.get(id);
+    const zone = this.solidZones.get(id);
+    if (isNettleCut(id)) {
+      zone.destroy();
+      this.solidZones.delete(id);
+      objects.sprite.destroy();
+      objects.shadow.destroy();
+      this.cuttableSprites.delete(id);
+    } else {
+      updateNettleArt(nettle, objects);
+      const bounds = activeSolids(this.location).find((solid) => solid.id === id);
+      zone.setSize(bounds.width, bounds.height)
+        .setPosition(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+      zone.body.updateFromGameObject();
+    }
   }
 
   beginSwing(nettle) {
     this.player.setVelocity(0, 0);
     showPlayerFrame(this.player, this.direction, false, 0);
     setPlayerStick(this.player, false);
-    this.swing = { nettle, elapsed: 0, hit: false, graphics: this.add.graphics() };
+    this.swing = { nettle, elapsed: 0, strikes: 0, graphics: this.add.graphics() };
     this.ui.showInteraction('');
     drawStickSwing(this.swing.graphics, this.player, this.direction, 0);
   }
@@ -173,12 +184,12 @@ export class LocationScene extends Phaser.Scene {
   advanceSwing(delta) {
     const swing = this.swing;
     swing.elapsed += delta;
-    if (!swing.hit && swing.elapsed >= SWING_IMPACT) {
-      swing.hit = true;
-      this.removeNettle(swing.nettle);
+    while (!isNettleCut(swing.nettle.id) && swing.elapsed >= swing.strikes * SWING_DURATION + SWING_IMPACT) {
+      this.hitNettle(swing.nettle);
+      swing.strikes += 1;
     }
-    if (swing.elapsed >= SWING_DURATION) this.finishSwing();
-    else drawStickSwing(swing.graphics, this.player, this.direction, swing.elapsed);
+    if (isNettleCut(swing.nettle.id) && swing.elapsed >= swing.strikes * SWING_DURATION) this.finishSwing();
+    else drawStickSwing(swing.graphics, this.player, this.direction, swing.elapsed % SWING_DURATION);
   }
 
   beginKick(target) {
@@ -416,6 +427,7 @@ export class LocationScene extends Phaser.Scene {
   }
 
   snapshot() {
+    const cutting = this.swing?.nettle.id;
     return {
       scene: this.location.key,
       player: { x: this.player.x, y: this.player.y },
@@ -429,6 +441,8 @@ export class LocationScene extends Phaser.Scene {
       loftFrame: this.pigeons.loftFrame,
       facing: this.direction,
       swinging: Boolean(this.swing),
+      nettleCutting: cutting ? { id: cutting, ...nettleDamage(cutting), stage: nettleStage(cutting),
+        frame: this.cuttableSprites.get(cutting)?.sprite.frame.name, width: this.solidZones.get(cutting)?.body.width } : null,
       kicking: this.kick ? { heel: this.kick.heel, direction: this.kick.launchDirection, pose: this.kick.sprite.texture.key } : null,
       eating: this.eating ? { direction: this.direction, elapsed: this.eating.elapsed } : null,
       truckRide: this.truckRide ? { id: this.truckRide.truck.id, angle: this.truckRide.steeringAngle } : null,

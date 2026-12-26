@@ -206,7 +206,7 @@ test('the shovel closes inventory and shows the coupled phrase near a sandbox', 
   await expect(inventory.getByRole('button', { name: 'Детская лопатка' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('only a facing, equipped hero cuts the nearest nettle after a swing without a patch', async ({ page }) => {
+test('a facing, equipped hero cuts only the nearest nettle with three to six automatic strikes', async ({ page }) => {
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   await page.keyboard.down('ArrowRight');
@@ -239,16 +239,33 @@ test('only a facing, equipped hero cuts the nearest nettle after a swing without
   await expect(page.locator('#interaction')).toContainText('Срубить крапиву');
   await page.keyboard.up('ArrowLeft');
   await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).swinging).toBe(true);
   const frames = await page.evaluate(async () => {
     const states = [];
-    for (let i = 0; i < 45; i += 1) {
+    const deadline = performance.now() + 4500;
+    while (performance.now() < deadline) {
       await new Promise(requestAnimationFrame);
-      states.push(window.__LETO_DEBUG__.snapshot());
+      const state = window.__LETO_DEBUG__.snapshot();
+      states.push(state);
+      if (!state.swinging) break;
     }
     return states;
   });
   expect(frames.some((state) => state.swinging && state.cutNettles.length === 0)).toBe(true);
-  expect(frames.some((state) => state.leafBursts > 0)).toBe(true);
+  const strikes = new Map();
+  for (const state of frames) {
+    const cut = state.nettleCutting;
+    if (cut?.hits && !strikes.has(cut.hits)) strikes.set(cut.hits, { ...cut, bursts: state.leafBursts });
+  }
+  const impacts = [...strikes.values()];
+  expect(impacts.length).toBeGreaterThanOrEqual(3);
+  expect(impacts.length).toBeLessThanOrEqual(6);
+  expect(impacts.at(-1).required).toBe(impacts.length);
+  expect(impacts.every(({ bursts }) => bursts > 0)).toBe(true);
+  for (const [index, { stage, width, frame }] of impacts.slice(0, -1).entries()) {
+    expect(Number(frame)).toBe(stage - 1);
+    if (index > 0) expect(width).toBeLessThan(impacts[index - 1].width);
+  }
   await expect.poll(cutNettles).toHaveLength(1);
   expect((await cutNettles())[0]).toMatch(/^power-nettle-/);
   expect((await fetchState(page)).cutNettlePatches).toEqual([]);
@@ -273,6 +290,7 @@ test('garage shrubs block the player at their footprint', async ({ page }) => {
 });
 
 test('the secret grove is physically closed until the tangled entrance nettles are cut', async ({ page }) => {
+  test.setTimeout(40_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   await positionPlayer(page, 785, 659);

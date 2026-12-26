@@ -18,9 +18,15 @@ export function drawStickSwing(graphics, player, direction, elapsed) {
   const [ox, oy] = SHOULDERS[direction];
   const x = Math.round(player.x + ox);
   const y = Math.round(player.y + oy);
-  const turn = elapsed < 80 ? -0.65 - elapsed / 80 * 1.0
-    : elapsed <= SWING_IMPACT ? -1.65 + (elapsed - 80) / (SWING_IMPACT - 80) * 1.65
-      : (elapsed - SWING_IMPACT) / (SWING_DURATION - SWING_IMPACT) * 0.95;
+  let turn;
+  if (elapsed < 80) {
+    turn = -0.65 - elapsed / 80;
+  } else if (elapsed <= SWING_IMPACT) {
+    turn = -1.65 + (elapsed - 80) / (SWING_IMPACT - 80) * 1.65;
+  } else {
+    const recovery = (elapsed - SWING_IMPACT) / (SWING_DURATION - SWING_IMPACT);
+    turn = recovery < 0.45 ? recovery / 0.45 * 0.85 : 0.85 - (recovery - 0.45) / 0.55 * 1.5;
+  }
   const angle = ANGLES[direction] + turn;
   const dx = Math.cos(angle);
   const dy = Math.sin(angle) * 0.75;

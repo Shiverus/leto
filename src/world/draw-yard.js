@@ -1,6 +1,7 @@
 import { applyEveningLight, shadeKey } from './evening-light.js';
 import { getBallPosition, getPigeonPosition, isNettleCut } from './locations.js';
 import { hopscotchRows } from './hopscotch.js';
+import { updateNettleArt } from './nettle-effects.js';
 
 const art = import.meta.glob('../assets/yard/*.png', {
   eager: true, query: '?url', import: 'default',
@@ -8,12 +9,18 @@ const art = import.meta.glob('../assets/yard/*.png', {
 
 const textureKey = (name) => `yard-${name}`;
 const groundKey = textureKey('terrain');
+const nettleSheets = {
+  'nettle-cut': { frameWidth: 57, frameHeight: 54 },
+  'nettle-wide-cut': { frameWidth: 59, frameHeight: 56 },
+};
 
 export function preloadYard(scene) {
   for (const [path, url] of Object.entries(art)) {
     const name = path.split('/').at(-1).replace('.png', '');
     const key = textureKey(name);
-    if (!scene.textures.exists(key)) scene.load.image(key, url);
+    if (scene.textures.exists(key)) continue;
+    if (nettleSheets[name]) scene.load.spritesheet(key, url, nettleSheets[name]);
+    else scene.load.image(key, url);
   }
 }
 
@@ -515,7 +522,9 @@ export function drawYard(scene, location) {
     }
     if (cuttable) {
       const shadow = scene.add.ellipse(x + 3, y - 2, footprint[0], footprint[1] * 0.68, 0x343e28, 0.25).setDepth(0.5);
-      cuttableSprites.set(id, { sprite, shadow });
+      const objects = { sprite, shadow };
+      updateNettleArt(prop, objects);
+      cuttableSprites.set(id, objects);
     }
     if (kind === 'tree') treeSprites.set(id, sprite);
   }

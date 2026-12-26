@@ -1,11 +1,19 @@
-export function createLeafBurst(scene, prop) {
+import { nettleScale, nettleStage } from './nettle-cutting.js';
+
+export function updateNettleArt(prop, { sprite, shadow }) {
+  const stage = nettleStage(prop.id);
+  if (stage > 0) sprite.setTexture(`yard-${prop.texture}-cut`, stage - 1);
+  shadow.setScale(nettleScale(prop.id));
+}
+
+export function createLeafBurst(scene, prop, scale = 1) {
   const graphics = scene.add.graphics().setDepth(prop.y + 2);
-  const leaves = Array.from({ length: 22 }, (_, index) => {
+  const leaves = Array.from({ length: Math.round(10 + 12 * scale) }, (_, index) => {
     const angle = index * 2.39996;
     const speed = 30 + (index % 5) * 12;
     return {
-      x: prop.x + (index % 5 - 2) * 3,
-      y: prop.y - 18 - (index % 3) * 4,
+      x: prop.x + (index % 5 - 2) * 3 * scale,
+      y: prop.y - (18 + (index % 3) * 4) * scale,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed * 0.65,
       lift: 12 + (index % 4) * 4,

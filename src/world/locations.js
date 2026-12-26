@@ -1,10 +1,12 @@
 import { createWildGarden } from './wild-garden.js';
+import { isNettleCut, nettleScale } from './nettle-cutting.js';
+
+export { cutNettle, isNettleCut, resetCutNettles } from './nettle-cutting.js';
 
 export const VIEW = Object.freeze({ width: 384, height: 216 });
 export const PLAYER_SPEED = 117;
 export const INTERACTION_DISTANCE = 26;
 
-const cutNettles = new Set();
 const ballPositions = new Map();
 const pigeonPositions = new Map();
 const airbornePigeons = new Set();
@@ -35,23 +37,15 @@ export function resetPigeons() {
   airbornePigeons.clear();
 }
 
-export function isNettleCut(id) {
-  return cutNettles.has(id);
-}
-
-export function cutNettle(id) {
-  cutNettles.add(id);
-}
-
-export function resetCutNettles() {
-  cutNettles.clear();
-}
-
 export function activeSolids(location) {
-  return location.solids.filter(({ id }) => !cutNettles.has(id) && !airbornePigeons.has(id)).map((solid) => {
+  return location.solids.filter(({ id }) => !isNettleCut(id) && !airbornePigeons.has(id)).map((solid) => {
     const position = ballPositions.get(solid.id) ?? pigeonPositions.get(solid.id);
-    if (!position) return solid;
-    return { ...solid, x: position.x - solid.width / 2, y: position.y - solid.height };
+    if (position) return { ...solid, x: position.x - solid.width / 2, y: position.y - solid.height };
+    const scale = nettleScale(solid.id);
+    if (scale === 1) return solid;
+    const width = Math.round(solid.width * scale);
+    const height = Math.round(solid.height * scale);
+    return { ...solid, x: solid.x + (solid.width - width) / 2, y: solid.y + solid.height - height, width, height };
   });
 }
 
