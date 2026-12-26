@@ -2,11 +2,13 @@ import stickIcon from '../assets/items/stick.png';
 import shovelIcon from '../assets/items/shovel.png';
 import sandwichIcon from '../assets/items/sandwich.png';
 import spadeIcon from '../assets/items/spade.png';
+import coinIcon from '../assets/items/coin.png';
+import wireIcon from '../assets/items/wire.png';
 import { INVENTORY_COLUMNS as COLUMNS, INVENTORY_ROWS as ROWS } from './items.js';
 
-const ICONS = { stick: stickIcon, shovel: shovelIcon, sandwich: sandwichIcon, spade: spadeIcon };
+const ICONS = { stick: stickIcon, shovel: shovelIcon, sandwich: sandwichIcon, spade: spadeIcon, coin: coinIcon, wire: wireIcon };
 
-export function createInventory({ state, onOpenChange, onEquipmentChange, getItemAction, canAct }) {
+export function createInventory({ state, onOpenChange, onEquipmentChange, getItemAction, getContextAction, canAct }) {
   const panel = document.querySelector('#inventory');
   const toggle = document.querySelector('#inventory-open');
   const grid = document.querySelector('#inventory-grid');
@@ -55,7 +57,7 @@ export function createInventory({ state, onOpenChange, onEquipmentChange, getIte
     description.textContent = item?.description ?? '';
     icon.hidden = !item;
     if (item) icon.src = ICONS[item.id];
-    message.textContent = '';
+    message.textContent = item && canAct() ? getContextAction(item)?.label ?? '' : '';
     if (focus) cells[selected].focus({ preventScroll: true });
   }
 
@@ -84,14 +86,16 @@ export function createInventory({ state, onOpenChange, onEquipmentChange, getIte
     if (!isOpen()) return;
     const item = state.itemAt(selected);
     if (!item) return;
-    if (item?.equipable === 1 && canAct()) {
+    const allowed = canAct();
+    const context = allowed && getContextAction(item);
+    if (!context && allowed && item.equipable === 1) {
       const equipped = state.toggleEquipment(item.id);
       onEquipmentChange(item.id, equipped);
       renderItems();
       select(selected);
       return;
     }
-    const action = canAct() && getItemAction(item);
+    const action = context?.run ?? (allowed && getItemAction(item));
     if (!action) {
       message.textContent = 'Действие недоступно';
       return;

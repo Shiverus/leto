@@ -2,6 +2,20 @@ export const INVENTORY_COLUMNS = 4;
 export const INVENTORY_ROWS = 5;
 
 export const ITEMS = {
+  coin: {
+    id: 'coin',
+    name: 'Рубль',
+    description: 'Потемневшая монета из тайника под голубятней.',
+    equipable: 0,
+    coupling: 0,
+  },
+  wire: {
+    id: 'wire',
+    name: 'Проволока',
+    description: 'Кусок жёсткой проволоки, свёрнутый в кольцо.',
+    equipable: 0,
+    coupling: 0,
+  },
   stick: {
     id: 'stick',
     name: 'Деревянная палка',

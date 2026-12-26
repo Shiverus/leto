@@ -3,6 +3,7 @@ import test from 'node:test';
 import { activeSolids, canInteract, cutNettle, getMovement, locations, PLAYER_SPEED, resetCutNettles, VIEW, yard } from '../src/world/locations.js';
 import { findNettleTarget } from '../src/world/interaction.js';
 import { findCatTarget } from '../src/world/cats.js';
+import { findYardObject, yardManholes } from '../src/world/yard-objects.js';
 
 test('diagonal movement has the same speed as axis-aligned movement', () => {
   assert.equal(PLAYER_SPEED, 78 * 1.5);
@@ -209,5 +210,23 @@ test('all six cats have a reachable petting stance, including the cat in the unl
     for (const cat of cats) assert.ok(state.canReach(cat.x, cat.y + 9), cat.id);
   } finally {
     resetCutNettles();
+  }
+});
+
+test('every yard object can be reached from the entrance before cutting nettles', () => {
+  const state = scanYard();
+  const looted = new Set();
+  const targets = [
+    ...yard.props.filter(({ kind }) => ['loft', 'power-shed', 'bin', 'bench-left', 'bench-right'].includes(kind)),
+    ...yardManholes(yard),
+  ];
+  for (const { id, x, y } of targets) {
+    let found = false;
+    for (let py = y - 32; py <= y + 34 && !found; py += 2) {
+      for (let px = x - 42; px <= x + 42 && !found; px += 2) {
+        found = state.canReach(px, py) && findYardObject(yard, { x: px, y: py }, looted)?.prop.id === id;
+      }
+    }
+    assert.ok(found, `${id} has a reachable interaction spot`);
   }
 });

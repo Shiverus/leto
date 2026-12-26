@@ -276,6 +276,116 @@ test('a facing, equipped hero cuts only the nearest nettle with three to six aut
 const ballState = async (page) => (await fetchState(page)).balls[0];
 const positionPlayer = (page, x, y) => page.evaluate(([px, py]) => window.__LETO_DEBUG__.positionPlayer(px, py), [x, y]);
 
+test('yard caches give loot once, including after returning from the stairwell', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  const game = page.locator('#game-shell');
+  const prompt = page.locator('#interaction');
+  const message = page.locator('#world-message');
+  const inventory = page.getByRole('dialog', { name: 'Рюкзак' });
+  await expect(game).toHaveAttribute('data-ready', 'true');
+
+  const caches = [
+    { position: [914, 1054], prompt: 'E · Осмотреть под голубятней', message: 'Под голубятней спрятан рубль.', item: 'Рубль' },
+    { position: [1566, 937], prompt: 'E · Осмотреть дверь щитовой', message: 'В нише двери нашлась проволока.', item: 'Проволока' },
+  ];
+  for (const cache of caches) {
+    await positionPlayer(page, ...cache.position);
+    await expect(prompt).toHaveText(cache.prompt);
+    await page.keyboard.press('e');
+    await expect(message).toHaveText(cache.message);
+    await expect(prompt).not.toHaveText(cache.prompt);
+    await page.keyboard.press('i');
+    await expect(inventory.getByRole('button', { name: cache.item })).toHaveCount(1);
+    await page.keyboard.press('i');
+  }
+
+  await positionPlayer(page, yard.trigger.x, yard.trigger.y + 13);
+  await expect(prompt).toHaveText(yard.trigger.label);
+  await page.keyboard.press('e');
+  await expect(game).toHaveAttribute('data-scene', 'stairwell');
+  await positionPlayer(page, stairwell.trigger.x, stairwell.trigger.y);
+  await expect(prompt).toHaveText(stairwell.trigger.label);
+  await page.keyboard.press('e');
+  await expect(game).toHaveAttribute('data-scene', 'yard');
+  for (const cache of caches) {
+    await positionPlayer(page, ...cache.position);
+    await page.keyboard.press('e');
+    await expect(prompt).not.toHaveText(cache.prompt);
+    await expect(message).toBeEmpty();
+  }
+});
+
+test('sitting on a bench breathes at rest and restores walking when standing', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const prompt = page.locator('#interaction');
+  const benches = yard.props.filter(({ kind }) => kind.startsWith('bench-'));
+  for (const bench of benches) {
+    const side = bench.kind === 'bench-left' ? 1 : -1;
+    await positionPlayer(page, bench.x + side * 23, bench.y - 16);
+    await expect(prompt).toHaveText('E · Присесть');
+  }
+
+  const bench = benches.at(-1);
+  const start = (await fetchState(page)).player;
+  await page.keyboard.press('e');
+  await expect(prompt).toHaveText('E · Встать');
+  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'bench', id: bench.id, phase: 'rest' });
+  await expect.poll(async () => (await fetchState(page)).playground.breath).toBeGreaterThan(0.5);
+  expect((await fetchState(page)).playerVisible).toBe(false);
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+  expect(await fetchState(page)).toMatchObject({ playerVisible: true, playerCollision: true, player: start });
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(async () => (await fetchState(page)).player.y).toBeGreaterThan(start.y + 3);
+  await page.keyboard.up('ArrowDown');
+});
+
+test('manholes react to tools and bins discard the selected item', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  const prompt = page.locator('#interaction');
+  const message = page.locator('#world-message');
+  const inventory = page.getByRole('dialog', { name: 'Рюкзак' });
+  const hint = inventory.getByRole('status');
+  const stick = inventory.getByRole('button', { name: 'Деревянная палка' });
+  const spade = inventory.getByRole('button', { name: 'Штыковая лопата' });
+
+  await positionPlayer(page, 1606, 350);
+  await page.keyboard.press('i');
+  await stick.click();
+  await page.keyboard.press('e');
+  await expect(stick).toHaveAttribute('data-equipped', 'true');
+  await page.keyboard.press('i');
+
+  await positionPlayer(page, ...yard.asphaltDetails.manholes[0]);
+  await expect(prompt).toHaveText('E · Осмотреть люк');
+  await page.keyboard.press('e');
+  await expect(message).toHaveText('Тяжёлая крышка люка.');
+  await page.keyboard.press('i');
+  await spade.click();
+  await expect(hint).toHaveText('E · Применить к люку');
+  await page.keyboard.press('e');
+  await expect(inventory).toBeHidden();
+  await expect(message).toHaveText('Крышка сдвинулась и снова легла на место.');
+
+  await positionPlayer(page, 1581, 318);
+  await expect(prompt).toHaveText('E · Осмотреть урну');
+  await page.keyboard.press('e');
+  await expect(message).toHaveText('Обычная дворовая урна.');
+  await page.keyboard.press('i');
+  await expect(spade).toBeVisible();
+  await stick.click();
+  await expect(hint).toHaveText('E · Выбросить в урну');
+  await page.keyboard.press('e');
+  await expect(inventory).toBeHidden();
+  await expect(message).toHaveText('Предмет выброшен в урну.');
+  expect((await fetchState(page)).playerTexture).toBe('hero-walk-empty');
+  await page.keyboard.press('i');
+  await expect(stick).toHaveCount(0);
+  await expect(inventory.getByRole('button', { name: 'Пустая ячейка 1', exact: true })).toBeVisible();
+});
+
 test('wind changes plant and laundry frames while the player stays still', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

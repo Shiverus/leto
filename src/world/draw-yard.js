@@ -3,6 +3,7 @@ import { getBallPosition, getPigeonPosition, isNettleCut } from './locations.js'
 import { hopscotchRows } from './hopscotch.js';
 import { updateNettleArt } from './nettle-effects.js';
 import { YardWind, windSheet } from './yard-wind.js';
+import { yardManholes } from './yard-objects.js';
 
 const art = import.meta.glob('../assets/yard/*.png', {
   eager: true, query: '?url', import: 'default',
@@ -288,13 +289,6 @@ function drawChalk(ctx, chalk) {
   ctx.globalAlpha = 1;
 }
 
-function drawAsphaltDetails(scene, ctx, { manholes }) {
-  const cover = image(scene, 'manhole');
-  for (const [x, y] of manholes) {
-    ctx.drawImage(cover, x - 13, y - 8);
-  }
-}
-
 function shadowMask(sprite, tree) {
   const canvas = document.createElement('canvas');
   canvas.width = sprite.width;
@@ -419,8 +413,6 @@ function createTerrain(scene, location) {
   ctx.restore();
   for (const path of location.garagePaths) drawFootpath(ctx, path, sand);
   drawEntranceBeds(ctx, location.entranceBeds, grass);
-  drawAsphaltDetails(scene, ctx, location.asphaltDetails);
-
   objectShadows(scene, ctx, location);
   drawChalk(ctx, location.asphaltDetails.chalk);
   texture.refresh();
@@ -507,6 +499,9 @@ export function drawYard(scene, location) {
   scene.add.image(0, 0, groundKey).setOrigin(0).setDepth(0);
   const wind = new YardWind(scene);
   drawGroundFlowers(scene, location, wind);
+  for (const { id, x, y } of yardManholes(location)) {
+    scene.add.image(x - 13, y - 8, textureKey('manhole')).setOrigin(0).setDepth(0.2).setName(id);
+  }
   for (const building of location.buildings) {
     const { id, x, y, width, height, texture } = building;
     let key = textureKey(texture);

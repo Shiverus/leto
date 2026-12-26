@@ -8,6 +8,7 @@ import { LocationScene } from './game/location-scene.js';
 import { locations, VIEW } from './world/locations.js';
 import { createPlatform } from './platform/yandex.js';
 import { createPullupFatigue } from './world/pullup-motion.js';
+import { objectItemUse } from './world/yard-objects.js';
 
 const shell = document.querySelector('#game-shell');
 const loading = document.querySelector('#loading');
@@ -24,7 +25,7 @@ let messageTimer;
 const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
 // Initial items for the playable prototype; equipment is empty on every new game.
 const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich', 'spade']);
-const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 } };
+const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 }, looted: new Set() };
 const inventory = createInventory({
   state: inventoryState,
   onOpenChange: (open) => setPauseReason('inventory', open),
@@ -34,6 +35,22 @@ const inventory = createInventory({
   },
   getItemAction(item) {
     return resolveItemAction(item, currentScene, inventoryState, showWorldMessage);
+  },
+  getContextAction(item) {
+    const scene = currentScene;
+    const target = scene?.nearbyYardObject();
+    const use = objectItemUse(target, item);
+    if (!use) return null;
+    return { label: use.label, run() {
+      if (use.discard) {
+        if (!inventoryState.remove(item.id)) return;
+        if (item.id === 'stick') scene.setStickEquipped(false);
+        showWorldMessage('Предмет выброшен в урну.');
+      } else {
+        scene.nudgeManhole(target.prop, use.movement);
+        showWorldMessage(use.message);
+      }
+    } };
   },
 });
 
@@ -146,7 +163,7 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
   scene: locations.map((location) => new LocationScene(location, gameInput,
-    { showInteraction, showWorldMessage, clearWorldMessage, locationReady }, playerState)),
+    { showInteraction, showWorldMessage, clearWorldMessage, locationReady, addItem: inventoryState.add }, playerState)),
 });
 
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {

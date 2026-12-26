@@ -29,6 +29,8 @@ import { advancePullupFatigue } from '../world/pullup-motion.js';
 import { DIZZINESS_DURATION, dizzyCameraRoll, dizzyMovement } from '../world/swing-motion.js';
 import { YardRug } from '../world/rug.js';
 import { RugBeating } from './rug-beating.js';
+import { findYardObject } from '../world/yard-objects.js';
+import { BenchRest } from './bench-rest.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui, playerState) {
@@ -60,6 +62,7 @@ export class LocationScene extends Phaser.Scene {
     this.carouselVisuals = new Map();
     this.onCellar = false;
     this.ballMotions = new Map();
+    this.manholeMotion = null;
     this.physics.world.setBounds(0, 0, size.width, size.height);
     if (this.location.key === 'yard') resetPigeons();
     const art = drawLocation(this, this.location);
@@ -242,6 +245,51 @@ export class LocationScene extends Phaser.Scene {
     return !this.swing && !this.kick && !this.eating && !this.truckRide && !this.playground && !this.transitioning;
   }
 
+  nearbyYardObject() {
+    if (this.location.key === 'yard' && !this.onCellar && this.canBeginAction()) {
+      return findYardObject(this.location, this.player, this.playerState.looted);
+    }
+  }
+
+  inspectYardObject(target) {
+    switch (target.kind) {
+      case 'cache':
+        if (this.ui.addItem(target.item)) {
+          this.playerState.looted.add(target.prop.id);
+          this.ui.showInteraction('');
+          this.ui.showWorldMessage(target.message);
+        } else {
+          this.ui.showWorldMessage('В рюкзаке нет места.');
+        }
+        break;
+      case 'bench':
+        this.beginPlayground(target, BenchRest);
+        break;
+      case 'bin':
+        this.ui.showWorldMessage('Обычная дворовая урна.');
+        break;
+      case 'manhole':
+        this.ui.showWorldMessage('Тяжёлая крышка люка.');
+        break;
+    }
+  }
+
+  nudgeManhole(prop, distance) {
+    const previous = this.manholeMotion;
+    if (previous) previous.sprite.x = previous.x;
+    const sprite = this.children.getByName(prop.id);
+    this.manholeMotion = { sprite, x: sprite.x, distance, elapsed: 0 };
+  }
+
+  advanceManhole(delta) {
+    const motion = this.manholeMotion;
+    if (!motion) return;
+    motion.elapsed += delta;
+    const progress = Math.min(1, motion.elapsed / 360);
+    motion.sprite.x = motion.x + Math.round(Math.sin(progress * Math.PI * 3) * (1 - progress) * motion.distance);
+    if (progress === 1) this.manholeMotion = null;
+  }
+
   canBeginEating() {
     return this.canBeginAction();
   }
@@ -348,6 +396,7 @@ export class LocationScene extends Phaser.Scene {
     this.cats.advance(delta);
     this.rug?.advance(delta);
     this.wind?.advance(delta, this.cameras.main);
+    this.advanceManhole(delta);
     const action = this.gameInput.takeAction();
     if (this.playground) {
       const input = { ...this.gameInput.movement(), interact: this.gameInput.takeInteraction(), action };
@@ -427,9 +476,11 @@ export class LocationScene extends Phaser.Scene {
       [findCatTarget(location, player), CatPet],
       [this.rug?.target(player), RugBeating],
     ].find(([target]) => target);
+    const object = this.nearbyYardObject();
     const nearDoor = canInteract(player, location.trigger);
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
-      : truck ? 'E · Сесть в грузовик' : playground ? playground[0].label : nearDoor ? location.trigger.label : '';
+      : truck ? 'E · Сесть в грузовик' : playground ? playground[0].label
+      : object ? `E · ${object.label}` : nearDoor ? location.trigger.label : '';
     this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
@@ -443,6 +494,8 @@ export class LocationScene extends Phaser.Scene {
       if (Action === Pullups && target.section !== 2 && this.pullupFatigue.rest > 0) this.ui.showWorldMessage('мне надо еще немного отдохнуть...');
       else if (Action === RugBeating && !this.stickEquipped) this.ui.showWorldMessage('мне нужно что-то для выбивания пыли');
       else this.beginPlayground(target, Action);
+    } else if (interacting && object) {
+      this.inspectYardObject(object);
     } else if (interacting && nearDoor) {
       this.transitioning = true;
       this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });
