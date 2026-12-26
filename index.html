@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#242c27">
     <title>Лето во дворе</title>
+    <link rel="preload" href="/src/assets/chess/pieces.png" as="image">
+    <link rel="preload" href="/src/assets/chess/tabletop.png" as="image">
   </head>
   <body>
     <main class="game-shell" id="game-shell">
@@ -34,6 +36,33 @@
           </div>
         </section>
       </section>
+      <dialog id="chess" aria-label="Партия в шахматы">
+        <div class="chess-toolbar">
+          <p id="chess-status" role="status"></p>
+          <button id="chess-leave" type="button">Выйти</button>
+        </div>
+        <div class="chess-board">
+          <div id="chess-grid" class="chess-grid" role="group" aria-label="Шахматная доска"></div>
+          <div class="chess-files" aria-hidden="true"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
+          <div class="chess-ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+        </div>
+        <p id="chess-speech" class="chess-speech" aria-live="polite" hidden></p>
+        <div id="chess-drag" class="chess-piece chess-drag" hidden aria-hidden="true"></div>
+        <section id="chess-promotion" class="chess-overlay" aria-label="Превращение пешки" hidden>
+          <div class="chess-card">
+            <h2>Во что превратить пешку?</h2>
+            <div class="chess-promotion-options">
+              <button type="button" data-promotion="q">Ферзь</button>
+              <button type="button" data-promotion="r">Ладья</button>
+              <button type="button" data-promotion="b">Слон</button>
+              <button type="button" data-promotion="n">Конь</button>
+            </div>
+          </div>
+        </section>
+        <div id="chess-result" class="chess-overlay" hidden>
+          <p class="chess-card" role="alert"></p>
+        </div>
+      </dialog>
       <dialog id="controls" aria-labelledby="controls-title">
         <form method="dialog">
           <h2 id="controls-title">Управление</h2>

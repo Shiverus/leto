@@ -100,7 +100,7 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 
 .loading { top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .interaction { bottom: 0.7rem; left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.world-message { bottom: 2.9rem; left: 50%; transform: translateX(-50%); max-width: 94%; }
+.world-message { bottom: 2.9rem; left: 50%; transform: translateX(-50%); max-width: 94%; white-space: pre-line; }
 
 .inventory {
   position: absolute;

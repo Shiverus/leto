@@ -271,6 +271,14 @@ export class LocationScene extends Phaser.Scene {
       case 'manhole':
         this.ui.showWorldMessage('Тяжёлая крышка люка.');
         break;
+      case 'chess-talk':
+        this.ui.showWorldMessage(target.side < 0
+          ? '— Привет, шахматист. Садись напротив, если хочешь сыграть.'
+          : '— Есть время на партию? Садись с той стороны. Белые твои.');
+        break;
+      case 'chess':
+        this.ui.openChess();
+        break;
     }
   }
 

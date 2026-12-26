@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import './style.css';
+import './chess.css';
 import { createGameInput } from './game/input.js';
+import { createChessPanel } from './game/chess-panel.js';
 import { createInventory } from './game/inventory.js';
 import { createInventoryState } from './game/items.js';
 import { resolveItemAction } from './game/item-actions.js';
@@ -26,6 +28,20 @@ const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
 // Initial items for the playable prototype; equipment is empty on every new game.
 const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich', 'spade']);
 const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 }, looted: new Set() };
+const endOfChess = {
+  win: '— Ловко ты меня обыграл!\n— Спасибо за партию!',
+  loss: '— Не беда, в другой раз отыграешься.\n— Спасибо за партию!',
+  draw: '— Ничья. Хорошая партия.\n— Спасибо!',
+};
+const chess = createChessPanel({
+  onOpenChange(open) {
+    if (open) clearWorldMessage();
+    setPauseReason('chess', open);
+  },
+  onResult(outcome) {
+    showWorldMessage(endOfChess[outcome]);
+  },
+});
 const inventory = createInventory({
   state: inventoryState,
   onOpenChange: (open) => setPauseReason('inventory', open),
@@ -91,10 +107,12 @@ function setPauseReason(reason, paused) {
 
 function syncPause() {
   const paused = pauseReasons.size > 0;
+  const gameplayPaused = [...pauseReasons].some((reason) => reason !== 'chess');
   if (currentScene && currentScene.paused !== paused) currentScene.setPause(paused);
   interaction.hidden = paused || !promptText;
   worldMessage.hidden = paused || !worldMessage.textContent;
-  platform.setActive(ready && !paused);
+  chess.setPaused(gameplayPaused);
+  platform.setActive(ready && !gameplayPaused);
 }
 
 function locationReady(scene) {
@@ -127,7 +145,7 @@ function showControls() {
 }
 
 function toggleInventory() {
-  if (!ready || controls.open) return;
+  if (!ready || controls.open || chess.isOpen()) return;
   if (inventory.isOpen()) inventory.close();
   else inventory.open();
 }
@@ -137,7 +155,7 @@ openInventory.addEventListener('click', toggleInventory);
 controls.addEventListener('close', () => setPauseReason('controls', false));
 document.addEventListener('visibilitychange', syncVisibility);
 document.addEventListener('keydown', (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (chess.isOpen() || event.ctrlKey || event.metaKey || event.altKey) return;
   if (inventory.handleKey(event)) return;
   if (event.code === 'KeyI' && !controls.open && !event.repeat) {
     event.preventDefault();
@@ -163,12 +181,13 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
   scene: locations.map((location) => new LocationScene(location, gameInput,
-    { showInteraction, showWorldMessage, clearWorldMessage, locationReady, addItem: inventoryState.add }, playerState)),
+    { showInteraction, showWorldMessage, clearWorldMessage, locationReady, openChess: () => chess.open(), addItem: inventoryState.add }, playerState)),
 });
 
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {
   window.__LETO_DEBUG__ = {
     snapshot: () => currentScene?.snapshot(),
+    openChess: (fen) => chess.open(fen),
     poseJoints: () => currentScene?.playground?.pose?.joints,
     windFrame: (id) => currentScene?.wind?.entries.get(id)?.sprite.frame.name,
     positionPlayer: (x, y) => {

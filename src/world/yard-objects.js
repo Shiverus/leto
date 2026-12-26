@@ -30,6 +30,13 @@ export function findYardObject(location, player, looted) {
       offer({ kind: 'cache', prop, ...cache }, prop.x + cache.offset, prop.y + 12, 21);
     } else if (prop.kind === 'bin') {
       offer({ kind: 'bin', prop, label: 'Осмотреть урну' }, prop.x, prop.y, 22);
+    } else if (prop.kind === 'chess') {
+      if (player.y >= prop.y) {
+        offer({ kind: 'chess', prop, label: 'Сыграть в шахматы' }, prop.x, prop.y + 9, 31);
+      } else if (Math.abs(player.x - prop.x) >= 31) {
+        const side = Math.sign(player.x - prop.x);
+        offer({ kind: 'chess-talk', prop, side, label: 'Поговорить' }, prop.x + side * 45, prop.y - 32, 21);
+      }
     } else if (prop.texture.startsWith('bench-')) {
       const side = prop.texture === 'bench-left' ? 1 : prop.texture === 'bench-right' ? -1 : 0;
       const seat = { x: prop.x + side * 3, y: prop.y - (side ? 21 : 9) };

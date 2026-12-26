@@ -718,6 +718,29 @@ test('Yandex build calls Game Ready after launch and follows SDK pause events', 
   await page.evaluate(() => window.sdkEvents.game_api_resume());
   await expect.poll(calls).toEqual(['ready', 'start', 'stop', 'start']);
   expect(await page.evaluate(() => window.__LETO_DEBUG__)).toBeUndefined();
+
+  await page.keyboard.down('ArrowDown');
+  await page.waitForTimeout(1290);
+  await page.keyboard.up('ArrowDown');
+  await page.keyboard.down('ArrowLeft');
+  await expect(page.locator('#interaction')).toHaveText('E · Сыграть в шахматы');
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('e');
+  const chess = page.getByRole('dialog', { name: 'Партия в шахматы' });
+  await expect(chess).toBeVisible();
+  expect(await calls()).toEqual(['ready', 'start', 'stop', 'start']);
+  await chess.locator('[data-square="e2"]').click();
+  await chess.locator('[data-square="e4"]').click();
+  await page.evaluate(() => window.sdkEvents.game_api_pause());
+  await expect(chess.getByRole('status')).toHaveText('Пауза');
+  await page.waitForTimeout(650);
+  await expect(chess.locator('[data-square="e4"]')).toHaveAttribute('data-last', '');
+  await page.evaluate(() => window.sdkEvents.game_api_resume());
+  await expect(chess.getByRole('status')).toContainText('Ваш ход');
+  await expect(chess.locator('[data-square="e4"]')).not.toHaveAttribute('data-last', '');
+  await chess.getByRole('button', { name: 'Выйти' }).click();
+  await expect(chess).toBeHidden();
+  expect(await calls()).toEqual(['ready', 'start', 'stop', 'start', 'stop', 'start']);
 });
 
 test('cellar roof can only be reached and left along the western slope', async ({ page }) => {
@@ -756,7 +779,7 @@ test('chess table leaves the hero head visible from behind and the south side cl
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   const position = (x, y) => page.evaluate(({ x, y }) => window.__LETO_DEBUG__.positionPlayer(x, y), { x, y });
-  await position(1536, 432);
+  await position(1505, 432);
   await page.keyboard.down('ArrowDown');
   await page.waitForTimeout(400);
   await page.keyboard.up('ArrowDown');
