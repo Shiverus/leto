@@ -1,8 +1,7 @@
-import { BoyPose, fixedArms } from './boy-pose.js';
+import { BoyPose, LEG_SEGMENT, fixedArms } from './boy-pose.js';
 
 const JUMP_DURATION = 440;
 const DISMOUNT_DURATION = 320;
-const LEG_SEGMENT = 2.5;
 const lerp = (start, end, t) => start + (end - start) * t;
 
 export function benchPose(target, exit, phase, elapsed) {
@@ -19,7 +18,6 @@ export function benchPose(target, exit, phase, elapsed) {
   const breath = resting ? (1 - Math.cos(elapsed * Math.PI / 1100)) * 0.55 : 0;
   const torsoAngle = (side || 1) * breath * 0.14;
   const lean = Math.sin(torsoAngle) * 7;
-  const bend = (1 - Math.cos(torsoAngle)) * 7;
   const thigh = Math.min(1, seated + arc * 0.4) * Math.PI / 2;
   const shin = seated * 0.1 - arc * 0.75;
   const knees = [];
@@ -35,7 +33,7 @@ export function benchPose(target, exit, phase, elapsed) {
   return {
     x, y, ground, breath, depth: lerp(exit.y, prop.y, seated) + 0.6,
     facing: side > 0 ? 'right' : side < 0 ? 'left' : 'down',
-    knees, feet, lean, bend, ...fixedArms({ x, y: y + bend }, grips, lean),
+    knees, feet, lean, ...fixedArms({ x, y }, grips, lean),
   };
 }
 

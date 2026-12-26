@@ -1,4 +1,4 @@
-import { BoyPose, fixedArms, pixelLine } from './boy-pose.js';
+import { BoyPose, pixelLine } from './boy-pose.js';
 
 const MOUNT_TIME = 400;
 const CYCLE = 1800;
@@ -55,17 +55,17 @@ export class SandboxPlay {
     }
     const t = this.playTime % CYCLE / CYCLE;
     const digging = (1 + Math.cos(t * Math.PI * 4)) / 2;
+    const footY = y + 6 - 1.2 * play;
     y += digging * 2 * play;
     const lean = (2 + digging * 2) * play;
-    const grips = [{ x: x - 4, y: y + 1 }, { x: x + 7 + digging * 3, y: y - 5 + digging * 5 }];
-    const arms = fixedArms({ x, y }, grips, lean);
-    this.pose.draw({ x, y, lean, ...arms, facing: 'right', depth: prop.y + 1,
-      feet: [{ x: x - 3, y: y + 6 - 2 * play }, { x: x + 4, y: y + 6 - 2 * play }] });
-    this.scene.player.body.reset(x, y + 6);
+    const hands = [{ x: x + lean - 4, y: y - play }, { x: x + 5 + (2 + digging * 3) * play, y: y + (-5 + digging * 5) * play }];
+    const rig = this.pose.draw({ x, y, lean, hands, facing: 'right', depth: prop.y + 1,
+      feet: [{ x: x - 2 - play, y: footY }, { x: x + 2 + play, y: footY }] });
+    this.scene.player.body.reset(x, footY);
     const g = this.tools.clear();
     const sand = this.sand.clear();
     if (this.phase === 'mount') return;
-    const hand = arms.hands[1];
+    const hand = rig.hands[1];
     const tip = { x: hand.x + 5 + digging * 2, y: hand.y + 5 + digging * 3 };
     pixelLine(g, hand, tip, 0xbe7444, 2);
     g.fillStyle(0xa74d30).fillRect(Math.round(tip.x - 2), Math.round(tip.y - 1), 5, 4);

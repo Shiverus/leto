@@ -1,4 +1,4 @@
-import { BoyPose } from './boy-pose.js';
+import { ARM_SEGMENT, BoyPose } from './boy-pose.js';
 import { advancePullupMotion, createPullupMotion, PULLUP_LIMIT, restAfterPullups } from '../world/pullup-motion.js';
 
 const SECTIONS = [
@@ -6,6 +6,9 @@ const SECTIONS = [
   { x: -2, y: -42 },
   { x: 31, y: -49 },
 ];
+const GRIP_OFFSET = 7;
+const LIFT = Math.sqrt((2 * ARM_SEGMENT) ** 2 - (GRIP_OFFSET - 4) ** 2);
+const HANG = 6 + LIFT;
 
 export function findPullupTarget(location, player) {
   let nearest;
@@ -45,7 +48,7 @@ export class Pullups {
   draw() {
     const { x, barY, prop } = this.target;
     let hipX = x;
-    let hipY = barY + 19;
+    let hipY = barY + HANG;
     let reach = 1;
     if (this.phase === 'jump') {
       const t = Math.min(1, this.elapsed / 380);
@@ -53,11 +56,11 @@ export class Pullups {
       hipY = lerp(this.exit.y - 6, hipY, t) - Math.sin(Math.PI * t) * 7;
       reach = t;
     } else if (this.phase === 'exercise') {
-      hipY -= this.motion.height * 11;
+      hipY -= this.motion.height * LIFT;
     } else if (this.phase === 'drop') {
       const t = Math.min(1, this.elapsed / 360);
       hipX = lerp(x, this.exit.x, t);
-      hipY = lerp(hipY - this.motion.height * 11, this.exit.y - 6, t) - Math.sin(Math.PI * t) * 3;
+      hipY = lerp(hipY - this.motion.height * LIFT, this.exit.y - 6, t) - Math.sin(Math.PI * t) * 3;
       reach = 1 - t;
     } else if (this.phase === 'fail') {
       const t = this.elapsed % 420 / 420;
@@ -69,7 +72,7 @@ export class Pullups {
     this.pose.draw({
       x: hipX, y: hipY, depth, facing: this.facing,
       hands: [-1, 1].map((side) => ({
-        x: lerp(hipX + side * 5, x + side * 5, reach),
+        x: lerp(hipX + side * 5, x + side * GRIP_OFFSET, reach),
         y: lerp(hipY, barY, reach),
       })),
     });

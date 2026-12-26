@@ -1,4 +1,4 @@
-import { ARM_SEGMENT, BoyPose, fixedArms } from './boy-pose.js';
+import { BoyPose, LEG_SEGMENT } from './boy-pose.js';
 
 const MOUNT = 330;
 const END = 32;
@@ -50,14 +50,17 @@ export class TyreWalk {
     }
     const lean = Math.sin(this.step * 0.5) * 3 * reach;
     const hands = [-1, 1].map((side) => ({ x: x + lean + side * lerp(5, 8, reach), y: y + lerp(-1, -6 + side * Math.sin(this.step) * 2, reach) }));
-    const feet = [-1, 1].map((side) => ({ x: x + side * (2 + Math.sin(this.step) * 3 * reach), y: y + 6 - Math.max(0, side * Math.sin(this.step)) * 3 * reach }));
-    const arms = fixedArms({ x, y }, hands, lean, ARM_SEGMENT / 2);
-    this.pose.draw({ x, y, facing: this.facing, lean, feet, ...arms, depth: prop.y + 1, stick: this.scene.stickEquipped });
-    this.armLengths = arms.shoulders.map((shoulder, i) => ({
-      upper: Math.hypot(arms.elbows[i].x - shoulder.x, arms.elbows[i].y - shoulder.y),
-      lower: Math.hypot(arms.hands[i].x - arms.elbows[i].x, arms.hands[i].y - arms.elbows[i].y),
+    const stride = Math.sin(this.step) * 2.5 * reach;
+    const drop = Math.sqrt((2 * LEG_SEGMENT) ** 2 - stride ** 2);
+    const groundY = y + 6;
+    y = groundY - 1 - drop;
+    const feet = [-1, 1].map((side) => ({ x: x + side * (2 + stride), y: groundY - Math.max(0, side * stride) }));
+    const rig = this.pose.draw({ x, y, facing: this.facing, lean, feet, hands, depth: prop.y + 1, stick: this.scene.stickEquipped });
+    this.armLengths = rig.shoulders.map((shoulder, i) => ({
+      upper: Math.hypot(rig.elbows[i].x - shoulder.x, rig.elbows[i].y - shoulder.y),
+      lower: Math.hypot(rig.hands[i].x - rig.elbows[i].x, rig.hands[i].y - rig.elbows[i].y),
     }));
-    this.scene.player.body.reset(x, y + 6);
+    this.scene.player.body.reset(x, groundY);
   }
 
   advance(delta, input) {

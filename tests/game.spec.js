@@ -1,7 +1,21 @@
 import { expect, test } from '@playwright/test';
 import { stairwell, VIEW, yard } from '../src/world/locations.js';
+import { ARM_SEGMENT, LEG_SEGMENT } from '../src/game/boy-pose.js';
 
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
+
+async function expectFixedPose(page) {
+  const joints = await page.evaluate(() => window.__LETO_DEBUG__.poseJoints());
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  expect(distance(joints.hip, joints.shoulder)).toBeCloseTo(7, 5);
+  for (let i = 0; i < 2; i += 1) {
+    expect(distance(joints.shoulders[i], joints.elbows[i])).toBeCloseTo(ARM_SEGMENT, 5);
+    expect(distance(joints.elbows[i], joints.hands[i])).toBeCloseTo(ARM_SEGMENT, 5);
+    expect(distance(joints.hips[i], joints.knees[i])).toBeCloseTo(LEG_SEGMENT, 5);
+    expect(distance(joints.knees[i], joints.feet[i])).toBeCloseTo(LEG_SEGMENT, 5);
+  }
+  return joints;
+}
 
 test('starts centered in the yard, walks, collides, visits the stairwell and returns', async ({ page }) => {
   const errors = [];
@@ -800,6 +814,7 @@ test('pullups accumulate across bars, get harder, and require rest after six', a
     await page.keyboard.press('e');
     await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'pullups', section, facing, phase: 'hang' });
     expect((await fetchState(page)).playerTexture).toBe('hero-walk-empty');
+    const grip = (await expectFixedPose(page)).hands;
     const hanging = (await fetchState(page)).player.y;
     for (let n = section === 0 ? 1 : 2; n <= (section === 0 ? 1 : 6); n += 1) {
       for (let press = 1; press <= n + 1; press += 1) {
@@ -807,6 +822,11 @@ test('pullups accumulate across bars, get harder, and require rest after six', a
         await expect.poll(async () => (await fetchState(page)).playground.targetHeight, { intervals: [30, 50] }).toBeCloseTo(press / (n + 1));
         if (press < n + 1) {
           await expect.poll(async () => (await fetchState(page)).playground.height).toBeCloseTo(press / (n + 1), 2);
+          const lifted = await expectFixedPose(page);
+          for (const [i, hand] of lifted.hands.entries()) {
+            expect(hand.x).toBeCloseTo(grip[i].x, 5);
+            expect(hand.y).toBeCloseTo(grip[i].y, 5);
+          }
           expect((await fetchState(page)).player.y).toBeLessThan(hanging);
           expect((await fetchState(page)).playground.reps).toBe(n - 1);
         }
@@ -858,8 +878,8 @@ test('arch climber keeps both arm lengths fixed, traverses rungs three to six an
   });
   for (const state of frames) {
     for (const arm of state.playground.arms) {
-      expect(arm.upper).toBeCloseTo(5, 5);
-      expect(arm.lower).toBeCloseTo(5, 5);
+      expect(arm.upper).toBeCloseTo(ARM_SEGMENT, 5);
+      expect(arm.lower).toBeCloseTo(ARM_SEGMENT, 5);
     }
   }
   expect(new Set(frames.map((state) => state.player.y)).size).toBeGreaterThan(4);
@@ -891,6 +911,7 @@ test('both slides support ladder, platform, seated descent and the three-step fa
     await page.keyboard.press('e');
     for (const phase of ['climb', 'platform', 'seat', 'slide']) {
       await expect.poll(async () => (await fetchState(page)).playground?.phase, { intervals: [30, 50] }).toBe(phase);
+      await expectFixedPose(page);
     }
     await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
     expect((await fetchState(page)).player.x).toBe(prop.x + 38);
@@ -1048,8 +1069,8 @@ test('the globe can be climbed around either side to its top with constant arm l
     const middle = await fetchState(page);
     expect(Math.abs(middle.player.x - 1430)).toBeGreaterThan(Math.abs(bottom.x - 1430));
     for (const arm of middle.playground.arms) {
-      expect(arm.upper).toBeCloseTo(5);
-      expect(arm.lower).toBeCloseTo(5);
+      expect(arm.upper).toBeCloseTo(ARM_SEGMENT);
+      expect(arm.lower).toBeCloseTo(ARM_SEGMENT);
     }
     await expect.poll(async () => (await fetchState(page)).playground.progress).toBe(1);
     await page.keyboard.up('ArrowUp');
@@ -1079,6 +1100,7 @@ test('ladder climber accepts front entry, traverses the bar, slides down the pol
   await expect(page.locator('#interaction')).toContainText('Лестница');
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('ladder');
+  await expectFixedPose(page);
   await page.keyboard.down('w');
   await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('bar');
   await page.keyboard.up('w');
@@ -1092,6 +1114,7 @@ test('ladder climber accepts front entry, traverses the bar, slides down the pol
   await expect(page.locator('#interaction')).toContainText('кольцам');
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('rings');
+  await expectFixedPose(page);
   const start = (await fetchState(page)).player;
   await expect.poll(async () => (await fetchState(page)).player).not.toEqual(start);
   expect((await fetchState(page)).playerTexture).toBe('hero-walk-empty');
@@ -1119,9 +1142,10 @@ test('both tyre rows accept entry at their ends and support balancing with or wi
     await page.keyboard.down(key);
     await expect.poll(async () => Math.abs((await fetchState(page)).playground?.x ?? 32)).toBeLessThan(15);
     for (const arm of (await fetchState(page)).playground.arms) {
-      expect(arm.upper).toBeCloseTo(2.5);
-      expect(arm.lower).toBeCloseTo(2.5);
+      expect(arm.upper).toBeCloseTo(ARM_SEGMENT);
+      expect(arm.lower).toBeCloseTo(ARM_SEGMENT);
     }
+    await expectFixedPose(page);
     await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
     await page.keyboard.up(key);
     expect((await fetchState(page)).player).toEqual({ x: x - side * 48, y: y + 8 });
@@ -1138,6 +1162,7 @@ test('both sandboxes allow digging and making sand pies near the scoop, then ret
     await expect(page.locator('#interaction')).toContainText('песочнице');
     await page.keyboard.press('e');
     await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'sandbox', id, phase: 'play' });
+    await expectFixedPose(page);
     await page.keyboard.down('ArrowRight');
     await expect.poll(async () => (await fetchState(page)).playground.patties).toBeGreaterThan(0);
     await page.keyboard.up('ArrowRight');
@@ -1204,6 +1229,7 @@ test('six cats have different animated poses and each accepts three strokes befo
     await expect(page.locator('#interaction')).toHaveText('E · Погладить котика');
     await page.keyboard.press('e');
     await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'cat-pet', id: cat.id, phase: 'pet', strokes: 0 });
+    await expectFixedPose(page);
     const petting = await fetchState(page);
     expect(petting.cats.filter(({ petting }) => petting).map(({ id }) => id)).toEqual([cat.id]);
     expect(petting.playerTexture).toBe('hero-walk-empty');

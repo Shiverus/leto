@@ -23,11 +23,11 @@ export function globePose(prop, side, progress, mount, exit) {
   const step = progress * 5 * 2 * Math.PI;
   const grips = [-1, 1].map((hand) => ({
     x: x + hand * (4 + stand * 3) - side * Math.sin(angle) * mount * (1 - stand),
-    y: y + lerp(2, -13 + Math.sin(step + hand * Math.PI / 2) * 3, mount * (1 - stand)),
+    y: y + lerp(0, -10 + Math.sin(step + hand * Math.PI / 2) * 1.7, mount * (1 - stand)),
   }));
   const feet = [-1, 1].map((foot) => ({
     x: x + foot * 2 + Math.sin(step + foot * Math.PI / 2) * mount * (1 - stand) * 2,
-    y: y + 6 - (1 + Math.cos(step + foot * Math.PI / 2)) * 2.5 * mount * (1 - stand),
+    y: y + 6 - (1 + Math.cos(step + foot * Math.PI / 2)) * 1.8 * mount * (1 - stand),
   }));
   return { x, y, feet, ...fixedArms({ x, y }, grips) };
 }

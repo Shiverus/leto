@@ -1,4 +1,4 @@
-import { BoyPose, fixedArms } from './boy-pose.js';
+import { BoyPose } from './boy-pose.js';
 
 const APPROACH_TIME = 300;
 const STROKE_TIME = 650;
@@ -27,19 +27,19 @@ export class CatPet {
     }
     const x = lerp(this.exit.x, stance.x, crouch);
     const footY = lerp(this.exit.y, stance.y, crouch);
-    const y = footY - lerp(6, 4.5, crouch);
-    const lean = Math.sign(prop.x - stance.x) * crouch * 2;
+    const y = footY - lerp(6, stance.y > prop.y ? 5.6 : 4.3, crouch);
+    const lean = Math.sign(prop.x - stance.x) * crouch * 2.25;
     const handIndex = stance.facing === 'left' ? 0 : 1;
     const t = this.phase === 'pet' ? this.elapsed % STROKE_TIME / STROKE_TIME : 0;
-    const petX = prop.x + Math.sign(stance.x - prop.x) * 4 + Math.sin(t * Math.PI * 2) * 2;
-    const petY = prop.y - (prop.pose === 'sit' || prop.pose === 'groom' ? 9 : 4) - 3 * (1 - Math.sin(t * Math.PI));
-    const grips = [-1, 1].map((side, i) => {
-      const rest = { x: x + lean + side * 5, y: y + 1 };
+    const petX = prop.x + Math.sign(stance.x - prop.x) * (prop.footprint[0] / 2 - 2) + Math.sin(t * Math.PI * 2) * 1.6;
+    const petY = prop.y - (prop.pose === 'sit' || prop.pose === 'groom' ? 8 : 4) - 1.2 * (1 - Math.sin(t * Math.PI));
+    const hands = [-1, 1].map((side, i) => {
+      const rest = { x: x + lean + side * 4, y };
       return i === handIndex ? { x: lerp(rest.x, petX, crouch), y: lerp(rest.y, petY, crouch) } : rest;
     });
     const feet = [-1, 1].map((side) => ({ x: x + side * lerp(2, 3, crouch), y: footY }));
-    const knees = [-1, 1].map((side) => ({ x: x + side * (2 + crouch * 3), y: footY - lerp(3, 2, crouch) }));
-    this.pose.draw({ x, y, lean, feet, knees, ...fixedArms({ x, y }, grips, lean), facing: stance.facing, depth: Math.max(footY, prop.y) + 0.5 });
+    const knees = [-1, 1].map((side) => ({ x: x + side * (2 + crouch * 2), y: footY - lerp(3, 2, crouch) }));
+    this.pose.draw({ x, y, lean, feet, knees, hands, facing: stance.facing, depth: Math.max(footY, prop.y) + 0.5 });
     this.scene.player.body.reset(x, footY);
   }
 

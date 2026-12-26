@@ -1,6 +1,11 @@
 import { BoyPose } from './boy-pose.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
+const sides = [-1, 1];
+
+function slideFeet(x, y, seated) {
+  return sides.map((side) => ({ x: x + side * 2 + 3.5 * seated, y: y + 6 - (side > 0 ? 3 : 2.5) * seated }));
+}
 
 export function findSlideTarget(location, player) {
   let nearest;
@@ -48,7 +53,6 @@ export class SlideRide {
     let facing = side === 'ladder' ? 'up' : 'left';
     let hands;
     let feet;
-    let bend = 0;
     let lean = 0;
     let smile = false;
     if (this.phase === 'approach') {
@@ -56,32 +60,31 @@ export class SlideRide {
       x = lerp(this.origin.x, side === 'ladder' ? ladderX : bottomX, t);
       y = lerp(this.origin.y, side === 'ladder' ? ladderY : bottomY, t) - 6;
       const stride = Math.sin(t * Math.PI * 4) * 3;
-      feet = [{ x: x - 2, y: y + 6 + stride }, { x: x + 2, y: y + 6 - stride }];
+      feet = sides.map((s) => ({ x: x + s * 2, y: y + 6 - Math.max(0, stride * s) }));
       hands = [{ x: x - 5, y: y + stride }, { x: x + 5, y: y - stride }];
     } else if (this.phase === 'climb') {
       const t = Math.min(1, this.elapsed / 1200);
       const stride = Math.sin(t * Math.PI * 10);
       x = lerp(ladderX, topX, t);
       y = lerp(ladderY, topY, t) - 6;
-      hands = [-1, 1].map((s) => ({ x: x + s * 5, y: y - 15 + stride * s * 3 }));
-      feet = [-1, 1].map((s) => ({ x: x + s * 3, y: y + 6 + stride * s * 3 }));
+      hands = sides.map((s) => ({ x: x + s * 5, y: y - 10 + stride * s * 1.5 }));
+      feet = sides.map((s) => ({ x: x + s * 2, y: y + 6 - (1 + stride * s) * 1.6 }));
     } else if (this.phase === 'platform') {
       const t = Math.min(1, this.elapsed / 430);
       x = lerp(topX, slopeX, t);
       y = topY - 6;
       facing = 'right';
-      const step = Math.sin(t * Math.PI * 4) * 4;
-      feet = [{ x: x - step, y: y + 6 }, { x: x + step, y: y + 5 }];
+      const step = Math.sin(t * Math.PI * 4) * 2.3;
+      feet = sides.map((s) => ({ x: x + s * 2 - s * step, y: y + 5 - Math.max(0, step * s) }));
       hands = [{ x: x - 4 + step, y: y }, { x: x + 4 - step, y: y }];
     } else if (this.phase === 'seat') {
       const t = Math.min(1, this.elapsed / 250);
       x = slopeX;
       y = lerp(topY - 6, topY - 1, t);
       facing = 'down';
-      bend = t * 2;
-      lean = -t * 2;
-      feet = [{ x: x + t * 6, y: y + 5 }, { x: x + 2 + t * 6, y: y + 4 }];
-      hands = [{ x: x - 5 - t * 2, y: y - t * 12 }, { x: x + 5 + t * 2, y: y - t * 12 }];
+      lean = -t * 2.6;
+      feet = slideFeet(x, y, t);
+      hands = sides.map((s) => ({ x: x + lean + s * 5, y: y - t * 10 }));
     } else if (this.phase === 'attempt') {
       const t = Math.min(1, this.elapsed / 870);
       const stride = Math.sin(t * Math.PI * 6);
@@ -89,7 +92,7 @@ export class SlideRide {
       x = lerp(bottomX, bottomX - 17, t);
       y = lerp(bottomY - 6, bottomY - 24, t) - Math.abs(stride) * 2;
       lean = -2;
-      feet = [{ x: x + stride * 4, y: y + 6 }, { x: x - stride * 4, y: y + 5 }];
+      feet = sides.map((s) => ({ x: x + s * 2 - stride * s * 2.3, y: y + 5 - Math.max(0, stride * s * 2) }));
       hands = [{ x: x - 5, y: y - 4 - stride * 3 }, { x: x + 4, y: y - 4 + stride * 3 }];
     } else if (this.phase === 'slide' || this.phase === 'slip') {
       const slipping = this.phase === 'slip';
@@ -99,18 +102,18 @@ export class SlideRide {
       y = lerp(slipping ? bottomY - 24 : topY - 1, bottomY - 3, progress);
       facing = 'down';
       smile = !slipping;
-      bend = 2;
-      lean = -3;
-      feet = [{ x: x + 6, y: y + 4 }, { x: x + 9, y: y + 3 }];
-      hands = [{ x: x - 8, y: y - 12 }, { x: x + 6, y: y - 13 }];
+      lean = -2.6;
+      feet = slideFeet(x, y, 1);
+      hands = sides.map((s) => ({ x: x + lean + s * 5, y: y - 10 }));
     } else {
       const t = Math.min(1, this.elapsed / 260);
       x = bottomX + t * 3;
       y = bottomY - 3 - t * 3;
       facing = 'down';
-      feet = [{ x: x + 6 * (1 - t) - 2, y: y + 5 }, { x: x + 8 * (1 - t) + 2, y: y + 6 }];
+      lean = -2.6 * (1 - t);
+      feet = slideFeet(x, y, 1 - t);
     }
-    this.pose.draw({ x, y, depth: prop.y + 1, facing, hands, feet, bend, lean, smile });
+    this.pose.draw({ x, y, depth: prop.y + 1, facing, hands, feet, lean, smile });
     this.scene.player.body.reset(x, y + 6);
   }
 

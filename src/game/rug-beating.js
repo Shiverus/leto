@@ -1,4 +1,4 @@
-import { BoyPose, fixedArms, pixelLine } from './boy-pose.js';
+import { BoyPose, pixelLine } from './boy-pose.js';
 import { RUG_TOOLS, rugReactionInterval } from '../world/rug.js';
 
 const APPROACH = 300;
@@ -170,21 +170,24 @@ export class RugBeating {
       flinch = reactionPulse(this.elapsed, 145, 300) + reactionPulse(this.elapsed, 490, 380);
     }
     const { angle, drive } = this.phase === 'beat' ? swingFrame(this.elapsed) : { angle: 0.58, drive: 0 };
-    const y = footY - 6 - 1.4 * drive + flinch * 3;
-    const lean = flinch * 3;
-    const toolGrip = { x: x + 5 - drive * 2, y: y - 4 - drive * 7 };
+    const y = footY - 6 + drive + flinch * 3;
+    const lean = drive + flinch * 3;
+    let toolGrip = { x: x + 5 - drive * 2, y: y - 4 - drive * 7 };
     let freeGrip = { x: x - 5, y: y + 1 };
     if (breathing) freeGrip = { x: x + 2 + lean, y: y - 11 };
     else if (this.tool === 'spade') {
-      freeGrip = { x: toolGrip.x + Math.cos(angle) * 3 - 1, y: toolGrip.y + Math.sin(angle) * 3 };
+      const dx = Math.cos(angle) * 2;
+      const dy = Math.sin(angle) * 2;
+      const center = { x: x + lean + 1.25, y: y - 4 - drive * 5 };
+      toolGrip = { x: center.x + dx, y: center.y + dy };
+      freeGrip = { x: center.x - dx, y: center.y - dy };
     }
-    const arms = fixedArms({ x, y }, [freeGrip, toolGrip], lean);
     const depth = footY + 0.5;
     const facing = breathing ? 'right' : this.phase === 'return' ? 'down' : 'up';
-    const feet = [{ x: x - 2, y: footY - step }, { x: x + 2, y: footY + step }];
-    this.pose.draw({ x, y, depth, facing, lean, feet, ...arms });
+    const feet = [{ x: x - 2, y: footY - Math.max(0, step) }, { x: x + 2, y: footY + Math.min(0, step) }];
+    const rig = this.pose.draw({ x, y, depth, facing, lean, feet, hands: [freeGrip, toolGrip] });
     this.toolArt.clear().setDepth(depth - 0.1);
-    drawTool(this.toolArt, arms.hands[1], angle, this.tool);
+    drawTool(this.toolArt, rig.hands[1], angle, this.tool);
     this.breathArt.clear().setDepth(depth + 0.1);
     if (flinch > 0) {
       const spread = this.phase === 'sneeze' ? 10 : 5;

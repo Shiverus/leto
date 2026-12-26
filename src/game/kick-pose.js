@@ -1,4 +1,5 @@
 import { FACING_VECTORS } from '../world/interaction.js';
+import { LEG_SEGMENT, fixedLimb } from './boy-pose.js';
 
 export const KICK_DURATION = 280;
 export const KICK_IMPACT = 170;
@@ -19,11 +20,14 @@ function pixelLine(ctx, x1, y1, x2, y2, color, width) {
 }
 
 function drawLeg(ctx, hipX, hipY, footX, footY, shoeDirection) {
-  pixelLine(ctx, hipX - 1, hipY, footX - 1, footY - 1, '#4a3426', 3);
-  pixelLine(ctx, hipX, hipY, footX, footY - 1, '#d8a578', 1);
+  const hip = { x: hipX, y: hipY };
+  const { joint: knee, end: foot } = fixedLimb(hip, { x: footX, y: footY }, LEG_SEGMENT, shoeDirection === 'left' ? 1 : -1);
+  pixelLine(ctx, hip.x - 1, hip.y, knee.x - 1, knee.y, '#4a3426', 3);
+  pixelLine(ctx, knee.x - 1, knee.y, foot.x - 1, foot.y - 1, '#4a3426', 3);
+  pixelLine(ctx, knee.x, knee.y, foot.x, foot.y - 1, '#d8a578', 1);
   const toe = FACING_VECTORS[shoeDirection].x;
-  const shoeX = Math.round(footX - (toe < 0 ? 3 : 1));
-  const shoeY = Math.round(footY - 1);
+  const shoeX = Math.round(foot.x - (toe < 0 ? 3 : 1));
+  const shoeY = Math.round(foot.y - 1);
   ctx.fillStyle = '#4b3225';
   ctx.fillRect(shoeX, shoeY, toe === 0 ? 3 : 5, 3);
   ctx.fillStyle = '#a47d52';

@@ -143,7 +143,7 @@ export class CarouselRide {
     this.pose.setVisible(!fast);
     if (!fast) {
       this.pose.draw({
-        x, y, depth: this.seatPosition.y + 0.2, facing: 'down', bend: reach * 2,
+        x, y, depth: this.seatPosition.y + 0.2, facing: 'down', lean: reach * 1.5,
         hands: [-1, 1].map((side) => ({ x: x + side * 5, y: y - reach * 10 })),
         feet: [-1, 1].map((side) => ({ x: x + side * 3, y: y + 6 - reach * 2 })),
       });

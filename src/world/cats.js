@@ -166,7 +166,7 @@ export function findCatTarget(location, player) {
   let best = 28;
   for (const prop of location.props ?? []) {
     if (prop.kind !== 'cat' || Math.hypot(prop.x - player.x, prop.y - player.y) > 28) continue;
-    const offset = prop.footprint[0] / 2 + 9;
+    const offset = prop.footprint[0] / 2 + 6;
     const stances = [
       { x: prop.x - offset, y: prop.y, facing: 'right' },
       { x: prop.x + offset, y: prop.y, facing: 'left' },

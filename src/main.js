@@ -169,6 +169,7 @@ new Phaser.Game({
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {
   window.__LETO_DEBUG__ = {
     snapshot: () => currentScene?.snapshot(),
+    poseJoints: () => currentScene?.playground?.pose?.joints,
     windFrame: (id) => currentScene?.wind?.entries.get(id)?.sprite.frame.name,
     positionPlayer: (x, y) => {
       if (!currentScene) return;

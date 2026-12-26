@@ -36,7 +36,7 @@ export class SwingRide {
   draw() {
     const { prop } = this.target;
     const projection = swingProjection(this.motion.angle);
-    const { depth, rotation, scale } = projection;
+    const { depth, rotation } = projection;
     const seatX = this.x + projection.x;
     const seatY = this.pivot + projection.y;
     const chairDepth = prop.y + (depth >= 0 ? 1 : -0.5);
@@ -66,7 +66,6 @@ export class SwingRide {
     let y = seatY - 2 * radialY;
     let reach = 1;
     let bodyRotation = rotation;
-    let bodyScale = scale;
     if (this.phase === 'jump' || this.phase === 'dismount') {
       const t = Math.min(1, this.elapsed / 420);
       const progress = this.phase === 'jump' ? t : 1 - t;
@@ -74,17 +73,14 @@ export class SwingRide {
       y = lerp(this.exit.y - 6, y, progress) - Math.sin(Math.PI * progress) * 8;
       reach = progress;
       bodyRotation = 0;
-      bodyScale = 1;
     }
     // Pumping forward extends both legs; pumping backward tucks the knees.
     // With neither key held the feet dangle even while the swing coasts.
-    const leg = this.input > 0 ? 9 : this.input < 0 ? 2 : 5;
+    const leg = this.input > 0 ? 6 : this.input < 0 ? 2.5 : 4.5;
     const feet = [-1, 1].map((side) => ({ x: x + side * (this.input > 0 ? 3 : 2), y: y + lerp(6, leg, reach) }));
     const hands = [-1, 1].map((side) => ({ x: x + side * lerp(5, 7, reach), y: y - 10 * reach }));
-    this.pose.draw({ x, y, facing: 'down', depth: prop.y + 1.2, hands, feet, bend: reach * 2,
-      verticalScale: bodyScale, rotation: bodyRotation });
-    this.scene.player.body.reset(x - Math.sin(bodyRotation) * 6 * bodyScale,
-      y + Math.cos(bodyRotation) * 6 * bodyScale);
+    this.pose.draw({ x, y, facing: 'down', depth: prop.y + 1.2, hands, feet, rotation: bodyRotation });
+    this.scene.player.body.reset(x - Math.sin(bodyRotation) * 6, y + Math.cos(bodyRotation) * 6);
     this.seatPosition = { x: seatX, y: seatY };
     this.poseRotation = bodyRotation;
   }

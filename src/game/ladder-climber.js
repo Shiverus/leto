@@ -1,4 +1,4 @@
-import { BoyPose, fixedArms } from './boy-pose.js';
+import { BoyPose } from './boy-pose.js';
 
 const LEFT = -32;
 const RIGHT = 29;
@@ -48,13 +48,13 @@ export class LadderClimber {
     const rings = this.phase === 'rings';
     const hands = [-1, 1].map((side) => ({
       x: x + side * (bar ? 6 : rings ? 7 : 5),
-      y: y + lerp(1, sliding ? -4 : -13 + Math.sin(this.cycle + side * Math.PI / 2) * 3, reach),
+      y: y + lerp(0, sliding ? -4 : -10 + Math.sin(this.cycle + side * Math.PI / 2) * 1.5, reach),
     }));
     const feet = [-1, 1].map((side) => ({
       x: x + side * (sliding ? 4 : 2),
-      y: y + 6 - (1 + Math.sin(this.cycle + side * Math.PI / 2)) * 2 * reach,
+      y: y + 6 - (1 + Math.sin(this.cycle + side * Math.PI / 2)) * 1.5 * reach,
     }));
-    this.pose.draw({ x, y, feet, lean: this.lean, ...fixedArms({ x, y }, hands, this.lean), facing: sliding ? 'down' : 'up', depth: prop.y + 1 });
+    this.pose.draw({ x, y, feet, hands, lean: this.lean, facing: sliding ? 'down' : 'up', depth: prop.y + 1 });
     this.scene.player.body.reset(x, y + 6);
   }
 
