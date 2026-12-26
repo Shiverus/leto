@@ -188,7 +188,7 @@ const perimeterProps = [
     const count = Math.floor(bed.width / 110);
     return Array.from({ length: count }, (_, i) => place(
       `entry-flowers-${index + 1}-${i + 1}`, ['flowers-a', 'flowers-b', 'flowers-c'][(index + i) % 3],
-      bed.x + bed.width * (i + 0.5) / count, bed.y + 33, [96, 16], { shadow: false },
+      bed.x + bed.width * (i + 0.5) / count, bed.y + bed.height, [96, 16], { shadow: false },
     ));
   }),
   place('bicycle', 'bike', 1436, 327, [34, 8]),

@@ -152,6 +152,37 @@ function drawMeadow(ctx, { x, y, width, height }) {
   }
 }
 
+function plantEntranceFlowers(ctx, { x, y, width, height }) {
+  const petals = ['#f3e3b6', '#e8c061', '#f2a092', '#ce796c', '#cda4be'];
+  let seed = x;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  // Jitter the clumps so the beds read as planted flowers at game scale.
+  for (let row = 10; row < height - 12; row += 7) {
+    for (let column = 9; column < width - 8; column += 7) {
+      if (random() < 0.1) continue;
+      const px = x + column + Math.floor(random() * 7) - 3;
+      const py = y + row + Math.floor(random() * 7) - 3;
+      const stem = 2 + Math.floor(random() * 4);
+      ctx.fillStyle = '#536839';
+      ctx.fillRect(px, py - stem, 1, stem + 1);
+      ctx.fillRect(px - 2, py - 1, 5, 2);
+      ctx.fillStyle = '#98a05b';
+      ctx.fillRect(px - 2, py - 2, 2, 1);
+      ctx.fillRect(px + 1, py, 2, 1);
+      const top = py - stem;
+      ctx.fillStyle = petals[Math.floor(random() * petals.length)];
+      ctx.fillRect(px - 1, top, 3, 2);
+      ctx.fillRect(px, top - 1, 1, 4);
+      if (stem >= 4) ctx.fillRect(px - 2, top + 1, 5, 1);
+      ctx.fillStyle = '#b9874a';
+      ctx.fillRect(px, top, 1, 1);
+    }
+  }
+}
+
 function drawEntranceBeds(ctx, beds, grass) {
   for (const { x, y, width, height } of beds) {
     ctx.fillStyle = '#918970';
@@ -160,8 +191,11 @@ function drawEntranceBeds(ctx, beds, grass) {
     ctx.fillRect(x + 1, y + 1, width - 2, height - 2);
     ctx.fillStyle = grass;
     ctx.fillRect(x + 3, y + 3, width - 6, height - 6);
+    ctx.fillStyle = 'rgba(108, 77, 46, 0.19)';
+    ctx.fillRect(x + 3, y + 3, width - 6, height - 6);
     ctx.fillStyle = '#ad966c';
     ctx.fillRect(x + 2, y + height - 3, width - 4, 2);
+    plantEntranceFlowers(ctx, { x, y, width, height });
   }
 }
 

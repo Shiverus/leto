@@ -50,7 +50,7 @@ test('the courtyard contains the planned equipment and vegetation', () => {
   }
 });
 
-test('entrance lawns extend from the facade to the original road, with benches and bins beside each path', () => {
+test('entrance flower beds reach the original road, with benches and bins beside each path', () => {
   assert.deepEqual(yard.road, { x: 736, y: 314, width: 1024, height: 932, radius: 88 });
   const house = yard.buildings.find(({ id }) => id === 'north-house');
   const bins = yard.props.filter(({ id }) => id.startsWith('entry-bin-'));
@@ -69,6 +69,12 @@ test('entrance lawns extend from the facade to the original road, with benches a
     assert.equal(bin.x, leftBench.x);
     assert.ok(bin.y - bin.footprint[1] > leftBench.y);
     assert.ok(!yard.entranceBeds.some((bed) => entrance.x > bed.x && entrance.x < bed.x + bed.width));
+  }
+  const fences = yard.props.filter(({ id }) => id.startsWith('entry-flowers-'));
+  for (const bed of yard.entranceBeds) {
+    const border = fences.filter(({ x }) => x > bed.x && x < bed.x + bed.width);
+    assert.ok(border.length > 0, bed.id);
+    assert.ok(border.every(({ y }) => y === bed.y + bed.height), bed.id);
   }
 });
 
