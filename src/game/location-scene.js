@@ -25,7 +25,7 @@ import { findHopscotchTarget, Hopscotch } from './hopscotch.js';
 import { YardCats, findCatTarget } from '../world/cats.js';
 import { CatPet } from './cat-pet.js';
 import { advancePullupFatigue } from '../world/pullup-motion.js';
-import { dizzyMovement } from '../world/swing-motion.js';
+import { dizzyCameraRoll, dizzyMovement } from '../world/swing-motion.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui, playerState) {
@@ -98,9 +98,19 @@ export class LocationScene extends Phaser.Scene {
     // Arcade keeps sub-pixel precision. Only the camera and render-only shadow
     // are snapped, after physics has applied the movement for this frame.
     const cameraTarget = this.playground?.cameraTarget ?? player;
+    const rotation = dizzyCameraRoll(this.playerState.dizzyRemaining);
+    const cosine = Math.cos(rotation);
+    const sine = Math.abs(Math.sin(rotation));
+    const rotatedWidth = camera.width * cosine + camera.height * sine;
+    const rotatedHeight = camera.height * cosine + camera.width * sine;
+    // Fit the rotated view inside the map, even in a room the size of the viewport.
+    const zoom = Math.max(1, rotatedWidth / location.size.width, rotatedHeight / location.size.height);
+    const halfWidth = Math.min(location.size.width, rotatedWidth / zoom) / 2;
+    const halfHeight = Math.min(location.size.height, rotatedHeight / zoom) / 2;
+    camera.setRotation(rotation).setZoom(zoom);
     camera.setScroll(
-      Math.round(camera.clampX(cameraTarget.x - camera.width / 2)),
-      Math.round(camera.clampY(cameraTarget.y - camera.height / 2)),
+      Phaser.Math.Clamp(Math.round(cameraTarget.x), halfWidth, location.size.width - halfWidth) - camera.width / 2,
+      Phaser.Math.Clamp(Math.round(cameraTarget.y), halfHeight, location.size.height - halfHeight) - camera.height / 2,
     );
     shadow.setPosition(Math.round(player.x), Math.round(player.y) - 2);
     if (location.key === 'yard') player.setDepth(this.onCellar ? 855 : player.y + 0.5);
@@ -423,7 +433,7 @@ export class LocationScene extends Phaser.Scene {
       leafBursts: this.leafBursts.length,
       cutNettles: (this.location.props ?? []).filter((prop) => prop.cuttable && isNettleCut(prop.id)).map(({ id }) => id),
       cutNettlePatches: (this.location.props ?? []).filter((prop) => prop.cuttable && this.children.getByName(`nettle-patch-${prop.id}`)).map(({ id }) => id),
-      camera: { x: this.cameras.main.scrollX, y: this.cameras.main.scrollY },
+      camera: { x: this.cameras.main.scrollX, y: this.cameras.main.scrollY, rotation: this.cameras.main.rotation },
       paused: this.paused,
       occludedTrees: [...this.treeSprites.entries()]
         .filter(([, tree]) => tree.alpha < 1)

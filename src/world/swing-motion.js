@@ -37,9 +37,19 @@ export function advanceSwingMotion(motion, vertical, delta, braking = false) {
   return motion;
 }
 
+function dizzinessSway(remaining) {
+  if (remaining <= 0) return 0;
+  const elapsed = DIZZINESS_DURATION - remaining;
+  return Math.sin(elapsed / 220) * Math.min(1, remaining / 500);
+}
+
+export function dizzyCameraRoll(remaining) {
+  return dizzinessSway(remaining) * Math.PI / 60;
+}
+
 export function dizzyMovement(velocity, remaining) {
   if (remaining <= 0) return velocity;
-  const angle = Math.sin((DIZZINESS_DURATION - remaining) / 220) * 0.19;
+  const angle = dizzinessSway(remaining) * 0.38;
   return {
     x: velocity.x * Math.cos(angle) - velocity.y * Math.sin(angle),
     y: velocity.x * Math.sin(angle) + velocity.y * Math.cos(angle),

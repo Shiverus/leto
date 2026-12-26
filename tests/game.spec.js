@@ -721,14 +721,28 @@ test('swing requires pumping, rotates in an oblique plane, and causes dizziness 
   expect((await fetchState(page)).dizzyRemaining).toBeGreaterThan(14_000);
   await position(1000, 350);
   await page.keyboard.down('ArrowRight');
-  await expect.poll(async () => Math.abs((await fetchState(page)).player.y - 350)).toBeGreaterThan(1);
+  const swaying = await page.evaluate(async () => {
+    const frames = [];
+    const end = performance.now() + 1700;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      const { camera, player } = window.__LETO_DEBUG__.snapshot();
+      frames.push({ rotation: camera.rotation, y: player.y });
+    }
+    return frames;
+  });
   await page.keyboard.up('ArrowRight');
+  expect(Math.max(...swaying.map(({ y }) => y)) - Math.min(...swaying.map(({ y }) => y))).toBeGreaterThan(10);
+  expect(Math.max(...swaying.map(({ rotation }) => rotation))).toBeGreaterThan(0.045);
+  expect(Math.min(...swaying.map(({ rotation }) => rotation))).toBeLessThan(-0.045);
   await position(981, 496);
   await expect(page.locator('#interaction')).toContainText('качели');
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ seat: 1, phase: 'ride' });
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
+  await expect.poll(async () => (await fetchState(page)).dizzyRemaining, { timeout: 16_000 }).toBe(0);
+  expect((await fetchState(page)).camera.rotation).toBe(0);
 });
 
 test('carousel rotates the nearest seat with the rider, accelerates with Q and fades motion lines naturally', async ({ page }) => {

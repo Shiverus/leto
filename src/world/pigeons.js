@@ -43,8 +43,21 @@ const LANDING = 650;
 const FLIGHT_SPEED = 260;
 
 export function loftInView(loft, camera) {
-  return overlaps({ x: loft.x, y: loft.y, width: loft.displayWidth, height: loft.displayHeight },
-    { x: camera.scrollX, y: camera.scrollY, width: camera.width, height: camera.height });
+  const { rotation = 0, zoom = 1 } = camera;
+  const viewX = camera.width / (2 * zoom);
+  const viewY = camera.height / (2 * zoom);
+  const loftX = loft.displayWidth / 2;
+  const loftY = loft.displayHeight / 2;
+  const dx = loft.x + loftX - (camera.scrollX + camera.width / 2);
+  const dy = loft.y + loftY - (camera.scrollY + camera.height / 2);
+  const cosine = Math.cos(rotation);
+  const sine = Math.sin(rotation);
+  const skew = Math.abs(sine);
+  // Test both rectangles' axes so a loft still visible in a rolled corner counts.
+  return Math.abs(dx) < loftX + viewX * cosine + viewY * skew
+    && Math.abs(dy) < loftY + viewY * cosine + viewX * skew
+    && Math.abs(dx * cosine - dy * sine) < viewX + loftX * cosine + loftY * skew
+    && Math.abs(dx * sine + dy * cosine) < viewY + loftY * cosine + loftX * skew;
 }
 
 export function planPigeonFlight(start, end, index) {

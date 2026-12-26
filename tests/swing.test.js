@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { advanceSwingMotion, createSwingMotion, dizzyMovement, swingProjection } from '../src/world/swing-motion.js';
+import { advanceSwingMotion, createSwingMotion, DIZZINESS_DURATION, dizzyCameraRoll, dizzyMovement, swingProjection } from '../src/world/swing-motion.js';
 
 const motion = createSwingMotion;
 
@@ -41,4 +41,16 @@ test('five consecutive rotations are possible, and dizziness preserves walking s
     assert.ok(Math.abs(Math.hypot(skewed.x, skewed.y) - Math.hypot(velocity.x, velocity.y)) < 1e-8);
     assert.deepEqual(dizzyMovement(velocity, 0), velocity);
   }
+});
+
+test('dizziness doubles the lateral sway and rolls the camera in both directions', () => {
+  for (const direction of [-1, 1]) {
+    const phase = direction === 1 ? Math.PI / 2 : 3 * Math.PI / 2;
+    const remaining = DIZZINESS_DURATION - phase * 220;
+    const skewed = dizzyMovement({ x: 60, y: 0 }, remaining);
+    assert.ok(Math.abs(Math.atan2(skewed.y, skewed.x) - direction * 0.38) < 1e-8);
+    assert.ok(Math.abs(dizzyCameraRoll(remaining) - direction * Math.PI / 60) < 1e-8);
+  }
+  assert.equal(dizzyCameraRoll(DIZZINESS_DURATION), 0);
+  assert.equal(dizzyCameraRoll(0), 0);
 });

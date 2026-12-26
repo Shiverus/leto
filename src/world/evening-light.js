@@ -13,6 +13,8 @@ uniform sampler2D uMainSampler;
 uniform sampler2D uNoise;
 uniform sampler2D uShade;
 uniform vec2 uOrigin;
+uniform vec2 uWorldX;
+uniform vec2 uWorldY;
 uniform vec2 uView;
 uniform vec2 uMapSize;
 uniform float uTime;
@@ -29,8 +31,9 @@ void main() {
     vec2 uv = outTexCoord;
     // Phaser's filtered framebuffer is flipped vertically. Convert to
     // top-left world coordinates before sampling the spatial lighting.
-    vec2 px = vec2(uv.x, 1.0 - uv.y) * uView;
-    vec2 p = uOrigin + px;
+    vec2 screen = vec2(uv.x, 1.0 - uv.y);
+    vec2 px = screen * uView;
+    vec2 p = uOrigin + screen.x * uWorldX + screen.y * uWorldY;
     vec3 src = texture2D(uMainSampler, uv).rgb;
     float y = luminance(src);
     vec2 motion = vec2(sin(uTime * 0.83 + p.y * 0.031), cos(uTime * 0.52 + p.x * 0.018));
@@ -94,7 +97,12 @@ class EveningNode extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
     const program = this.programManager;
     program.setUniform('uNoise', 1);
     program.setUniform('uShade', 2);
-    program.setUniform('uOrigin', [camera.scrollX, camera.scrollY]);
+    const topLeft = camera.getWorldPoint(camera.x, camera.y);
+    const topRight = camera.getWorldPoint(camera.x + camera.width, camera.y);
+    const bottomLeft = camera.getWorldPoint(camera.x, camera.y + camera.height);
+    program.setUniform('uOrigin', [topLeft.x, topLeft.y]);
+    program.setUniform('uWorldX', [topRight.x - topLeft.x, topRight.y - topLeft.y]);
+    program.setUniform('uWorldY', [bottomLeft.x - topLeft.x, bottomLeft.y - topLeft.y]);
     program.setUniform('uView', [drawingContext.width, drawingContext.height]);
     program.setUniform('uMapSize', controller.mapSize);
     program.setUniform('uTime', camera.scene.time.now / 1000);
