@@ -276,6 +276,32 @@ test('a facing, equipped hero cuts only the nearest nettle with three to six aut
 const ballState = async (page) => (await fetchState(page)).balls[0];
 const positionPlayer = (page, x, y) => page.evaluate(([px, py]) => window.__LETO_DEBUG__.positionPlayer(px, py), [x, y]);
 
+test('wind changes plant and laundry frames while the player stays still', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  for (const [point, ids] of [
+    [[1530, 350], ['entrance-bed-two-three', 'entry-flowers-3-1']],
+    [[1320, 980], ['tree-6', 'lilac-four', 'clothesline', 'flower-garden', 'meadow-flowers']],
+    [[1580, 854], ['power-nettle-3']],
+  ]) {
+    await positionPlayer(page, ...point);
+    const frames = await page.evaluate(async (ids) => {
+      const frames = ids.map(() => new Set());
+      const end = performance.now() + 3200;
+      while (performance.now() < end) {
+        await new Promise(requestAnimationFrame);
+        ids.forEach((id, index) => frames[index].add(window.__LETO_DEBUG__.windFrame(id)));
+      }
+      return frames.map((values) => values.size);
+    }, ids);
+    expect(Math.min(...frames), JSON.stringify({ ids, frames })).toBeGreaterThan(1);
+    expect((await fetchState(page)).player).toEqual({ x: point[0], y: point[1] });
+  }
+  expect(errors).toEqual([]);
+});
+
 test('rug beating uses both tools, interrupts for reactions and cleans after fifteen spade strikes', async ({ page }) => {
   test.setTimeout(45_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');

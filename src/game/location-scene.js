@@ -64,6 +64,7 @@ export class LocationScene extends Phaser.Scene {
     if (this.location.key === 'yard') resetPigeons();
     const art = drawLocation(this, this.location);
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls } = art);
+    this.wind = art.wind;
     const collision = this.physics.add.staticGroup();
 
     this.solidZones = new Map();
@@ -161,8 +162,10 @@ export class LocationScene extends Phaser.Scene {
       objects.sprite.destroy();
       objects.shadow.destroy();
       this.cuttableSprites.delete(id);
+      this.wind?.entries.delete(id);
     } else {
       updateNettleArt(nettle, objects);
+      this.wind?.addProp(nettle, objects.sprite);
       const bounds = activeSolids(this.location).find((solid) => solid.id === id);
       zone.setSize(bounds.width, bounds.height)
         .setPosition(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
@@ -344,6 +347,7 @@ export class LocationScene extends Phaser.Scene {
     this.pigeons.advance(this.player, delta, this.cameras.main);
     this.cats.advance(delta);
     this.rug?.advance(delta);
+    this.wind?.advance(delta, this.cameras.main);
     const action = this.gameInput.takeAction();
     if (this.playground) {
       const input = { ...this.gameInput.movement(), interact: this.gameInput.takeInteraction(), action };
@@ -462,7 +466,7 @@ export class LocationScene extends Phaser.Scene {
       facing: this.direction,
       swinging: Boolean(this.swing),
       nettleCutting: cutting ? { id: cutting, ...nettleDamage(cutting), stage: nettleStage(cutting),
-        frame: this.cuttableSprites.get(cutting)?.sprite.frame.name, width: this.solidZones.get(cutting)?.body.width } : null,
+        frame: this.wind?.entries.get(cutting)?.sourceFrame, width: this.solidZones.get(cutting)?.body.width } : null,
       kicking: this.kick ? { heel: this.kick.heel, direction: this.kick.launchDirection, pose: this.kick.sprite.texture.key } : null,
       eating: this.eating ? { direction: this.direction, elapsed: this.eating.elapsed } : null,
       truckRide: this.truckRide ? { id: this.truckRide.truck.id, angle: this.truckRide.steeringAngle } : null,

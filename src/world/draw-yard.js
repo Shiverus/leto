@@ -2,6 +2,7 @@ import { applyEveningLight, shadeKey } from './evening-light.js';
 import { getBallPosition, getPigeonPosition, isNettleCut } from './locations.js';
 import { hopscotchRows } from './hopscotch.js';
 import { updateNettleArt } from './nettle-effects.js';
+import { YardWind, windSheet } from './yard-wind.js';
 
 const art = import.meta.glob('../assets/yard/*.png', {
   eager: true, query: '?url', import: 'default',
@@ -129,7 +130,7 @@ function drawSandPad(ctx, { x, y, pad: [width, height] }, sand) {
   ctx.stroke();
 }
 
-function drawMeadow(ctx, { x, y, width, height }) {
+function drawMeadow(ctx, { x, y, width, height }, bloomShift = null) {
   // Small daisies and tufts spread differently across the fixed ground tile.
   let seed = 2002;
   const random = () => {
@@ -143,23 +144,25 @@ function drawMeadow(ctx, { x, y, width, height }) {
     for (let j = 0; j < 3 + (i % 4); j += 1) {
       const px = cx + Math.round((random() - 0.5) * 19);
       const py = cy + Math.round((random() - 0.5) * 12);
-      ctx.fillStyle = '#74894e';
-      ctx.fillRect(px, py, 1, 3);
-      ctx.fillRect(px + 1, py + 1, 2, 1);
-      ctx.fillStyle = '#acb86c';
-      ctx.fillRect(px - 1, py, 2, 1);
-      if (flowers) {
+      if (bloomShift === null) {
+        ctx.fillStyle = '#74894e';
+        ctx.fillRect(px, py, 1, 3);
+        ctx.fillRect(px + 1, py + 1, 2, 1);
+        ctx.fillStyle = '#acb86c';
+        ctx.fillRect(px - 1, py, 2, 1);
+      } else if (flowers) {
+        const bloomX = px + bloomShift;
         ctx.fillStyle = '#ece2b7';
-        ctx.fillRect(px - 1, py - 2, 3, 1);
-        ctx.fillRect(px, py - 3, 1, 3);
+        ctx.fillRect(bloomX - 1, py - 2, 3, 1);
+        ctx.fillRect(bloomX, py - 3, 1, 3);
         ctx.fillStyle = '#c8a75d';
-        ctx.fillRect(px, py - 2, 1, 1);
+        ctx.fillRect(bloomX, py - 2, 1, 1);
       }
     }
   }
 }
 
-function plantEntranceFlowers(ctx, { x, y, width, height }) {
+function plantEntranceFlowers(ctx, { x, y, width, height }, sway) {
   const petals = ['#f3e3b6', '#e8c061', '#f2a092', '#ce796c', '#cda4be'];
   let seed = x;
   const random = () => {
@@ -180,12 +183,17 @@ function plantEntranceFlowers(ctx, { x, y, width, height }) {
       ctx.fillRect(px - 2, py - 2, 2, 1);
       ctx.fillRect(px + 1, py, 2, 1);
       const top = py - stem;
+      const bloomX = px + sway;
+      if (sway) {
+        ctx.fillStyle = '#536839';
+        ctx.fillRect(bloomX, top, 1, Math.ceil(stem / 2));
+      }
       ctx.fillStyle = petals[Math.floor(random() * petals.length)];
-      ctx.fillRect(px - 1, top, 3, 2);
-      ctx.fillRect(px, top - 1, 1, 4);
-      if (stem >= 4) ctx.fillRect(px - 2, top + 1, 5, 1);
+      ctx.fillRect(bloomX - 1, top, 3, 2);
+      ctx.fillRect(bloomX, top - 1, 1, 4);
+      if (stem >= 4) ctx.fillRect(bloomX - 2, top + 1, 5, 1);
       ctx.fillStyle = '#b9874a';
-      ctx.fillRect(px, top, 1, 1);
+      ctx.fillRect(bloomX, top, 1, 1);
     }
   }
 }
@@ -202,7 +210,32 @@ function drawEntranceBeds(ctx, beds, grass) {
     ctx.fillRect(x + 3, y + 3, width - 6, height - 6);
     ctx.fillStyle = '#ad966c';
     ctx.fillRect(x + 2, y + height - 3, width - 4, 2);
-    plantEntranceFlowers(ctx, { x, y, width, height });
+  }
+}
+
+function drawGroundFlowers(scene, location, wind) {
+  const meadow = inset(location.courtyard, -5);
+  const key = windSheet(scene, 'wind-meadow-flowers', meadow.width, meadow.height, 1, (ctx, index, left) => {
+    ctx.translate(left - meadow.x, -meadow.y);
+    ctx.beginPath();
+    ctx.roundRect(meadow.x, meadow.y, meadow.width, meadow.height, meadow.radius);
+    ctx.clip();
+    drawMeadow(ctx, location.courtyard, index);
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const path of location.paths) drawFootpath(ctx, path, '#000');
+    for (const prop of location.props) {
+      if (prop.pad) drawSandPad(ctx, prop, '#000');
+    }
+  });
+  const flowers = scene.add.image(meadow.x, meadow.y, key, '0').setOrigin(0).setDepth(0.1);
+  wind.add('meadow-flowers', flowers, key, 1, meadow.x, meadow.y);
+  for (const bed of location.entranceBeds) {
+    const key = windSheet(scene, `wind-${bed.id}`, bed.width, bed.height, 1, (ctx, index, left) => {
+      ctx.translate(left - bed.x, -bed.y);
+      plantEntranceFlowers(ctx, bed, index);
+    });
+    const flowers = scene.add.image(bed.x, bed.y, key, '0').setOrigin(0).setDepth(0.1);
+    wind.add(bed.id, flowers, key, 1, bed.x, bed.y);
   }
 }
 
@@ -472,6 +505,8 @@ export function drawYard(scene, location) {
   if (!scene.textures.exists(groundKey)) createTerrain(scene, location);
   if (!scene.textures.exists(shadeKey)) createShadeMap(scene, location);
   scene.add.image(0, 0, groundKey).setOrigin(0).setDepth(0);
+  const wind = new YardWind(scene);
+  drawGroundFlowers(scene, location, wind);
   for (const building of location.buildings) {
     const { id, x, y, width, height, texture } = building;
     let key = textureKey(texture);
@@ -527,7 +562,8 @@ export function drawYard(scene, location) {
       cuttableSprites.set(id, objects);
     }
     if (kind === 'tree') treeSprites.set(id, sprite);
+    wind.addProp(prop, sprite);
   }
   applyEveningLight(scene, location);
-  return { cuttableSprites, treeSprites, balls, pigeons, loft };
+  return { cuttableSprites, treeSprites, balls, pigeons, loft, wind };
 }
