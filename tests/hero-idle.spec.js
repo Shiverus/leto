@@ -9,13 +9,13 @@ test('the boy breathes, blinks and plays one idle action while keeping his feet 
   const start = await snapshot(page);
   const frames = await page.evaluate(async () => {
     const seen = new Set();
-    while (window.__LETO_DEBUG__.snapshot().heroIdle.elapsed < 4300) {
+    while (window.__LETO_DEBUG__.snapshot().heroIdle.elapsed < 8900) {
       seen.add(window.__LETO_DEBUG__.snapshot().playerFrame);
       await new Promise(requestAnimationFrame);
     }
     return [...seen];
   });
-  expect(frames).toEqual(expect.arrayContaining([0, 16, 17]));
+  expect(frames).toEqual(expect.arrayContaining([0, 16, 17, 18]));
   expect((await snapshot(page)).player).toEqual(start.player);
 
   await page.waitForFunction(() => window.__LETO_DEBUG__.snapshot().heroIdle.poseVisible, null, { timeout: 85_000 });

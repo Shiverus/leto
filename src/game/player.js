@@ -11,11 +11,10 @@ const DIRECTION_COUNT = Object.keys(DIRECTIONS).length;
 const WALK_FRAMES = DIRECTION_COUNT * FRAMES_PER_DIRECTION;
 const IDLE_VARIANTS = 3;
 const SHEETS = [[EMPTY_TEXTURE, emptyWalkUrl], [STICK_TEXTURE, walkUrl]];
-const SHOULDERS = {
-  down: [[8, 11, 4], [15, 11, 4]],
-  left: [[10, 12, 8]],
-  right: [[11, 12, 7]],
-  up: [[9, 11, 4], [16, 11, 4]],
+const UPPER_BODY_ROWS = 13;
+const PROFILE_BELLY = {
+  left: [[11, 13], [10, 14], [10, 15]],
+  right: [[16, 14], [17, 15], [17, 16]],
 };
 const EYELIDS = {
   down: [[12, 8], [15, 8]],
@@ -34,6 +33,23 @@ function idleFrameIndex(row, variant) {
   return WALK_FRAMES + row * IDLE_VARIANTS + variant - 1;
 }
 
+function paintBreath(ctx, source, sourceY, x, y, direction, lift) {
+  // Lift the head and shoulders together, keeping the legs and feet anchored.
+  ctx.clearRect(x, y, FRAME_WIDTH, UPPER_BODY_ROWS);
+  ctx.drawImage(source, 0, sourceY + lift, FRAME_WIDTH, UPPER_BODY_ROWS, x, y, FRAME_WIDTH, UPPER_BODY_ROWS);
+
+  const belly = PROFILE_BELLY[direction];
+  if (!belly) return;
+  const outward = direction === 'left' ? -1 : 1;
+  // The belly fills out behind the existing outline, including a held stick.
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-over';
+  for (const [column, row] of belly) {
+    ctx.drawImage(source, column, sourceY + row, 1, 1, x + column + outward, y + row, 1, 1);
+  }
+  ctx.restore();
+}
+
 function paintIdleFrames(texture, source, direction, row) {
   const ctx = texture.getContext();
   const sourceY = row * FRAME_HEIGHT;
@@ -41,19 +57,14 @@ function paintIdleFrames(texture, source, direction, row) {
   for (let variant = 1; variant <= IDLE_VARIANTS; variant += 1) {
     const x = (variant - 1) * FRAME_WIDTH;
     ctx.drawImage(source, 0, sourceY, FRAME_WIDTH, FRAME_HEIGHT, x, y, FRAME_WIDTH, FRAME_HEIGHT);
-    if (variant & 1) {
-      // Lift the shirt at the shoulders by one pixel. The head and stance are fixed.
-      for (const [left, top, width] of SHOULDERS[direction]) {
-        ctx.clearRect(x + left, y + top, width, 2);
-        ctx.drawImage(source, left, sourceY + top + 1, width, 2, x + left, y + top, width, 2);
-      }
-    }
+    const lift = variant & 1;
+    if (lift) paintBreath(ctx, source, sourceY, x, y, direction, lift);
     if (variant & 2) {
       for (const [left, top] of EYELIDS[direction]) {
         ctx.fillStyle = '#b99273';
-        ctx.fillRect(x + left, y + top, 1, 1);
+        ctx.fillRect(x + left, y + top - lift, 1, 1);
         ctx.fillStyle = '#795441';
-        ctx.fillRect(x + left, y + top + 1, 1, 1);
+        ctx.fillRect(x + left, y + top + 1 - lift, 1, 1);
       }
     }
     texture.add(idleFrameIndex(row, variant), 0, x, y, FRAME_WIDTH, FRAME_HEIGHT);
