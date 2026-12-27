@@ -270,6 +270,12 @@ test('a facing, equipped hero cuts only the nearest nettle with three to six aut
     return states;
   });
   expect(frames.some((state) => state.swinging && state.cutNettles.length === 0)).toBe(true);
+  const swingFrames = frames.filter(({ swinging }) => swinging);
+  expect(swingFrames.every(({ playerVisible }) => !playerVisible)).toBe(true);
+  const shoulders = swingFrames.map(({ nettleCutting }) => nettleCutting.pose.shoulder.x);
+  expect(Math.max(...shoulders) - Math.min(...shoulders)).toBeGreaterThan(4);
+  expect(swingFrames.every(({ player }) => player.x === swingFrames[0].player.x && player.y === swingFrames[0].player.y)).toBe(true);
+  expect(frames.at(-1)).toMatchObject({ playerVisible: true, playerCollision: true, playerTexture: 'hero-walk-stick' });
   const strikes = new Map();
   for (const state of frames) {
     const cut = state.nettleCutting;
