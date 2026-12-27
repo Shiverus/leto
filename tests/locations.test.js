@@ -248,6 +248,14 @@ test('the power shed cache stays closed until its doorway nettle is fully cut', 
 
     strikeNettle(guard, () => 0);
     assert.equal(findYardObject(yard, door, looted), undefined);
+    for (const { id } of yard.props.filter(({ id }) => id.startsWith('power-nettle-') && id !== guard)) {
+      cutNettle(id);
+    }
+    const aroundDoor = scanYard();
+    for (const position of [{ x: 1547, y: 936 }, { x: 1585, y: 936 }, { x: 1566, y: 950 }]) {
+      assert.ok(aroundDoor.canReach(position.x, position.y));
+      assert.equal(findYardObject(yard, position, looted), undefined);
+    }
     cutNettle(guard);
     assert.ok(scanYard().canReach(door.x, door.y));
     assert.equal(findYardObject(yard, door, looted)?.prop.id, shed.id);
