@@ -1,20 +1,23 @@
+import { CELLAR_ART, cellarLockBox } from './cellar.js';
+
 export const PENALTY_SHOTS = 3;
 export const PENALTY_TIME = {
   intro: 650, opponent: 750, flight: 640, returning: 610, result: 2000, outro: 580,
 };
 
-const ART_WIDTH = 187;
-const ART_HEIGHT = 141;
 const VISIBLE_LEFT = 5;
 const VISIBLE_RIGHT = 176;
 const AIM_DISTANCE = 60;
 const MAX_ANGLE = Math.PI / 3;
-const BALL_RADIUS = 4.5;
+const BALL_RADIUS = 2.1;
+const START_SCALE = 0.34;
+const CONTROL_SPEED = 0.9;
+const OVERFLIGHT = { flight: 1120, returning: 900 };
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export function penaltyArena(cellar, viewportWidth) {
-  const left = Math.round(cellar.x - ART_WIDTH / 2);
-  const top = cellar.y - ART_HEIGHT;
+export function penaltyArena(cellar, viewportHeight) {
+  const left = Math.round(cellar.x - CELLAR_ART.width / 2);
+  const top = cellar.y - CELLAR_ART.height;
   // Edges and numbers are sampled from the chalk grid on yard/cellar.png.
   const columns = [80, 93, 108, 122];
   const rows = [91, 104, 117, 132];
@@ -22,15 +25,16 @@ export function penaltyArena(cellar, viewportWidth) {
   const sectors = numbers.flatMap((row, y) => row.map((points, x) => ({
     points, left: left + columns[x], right: left + columns[x + 1], top: top + rows[y], bottom: top + rows[y + 1],
   })));
-  const camera = {
-    x: left + (VISIBLE_LEFT + VISIBLE_RIGHT) / 2, y: cellar.y - 22,
-    zoomX: viewportWidth * 0.8 / (VISIBLE_RIGHT - VISIBLE_LEFT), zoomY: 0.88,
-  };
-  const ballY = cellar.y + 42;
+  const lock = cellarLockBox(cellar);
+  const goalTop = top + rows[0];
+  const goalBottom = top + rows.at(-1);
+  const camera = { x: (left + columns[0] + lock.right + 2) / 2, y: (goalTop + goalBottom) / 2 + 1.6,
+    zoom: viewportHeight / (goalBottom - goalTop + 6) };
+  const ballY = goalBottom + 2;
   return {
-    sectors, top: top + rows[0], bottom: top + rows.at(-1), ground: cellar.y - 1,
-    start: { x: left + (columns[0] + columns.at(-1)) / 2, y: ballY, ground: ballY + 7 * camera.zoomX / camera.zoomY },
-    camera, roof: top,
+    sectors, lock, top: goalTop, bottom: goalBottom, ground: goalBottom + 3,
+    start: { x: left + (columns[0] + columns.at(-1)) / 2, y: ballY, ground: ballY + 2.3 },
+    camera, roof: top, west: left + VISIBLE_LEFT, east: left + VISIBLE_RIGHT,
   };
 }
 
@@ -46,17 +50,19 @@ function diskArea(x, y, radius) {
   return Math.sign(x) * Math.sign(y) * (height * flat + arcArea(width, radius) - arcArea(flat, radius));
 }
 
-export function penaltySector(sectors, x, y, verticalStretch = 1) {
+function contactArea({ left, right, top, bottom }, x, y) {
+  const r = BALL_RADIUS;
+  if (x + r <= left || x - r >= right || y + r <= top || y - r >= bottom) return 0;
+  return diskArea(right - x, bottom - y, r) - diskArea(left - x, bottom - y, r)
+    - diskArea(right - x, top - y, r) + diskArea(left - x, top - y, r);
+}
+
+export function penaltySector(sectors, x, y) {
   let hit = null;
   let best = 1e-8;
   for (const sector of sectors) {
-    const { left, right, top, bottom, points } = sector;
-    const near = (top - y) / verticalStretch;
-    const far = (bottom - y) / verticalStretch;
-    if (x + BALL_RADIUS <= left || x - BALL_RADIUS >= right || near >= BALL_RADIUS || far <= -BALL_RADIUS) continue;
-    const area = diskArea(right - x, far, BALL_RADIUS) - diskArea(left - x, far, BALL_RADIUS)
-      - diskArea(right - x, near, BALL_RADIUS) + diskArea(left - x, near, BALL_RADIUS);
-    if (area > best + 1e-8 || (hit && Math.abs(area - best) <= 1e-8 && points < hit.points)) {
+    const area = contactArea(sector, x, y);
+    if (area > best + 1e-8 || (hit && Math.abs(area - best) <= 1e-8 && sector.points < hit.points)) {
       hit = sector;
       best = area;
     }
@@ -64,21 +70,21 @@ export function penaltySector(sectors, x, y, verticalStretch = 1) {
   return hit;
 }
 
-export const penaltyAim = (elapsed) => Math.sin(elapsed * Math.PI / 740);
-export const penaltyPower = (elapsed) => 1 - Math.abs((elapsed % 1820) / 910 - 1);
+export const penaltyAim = (elapsed) => Math.sin(elapsed * CONTROL_SPEED * Math.PI / 740);
+export const penaltyPower = (elapsed) => 1 - Math.abs((elapsed * CONTROL_SPEED % 1820) / 910 - 1);
 export const penaltyAimX = (arena, aim) => arena.start.x + Math.tan(aim * MAX_ANGLE) * AIM_DISTANCE;
 
-export function penaltyShot(arena, aim, power) {
+export function penaltyShot(arena, aim, power, lockIntact = true) {
   const x = penaltyAimX(arena, aim);
   const rise = (arena.bottom - arena.top + 25) * power;
   const overshoot = 105 * (Math.max(0, power - 0.82) / 0.18) ** 2;
   const y = arena.bottom + 13 - rise - overshoot;
-  const verticalStretch = arena.camera.zoomX / arena.camera.zoomY;
-  return { x, y, power, sector: penaltySector(arena.sectors, x, y, verticalStretch) };
+  return { x, y, power, sector: penaltySector(arena.sectors, x, y),
+    overflight: y < arena.roof + 22, hitLock: lockIntact && contactArea(arena.lock, x, y) > 1e-8 };
 }
 
-export function createPenaltyMatch(arena) {
-  return { arena, phase: 'intro', elapsed: 0, side: 'rival', aim: 0, score: { hero: 0, rival: 0 }, shots: [], shot: null };
+export function createPenaltyMatch(arena, lockIntact = true) {
+  return { arena, phase: 'intro', elapsed: 0, side: 'rival', aim: 0, score: { hero: 0, rival: 0 }, shots: [], shot: null, lockIntact };
 }
 
 function phase(match, next) {
@@ -87,7 +93,7 @@ function phase(match, next) {
 }
 
 function shoot(match, aim, power) {
-  match.shot = penaltyShot(match.arena, aim, power);
+  match.shot = penaltyShot(match.arena, aim, power, match.lockIntact);
   phase(match, 'flight');
 }
 
@@ -111,15 +117,17 @@ export function advancePenalty(match, delta, interact, random = Math.random) {
       if (interact) shoot(match, match.aim, penaltyPower(lastFrame));
       break;
     case 'flight':
-      if (match.elapsed >= PENALTY_TIME.flight) {
+      if (match.elapsed >= penaltyPhaseDuration(match)) {
         const points = match.shot.sector?.points ?? 0;
         match.score[match.side] += points;
-        match.shots.push({ side: match.side, points });
+        const { hitLock, overflight } = match.shot;
+        if (hitLock) match.lockIntact = false;
+        match.shots.push({ side: match.side, points, hitLock, overflight });
         phase(match, 'returning');
       }
       break;
     case 'returning':
-      if (match.elapsed >= PENALTY_TIME.returning) {
+      if (match.elapsed >= penaltyPhaseDuration(match)) {
         match.shot = null;
         if (match.shots.length === 2 * PENALTY_SHOTS) phase(match, 'result');
         else {
@@ -137,16 +145,21 @@ export function advancePenalty(match, delta, interact, random = Math.random) {
   return false;
 }
 
+export function penaltyPhaseDuration(match) {
+  return (match.shot?.overflight ? OVERFLIGHT[match.phase] : undefined) ?? PENALTY_TIME[match.phase];
+}
+
 export function penaltyBallFrame(match) {
   const { arena, shot } = match;
-  if (!shot) return { ...arena.start, scale: 1 };
-  const t = match.elapsed / PENALTY_TIME[match.phase];
+  if (!shot) return { ...arena.start, scale: START_SCALE, alpha: 1 };
+  const t = match.elapsed / penaltyPhaseDuration(match);
   const returning = match.phase === 'returning';
   const progress = returning ? 1 - t : 1 - (1 - t) ** 1.4;
   return {
     x: lerp(arena.start.x, shot.x, progress),
-    y: lerp(arena.start.y, shot.y, progress) - Math.sin(progress * Math.PI) * (returning ? 5 : 9 + shot.power * 7),
+    y: lerp(arena.start.y, shot.y, progress) - Math.sin(progress * Math.PI) * (returning ? 2 : 3 + shot.power * 5),
     ground: lerp(arena.start.ground, arena.ground, progress),
-    scale: lerp(1, BALL_RADIUS / 7, progress),
+    scale: lerp(START_SCALE, shot.overflight ? 0.14 : BALL_RADIUS / 7, progress),
+    alpha: shot.overflight ? Math.min(1, 5 * (1 - progress)) : 1,
   };
 }

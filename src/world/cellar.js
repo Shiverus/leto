@@ -6,6 +6,15 @@ const EAST = 1325;
 const BASE_Y = 830;
 const ROOF_Y = 775;
 
+export const CELLAR_ART = { width: 187, height: 141 };
+
+export function cellarLockBox(cellar) {
+  const x = Math.round(cellar.x - CELLAR_ART.width / 2);
+  const y = cellar.y - CELLAR_ART.height;
+  // Padlock and shackle in the original cellar sprite.
+  return { left: x + 148, right: x + 156, top: y + 112, bottom: y + 121 };
+}
+
 function surface(x) {
   const rise = Math.min(1, Math.max(0, (x - WEST) / (ROOF_START - WEST)));
   const center = BASE_Y + (ROOF_Y - BASE_Y) * rise;

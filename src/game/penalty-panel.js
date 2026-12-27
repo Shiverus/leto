@@ -57,8 +57,13 @@ export function createPenaltyPanel({ onInviteChange, onDecline, onShoot }) {
       write(heroScore, String(score.hero));
       write(rivalScore, String(score.rival));
       const subject = side === 'hero' ? 'Твой удар' : 'Удар соперника';
-      const points = shots.at(-1)?.points;
-      const shotResult = phase === 'returning' ? (points ? ` · +${points}` : ' · Мимо') : '';
+      const last = shots.at(-1);
+      let shotResult = '';
+      if (phase === 'returning') {
+        if (last.hitLock) shotResult = ' · Замок сбит';
+        else if (last.overflight) shotResult = ' · Перелёт';
+        else shotResult = last.points ? ` · +${last.points}` : ' · Мимо';
+      }
       turn.hidden = phase === 'result';
       write(turn, `${subject} ${attempt}/${PENALTY_SHOTS}${shotResult}`);
       shoot.hidden = phase !== 'aim' && phase !== 'power';

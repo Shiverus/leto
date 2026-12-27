@@ -1,8 +1,38 @@
 import { expect, test } from '@playwright/test';
-import { VIEW, yard } from '../src/world/locations.js';
+import { stairwell, VIEW, yard } from '../src/world/locations.js';
 
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
 const positionPlayer = (page, x, y) => page.evaluate(([x, y]) => window.__LETO_DEBUG__.positionPlayer(x, y), [x, y]);
+
+async function pressAt(page, field, min, max) {
+  await page.waitForFunction(({ field, min, max }) => {
+    const value = window.__LETO_DEBUG__.snapshot().playground?.[field];
+    if (typeof value !== 'number' || value < min || value > max) return false;
+    for (const type of ['keydown', 'keyup']) {
+      document.dispatchEvent(new KeyboardEvent(type, { key: 'e', code: 'KeyE', bubbles: true }));
+    }
+    return true;
+  }, { field, min, max }, { timeout: 4000 });
+}
+
+test('the footballer breathes, blinks and scuffs the ground three times', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await positionPlayer(page, 1354, 902);
+  const frames = await page.evaluate(async () => {
+    const frames = [];
+    const until = performance.now() + 8200;
+    while (performance.now() < until) {
+      await new Promise(requestAnimationFrame);
+      const frame = Number(window.__LETO_DEBUG__.snapshot().footballBoyFrame);
+      if (frame !== frames.at(-1)) frames.push(frame);
+    }
+    return frames;
+  });
+  expect(frames).toEqual(expect.arrayContaining([0, 1]));
+  expect(frames.some((frame) => frame === 2 || frame === 3)).toBe(true);
+  expect(frames.filter((frame) => frame === 5)).toHaveLength(3);
+});
 
 test('penalties start only after accepting the footballer’s invitation and finish with the yard restored', async ({ page }) => {
   test.setTimeout(40_000);
@@ -45,8 +75,9 @@ test('penalties start only after accepting the footballer’s invitation and fin
   await invite.getByRole('button', { name: 'Сыграть', exact: true }).click();
   await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'penalty', side: 'rival', phase: 'opponent', playersHidden: true });
   const during = await fetchState(page);
-  expect(during.camera.zoomX * 171 / VIEW.width).toBeCloseTo(0.8, 3);
-  expect(during.camera.zoomY).toBeLessThan(1);
+  expect(during.camera.zoomX).toBeCloseTo(during.camera.zoomY, 5);
+  expect(during.camera.zoomX * 42 / VIEW.width).toBeGreaterThan(0.5);
+  expect(during.camera.zoomY * 41 / VIEW.height).toBeGreaterThan(0.85);
   expect(during.playerVisible).toBe(false);
   await expect(hud.locator('#penalty-turn')).toContainText('Удар соперника 1/3');
 
@@ -63,14 +94,25 @@ test('penalties start only after accepting the footballer’s invitation and fin
       expect((await fetchState(page)).playground).toEqual(paused.playground);
       await page.keyboard.press('i');
     }
-    await expect.poll(async () => Math.abs((await fetchState(page)).playground.aim), { intervals: [15, 25, 40] }).toBeLessThan(0.17);
-    await page.keyboard.press('e');
+    if (attempt === 3) await pressAt(page, 'aim', 0.654, 0.689);
+    else await pressAt(page, 'aim', -0.14, 0.14);
     await expect(hud.getByRole('meter', { name: 'Сила удара' })).toBeVisible();
-    await expect.poll(async () => {
-      const { power } = (await fetchState(page)).playground;
-      return power > 0.49 && power < 0.61;
-    }, { intervals: [15, 25, 40] }).toBe(true);
-    await page.keyboard.press('e');
+    if (attempt === 1) await pressAt(page, 'power', 0.5, 0.6);
+    if (attempt === 2) {
+      await pressAt(page, 'power', 0.975, 1);
+      await expect.poll(async () => (await fetchState(page)).playground.shot?.overflight).toBe(true);
+      await expect.poll(async () => (await fetchState(page)).camera.zoomX).toBeLessThan(1.5);
+      const flying = await fetchState(page);
+      expect(flying.camera.zoomX).toBeCloseTo(flying.camera.zoomY);
+      await expect(hud.locator('#penalty-turn')).toContainText('Перелёт');
+    }
+    if (attempt === 3) {
+      await pressAt(page, 'power', 0.421, 0.463);
+      await expect.poll(async () => (await fetchState(page)).cellarDoor.phase).toBe('falling');
+      const startY = (await fetchState(page)).cellarDoor.lock.y;
+      await expect.poll(async () => (await fetchState(page)).cellarDoor.lock.y).toBeGreaterThan(startY + 2);
+      await expect.poll(async () => (await fetchState(page)).cellarDoor).toMatchObject({ phase: 'ajar', frame: 3, lock: { frame: 1 } });
+    }
     await expect.poll(async () => (await fetchState(page)).playground.shots).toHaveLength(2 * attempt);
   }
   const match = (await fetchState(page)).playground;
@@ -81,5 +123,15 @@ test('penalties start only after accepting the footballer’s invitation and fin
   await expect(hud).toBeHidden();
   await expect(page.locator('#world-message [data-speaker="football"] .dialogue-phrase')).toContainText('Вот это удары');
   expect(await fetchState(page)).toMatchObject({ player: before.player, playerVisible: true, playerCollision: true, camera: before.camera, balls: before.balls });
+
+  await positionPlayer(page, yard.trigger.x, yard.trigger.y + 13);
+  await expect(prompt).toHaveText(yard.trigger.label);
+  await page.keyboard.press('e');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'stairwell');
+  await positionPlayer(page, stairwell.trigger.x, stairwell.trigger.y);
+  await expect(prompt).toHaveText(stairwell.trigger.label);
+  await page.keyboard.press('e');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
+  expect((await fetchState(page)).cellarDoor).toMatchObject({ phase: 'ajar', frame: 3 });
   expect(errors).toEqual([]);
 });

@@ -12,6 +12,7 @@ import { drawEatingPose, EATING_DURATION } from './eating-pose.js';
 import { findTruckDoor, truckSeat } from '../world/truck.js';
 import { drawTruckDriver } from './truck-driver.js';
 import { canClimbCellar, walkCellar } from '../world/cellar.js';
+import { CellarDoor } from './cellar-door.js';
 import { PigeonFlock } from '../world/pigeons.js';
 import { findPullupTarget, Pullups } from './pullups.js';
 import { findArchTarget, ArchClimber } from './arch-climber.js';
@@ -32,6 +33,7 @@ import { RugBeating } from './rug-beating.js';
 import { findYardObject } from '../world/yard-objects.js';
 import { BenchRest } from './bench-rest.js';
 import { PenaltyShootout } from './penalty-shootout.js';
+import { footballIdleFrame } from '../world/football-idle.js';
 
 export class LocationScene extends Phaser.Scene {
   constructor(location, input, ui, playerState) {
@@ -70,7 +72,10 @@ export class LocationScene extends Phaser.Scene {
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls } = art);
     this.wind = art.wind;
     this.chessPlayer = this.children.getByName('chess-player');
-    this.chessIdleTime = 0;
+    this.footballBoy = this.children.getByName('football-boy');
+    this.idleTime = 0;
+    const cellar = this.location.props?.find(({ kind }) => kind === 'cellar');
+    this.cellarDoor = cellar ? new CellarDoor(this, cellar) : null;
     const collision = this.physics.add.staticGroup();
 
     this.solidZones = new Map();
@@ -117,12 +122,10 @@ export class LocationScene extends Phaser.Scene {
     const rotatedWidth = camera.width * cosine + camera.height * sine;
     const rotatedHeight = camera.height * cosine + camera.width * sine;
     // Fit the rotated view inside the map, even in a room the size of the viewport.
-    const zoom = Math.max(1, rotatedWidth / location.size.width, rotatedHeight / location.size.height);
-    const zoomX = view?.zoomX ?? zoom;
-    const zoomY = view?.zoomY ?? zoom;
-    const halfWidth = Math.min(location.size.width, rotatedWidth / zoomX) / 2;
-    const halfHeight = Math.min(location.size.height, rotatedHeight / zoomY) / 2;
-    camera.setRotation(rotation).setZoom(zoomX, zoomY);
+    const zoom = view?.zoom ?? Math.max(1, rotatedWidth / location.size.width, rotatedHeight / location.size.height);
+    const halfWidth = Math.min(location.size.width, rotatedWidth / zoom) / 2;
+    const halfHeight = Math.min(location.size.height, rotatedHeight / zoom) / 2;
+    camera.setRotation(rotation).setZoom(zoom);
     camera.setScroll(
       Phaser.Math.Clamp(Math.round(cameraTarget.x), halfWidth, location.size.width - halfWidth) - camera.width / 2,
       Phaser.Math.Clamp(Math.round(cameraTarget.y), halfHeight, location.size.height - halfHeight) - camera.height / 2,
@@ -413,13 +416,18 @@ export class LocationScene extends Phaser.Scene {
     this.cats.advance(delta);
     this.rug?.advance(delta);
     this.wind?.advance(delta, this.cameras.main);
+    this.idleTime += delta;
     if (this.chessPlayer) {
-      this.chessIdleTime += delta;
-      const breath = this.chessIdleTime % 3600;
-      const blink = this.chessIdleTime % 4300 >= 4160;
+      const breath = this.idleTime % 3600;
+      const blink = this.idleTime % 4300 >= 4160;
       const frame = Number(breath >= 1050 && breath < 2450) + 2 * Number(blink);
       if (frame !== this.chessPlayer.frame.name) this.chessPlayer.setFrame(frame);
     }
+    if (this.footballBoy) {
+      const frame = footballIdleFrame(this.idleTime);
+      if (frame !== this.footballBoy.frame.name) this.footballBoy.setFrame(frame);
+    }
+    this.cellarDoor?.advance(delta);
     this.advanceManhole(delta);
     const action = this.gameInput.takeAction();
     if (this.playground) {
@@ -541,6 +549,8 @@ export class LocationScene extends Phaser.Scene {
       cats: this.cats.snapshot(),
       loftFrame: this.pigeons.loftFrame,
       chessPlayerFrame: this.chessPlayer?.frame.name,
+      footballBoyFrame: this.footballBoy?.frame.name,
+      cellarDoor: this.cellarDoor?.snapshot() ?? null,
       facing: this.direction,
       swinging: Boolean(this.swing),
       nettleCutting: cutting ? { id: cutting, ...nettleDamage(cutting), stage: nettleStage(cutting),

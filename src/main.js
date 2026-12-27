@@ -30,7 +30,7 @@ let messageTimer;
 const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
 // Initial items for the playable prototype; equipment is empty on every new game.
 const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich', 'spade']);
-const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 }, looted: new Set() };
+const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 }, looted: new Set(), cellarUnlocked: false };
 const endOfChess = {
   win: 'Ловко ты меня обыграл!',
   loss: 'Не беда, в другой раз отыграешься.',

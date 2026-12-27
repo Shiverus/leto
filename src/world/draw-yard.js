@@ -15,6 +15,9 @@ const spriteSheets = {
   'nettle-cut': { frameWidth: 57, frameHeight: 54 },
   'nettle-wide-cut': { frameWidth: 59, frameHeight: 56 },
   'chess-player': { frameWidth: 55, frameHeight: 43 },
+  'football-boy': { frameWidth: 28, frameHeight: 24 },
+  'cellar-opening': { frameWidth: 187, frameHeight: 141 },
+  'cellar-lock': { frameWidth: 12, frameHeight: 12 },
 };
 
 export function preloadYard(scene) {
