@@ -414,12 +414,15 @@ function stairwellWalls(topFloor) {
 }
 
 function stairTrigger(flight, approach) {
-  return { ...approach, walk: { minY: flight.top, left: flight.topX + 5, right: flight.topX + flight.width - 5 } };
+  return { ...approach, walk: { x: flight.topX + 5, y: flight.top, width: flight.width - 10,
+    height: approach.y - flight.top, axis: 'y', sign: -1 } };
 }
 
-export function canWalkThrough(player, trigger) {
+export function canWalkThrough(player, trigger, velocity) {
   const { walk } = trigger;
-  return Boolean(walk && player.y >= walk.minY && player.y <= trigger.y && player.x >= walk.left && player.x <= walk.right);
+  return Boolean(walk && velocity[walk.axis] * walk.sign > 0
+    && player.x >= walk.x && player.x <= walk.x + walk.width
+    && player.y >= walk.y && player.y <= walk.y + walk.height);
 }
 const furnitureFootprints = {
   bench: [36, 10], bicycle: [39, 7], chair: [18, 13], crate: [22, 12], ficus: [14, 10],
@@ -474,7 +477,8 @@ export const cellarInterior = {
     { id: 'end-wall', x: cellarEnd, y: cellarLayout.y, width: cellarMapWidth - cellarEnd, height: cellarWidth },
     footprintOf(barsik),
   ],
-  triggers: [{ x: cellarStairs.x + 9, y: cellarCenterY, reach: 17, label: 'E · Подняться во двор', target: 'yard',
+  triggers: [{ x: cellarStairs.x + 9, y: cellarCenterY, doorway: true, target: 'yard',
+    walk: { x: cellarStairs.x, y: cellarStairs.y, width: 9, height: cellarStairs.width, axis: 'x', sign: -1 },
     targetSpawn: { x: cellarDoor.x, y: cellarDoor.y + 16 }, targetFacing: 'down' }],
 };
 

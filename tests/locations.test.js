@@ -54,7 +54,7 @@ test('each yard door leads to five floors with a separate palette and unique con
       const { contents } = room.stairwell;
       const details = contents.furniture.length + contents.sill.length + contents.accents.length + 1 + Number(Boolean(contents.mark));
       assert.equal(details, contents.base * 6);
-      assert.ok(room.triggers.every((trigger) => trigger.walk && canWalkThrough(trigger, trigger)));
+      assert.ok(room.triggers.every((trigger) => canWalkThrough(trigger, trigger, getMovement(0, -1))));
       const up = room.triggers[1];
       if (floor === 5) assert.equal(up, undefined);
       else room = byKey.get(up.target);
@@ -275,6 +275,16 @@ test('the cellar fits nine evenly spaced doors at the standing hero scale', () =
   assert.equal(cellarLayout.stairs.x + cellarLayout.stairs.length, cellarLayout.x);
   assert.ok(cellarInterior.size.width >= cellarLayout.x + cellarLayout.length);
   assert.ok(barsik.x >= cellarLayout.x + cellarLayout.length - 2 * HERO_WIDTH);
+});
+
+test('the cellar exit starts at the western end of the steps and requires movement towards it', () => {
+  const [exit] = cellarInterior.triggers;
+  const left = getMovement(-1, 0);
+  assert.equal(exit.doorway, true);
+  assert.ok(canWalkThrough(exit, exit, left));
+  assert.ok(!canWalkThrough(exit, exit, getMovement(1, 0)));
+  assert.ok(!canWalkThrough(exit, exit, getMovement(0, 0)));
+  assert.ok(!canWalkThrough(cellarInterior.spawn, exit, left));
 });
 
 test('every yard object can be reached from the entrance before cutting nettles', () => {

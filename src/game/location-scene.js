@@ -541,8 +541,8 @@ export class LocationScene extends Phaser.Scene {
       return;
     }
 
-    if (location.stairwell && velocity.y < 0) {
-      const walkExit = location.triggers.find((trigger) => canWalkThrough(player, trigger));
+    if (moving) {
+      const walkExit = location.triggers.find((trigger) => canWalkThrough(player, trigger, velocity));
       if (walkExit) {
         this.transitionTo(walkExit);
         return;

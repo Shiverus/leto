@@ -201,11 +201,20 @@ test('penalties restore the yard and unlock the cellar where Barsik can be rescu
 
   const up = cellarInterior.triggers[0];
   await page.keyboard.down('ArrowLeft');
-  await expect(prompt).toHaveText(up.label, { timeout: 9000 });
+  await expect.poll(async () => (await fetchState(page)).player.x, { intervals: [20, 30], timeout: 9000 })
+    .toBeLessThan(up.x + 16);
   await page.keyboard.up('ArrowLeft');
+  await expect(prompt).toBeHidden();
   await page.keyboard.press('e');
+  expect(await fetchState(page)).toMatchObject({ scene: cellarInterior.key, playerVisible: true });
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction((key) => {
+    const state = window.__LETO_DEBUG__.snapshot();
+    return state.scene === key && !state.playerVisible;
+  }, cellarInterior.key);
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
-  expect((await fetchState(page)).player).toEqual(up.targetSpawn);
+  await page.keyboard.up('ArrowLeft');
+  expect(await fetchState(page)).toMatchObject({ player: up.targetSpawn, facing: 'down', playerVisible: true });
   await expect(prompt).toHaveText(cellarEntrance.label);
   await page.keyboard.press('e');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', cellarInterior.key);
