@@ -11,7 +11,7 @@ const LINES = [
   'Так, посмотрим, что у нас тут.',
   'Хорошо задумал. Дай-ка подумать.',
   'Пешки тоже умеют удивлять.',
-  'А ты любишь открывать игру по центру?',
+  'Иногда полезно начать с центра.',
   'Во дворе спешить некуда.',
   'Интересно. Теперь мой ход.',
 ];
@@ -30,7 +30,7 @@ export function createChessPanel({ onOpenChange, onResult }) {
   const dialog = document.querySelector('#chess');
   const grid = dialog.querySelector('#chess-grid');
   const status = dialog.querySelector('#chess-status');
-  const speech = createDialogue(dialog.querySelector('#chess-speech'));
+  const speech = createDialogue(dialog.querySelector('#chess-dialogue'));
   const leave = dialog.querySelector('#chess-leave');
   const result = dialog.querySelector('#chess-result');
   const promotion = dialog.querySelector('#chess-promotion');
@@ -120,7 +120,7 @@ export function createChessPanel({ onOpenChange, onResult }) {
     match.outcome = chessResult(match.game);
     render();
     if (match.outcome) {
-      speech.clear();
+      speech.dismiss();
       schedule(2000, close);
     } else if (match.game.turn() === 'b') {
       const current = match;
@@ -287,6 +287,7 @@ export function createChessPanel({ onOpenChange, onResult }) {
     }
   });
   leave.addEventListener('click', close);
+  dialog.addEventListener('keydown', speech.handleKey);
   dialog.addEventListener('close', () => {
     if (!dialog.open) close();
   });

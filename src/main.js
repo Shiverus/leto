@@ -18,7 +18,6 @@ import { objectItemUse } from './world/yard-objects.js';
 const shell = document.querySelector('#game-shell');
 const loading = document.querySelector('#loading');
 const interaction = document.querySelector('#interaction');
-const dialogueNext = document.querySelector('#dialogue-next');
 const worldNotice = document.querySelector('#world-notice');
 const controls = document.querySelector('#controls');
 const openControls = document.querySelector('#controls-open');
@@ -29,12 +28,7 @@ let ready = false;
 let promptText = '';
 let noticeTimer;
 const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
-const dialogue = createDialogue(document.querySelector('#world-message'), (prompt) => {
-  dialogueNext.textContent = prompt;
-  dialogueNext.hidden = !prompt;
-  syncInteraction();
-  syncWorldNotice();
-});
+const dialogue = createDialogue(document.querySelector('#world-dialogue'), syncDialogueUI);
 // Initial items for the playable prototype; equipment is empty on every new game.
 const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich', 'spade']);
 const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 },
@@ -56,11 +50,7 @@ const chess = createChessPanel({
     ]);
   },
 });
-const penalties = createPenaltyPanel({
-  onInviteChange: (open) => setPauseReason('penalty-invite', open),
-  onDecline: () => say('Может, в другой раз.'),
-  onShoot: gameInput.triggerInteraction,
-});
+const penalties = createPenaltyPanel(gameInput.triggerInteraction);
 const inventory = createInventory({
   state: inventoryState,
   onOpenChange: (open) => setPauseReason('inventory', open),
@@ -109,6 +99,11 @@ function syncWorldNotice() {
   worldNotice.hidden = !worldNotice.textContent || pauseReasons.size > 0 || dialogue.isConversation();
 }
 
+function syncDialogueUI() {
+  syncInteraction();
+  syncWorldNotice();
+}
+
 function clearWorldNotice() {
   clearTimeout(noticeTimer);
   worldNotice.textContent = '';
@@ -128,9 +123,21 @@ function showWorldMessage(text) {
   noticeTimer = setTimeout(clearWorldNotice, 3500);
 }
 
-function showDialogue(lines) {
+function showDialogue(lines, options) {
   clearWorldNotice();
-  dialogue.show(lines);
+  dialogue.show(lines, options);
+}
+
+function invitePenalty(accept) {
+  showDialogue([{
+    speaker: 'football',
+    text: 'Давай побьём пенальти. У каждого по три удара. Кто наберёт больше очков, тот и победил!',
+    choices: [
+      { label: 'Сыграть', action: accept },
+      { label: 'Отказаться', cancel: true, reply: { speaker: 'boy', text: 'Может, в другой раз.' } },
+    ],
+  }], { title: 'Сыграть в пенальти', onClose: () => setPauseReason('penalty-invite', false) });
+  setPauseReason('penalty-invite', true);
 }
 
 function say(text, speaker = 'boy') {
@@ -150,10 +157,14 @@ function setPauseReason(reason, paused) {
 function syncPause() {
   const paused = pauseReasons.size > 0;
   const gameplayPaused = [...pauseReasons].some((reason) => reason !== 'chess');
+  const choosing = pauseReasons.has('penalty-invite');
+  openInventory.disabled = !ready || choosing;
+  openControls.disabled = choosing;
   if (currentScene && currentScene.paused !== paused) currentScene.setPause(paused);
-  dialogue.setPaused(paused);
+  dialogue.setPaused([...pauseReasons].some((reason) => reason !== 'penalty-invite'));
+  syncDialogueUI();
   chess.setPaused(gameplayPaused);
-  penalties.setPaused(paused, pauseReasons.has('platform') || pauseReasons.has('hidden'));
+  penalties.setPaused(paused);
   platform.setActive(ready && !gameplayPaused);
 }
 
@@ -168,7 +179,6 @@ function locationReady(scene) {
     requestAnimationFrame(() => {
       ready = true;
       shell.dataset.ready = 'true';
-      openInventory.disabled = false;
       loading.hidden = true;
       platform.ready();
       syncPause();
@@ -181,29 +191,25 @@ function syncVisibility() {
 }
 
 function showControls() {
+  if (pauseReasons.has('penalty-invite')) return;
   controls.showModal();
   setPauseReason('controls', true);
   inventory.close();
 }
 
 function toggleInventory() {
-  if (!ready || controls.open || chess.isOpen() || penalties.inviteOpen()) return;
+  if (!ready || controls.open || chess.isOpen() || pauseReasons.has('penalty-invite')) return;
   if (inventory.isOpen()) inventory.close();
   else inventory.open();
 }
 
 openControls.addEventListener('click', showControls);
 openInventory.addEventListener('click', toggleInventory);
-dialogueNext.addEventListener('click', () => dialogue.advance());
 controls.addEventListener('close', () => setPauseReason('controls', false));
 document.addEventListener('visibilitychange', syncVisibility);
 document.addEventListener('keydown', (event) => {
-  if (chess.isOpen() || penalties.inviteOpen() || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.code === 'KeyE' && pauseReasons.size === 0 && dialogue.isConversation()) {
-    event.preventDefault();
-    if (!event.repeat) dialogue.advance();
-    return;
-  }
+  if (chess.isOpen() || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (dialogue.handleKey(event)) return;
   if (inventory.handleKey(event)) return;
   if (event.code === 'KeyI' && !controls.open && !event.repeat) {
     event.preventDefault();
@@ -230,7 +236,7 @@ new Phaser.Game({
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
   scene: locations.map((location) => new LocationScene(location, gameInput,
     { showInteraction, showWorldMessage, showDialogue, say, clearWorldMessage, locationReady, openChess: () => chess.open(),
-      invitePenalty: penalties.ask, penaltyFrame: penalties.show, addItem: inventoryState.add }, playerState)),
+      invitePenalty, penaltyFrame: penalties.show, addItem: inventoryState.add }, playerState)),
 });
 
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {

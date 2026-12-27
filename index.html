@@ -21,8 +21,10 @@
         <div id="game"></div>
         <p id="loading" class="loading" role="status">Загружаем двор…</p>
         <p id="interaction" class="interaction" aria-live="polite" hidden></p>
-        <button id="dialogue-next" class="dialogue-next" type="button" aria-keyshortcuts="E" hidden></button>
-        <div id="world-message" class="world-message dialogue" role="status" hidden></div>
+        <div id="world-dialogue" class="dialogue" hidden>
+          <div id="world-message" class="dialogue-card" aria-live="polite" aria-atomic="true"></div>
+          <div class="dialogue-actions" hidden></div>
+        </div>
         <p id="world-notice" class="world-message" role="status" hidden></p>
         <section id="penalty-hud" class="penalty-hud" aria-label="Серия пенальти" hidden>
           <div class="penalty-score" aria-label="Счёт">
@@ -50,15 +52,6 @@
           </div>
         </section>
       </section>
-      <dialog id="penalty-invite" aria-label="Сыграть в пенальти">
-        <form method="dialog">
-          <div class="dialogue"></div>
-          <div class="penalty-choices">
-            <button type="submit" value="play" aria-keyshortcuts="E" autofocus><span aria-hidden="true">E · </span>Сыграть</button>
-            <button type="submit" value="decline" aria-keyshortcuts="E">Отказаться</button>
-          </div>
-        </form>
-      </dialog>
       <dialog id="chess" aria-label="Партия в шахматы">
         <div class="chess-toolbar">
           <p id="chess-status" role="status"></p>
@@ -69,7 +62,10 @@
           <div class="chess-files" aria-hidden="true"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
           <div class="chess-ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
         </div>
-        <div id="chess-speech" class="chess-speech dialogue" aria-live="polite" hidden></div>
+        <div id="chess-dialogue" class="dialogue" hidden>
+          <div id="chess-speech" class="dialogue-card" aria-live="polite" aria-atomic="true"></div>
+          <div class="dialogue-actions" hidden></div>
+        </div>
         <div id="chess-drag" class="chess-piece chess-drag" hidden aria-hidden="true"></div>
         <section id="chess-promotion" class="chess-overlay" aria-label="Превращение пешки" hidden>
           <div class="chess-card">

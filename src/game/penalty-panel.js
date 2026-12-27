@@ -1,13 +1,10 @@
-import { animateDialogue, dialogueLine } from './dialogue.js';
 import { PENALTY_SHOTS } from '../world/penalty.js';
 
 function write(element, text) {
   if (element.textContent !== text) element.textContent = text;
 }
 
-export function createPenaltyPanel({ onInviteChange, onDecline, onShoot }) {
-  const invite = document.querySelector('#penalty-invite');
-  const form = invite.querySelector('form');
+export function createPenaltyPanel(onShoot) {
   const hud = document.querySelector('#penalty-hud');
   const heroScore = document.querySelector('#penalty-hero-score');
   const rivalScore = document.querySelector('#penalty-rival-score');
@@ -15,45 +12,9 @@ export function createPenaltyPanel({ onInviteChange, onDecline, onShoot }) {
   const power = document.querySelector('#penalty-power');
   const shoot = document.querySelector('#penalty-shoot');
   const result = document.querySelector('#penalty-result');
-  let start;
   let frame;
   let paused = false;
-  let externallyPaused = false;
-  let closing = false;
 
-  invite.querySelector('.dialogue').append(dialogueLine({ speaker: 'football',
-    text: 'Давай побьём пенальти. У каждого по три удара. Кто наберёт больше очков, тот и победил!' }));
-
-  function finishInvite(choice) {
-    if (!start || closing || externallyPaused) return;
-    closing = true;
-    form.inert = true;
-    const collapse = animateDialogue(invite, false);
-    collapse.onfinish = () => invite.close(choice);
-  }
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    finishInvite(event.submitter?.value ?? 'play');
-  });
-  invite.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    finishInvite('decline');
-  });
-  invite.addEventListener('keydown', (event) => {
-    if (event.code !== 'KeyE' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    event.preventDefault();
-    finishInvite(event.target.closest('button[type="submit"]')?.value ?? 'play');
-  });
-  invite.addEventListener('close', () => {
-    if (!start || invite.open) return;
-    const accept = start;
-    start = undefined;
-    closing = false;
-    onInviteChange(false);
-    if (invite.returnValue === 'play') accept();
-    else onDecline();
-  });
   shoot.addEventListener('click', onShoot);
 
   function syncVisibility() {
@@ -61,19 +22,8 @@ export function createPenaltyPanel({ onInviteChange, onDecline, onShoot }) {
   }
 
   return {
-    ask(accept) {
-      if (start) return;
-      start = accept;
-      invite.returnValue = '';
-      onInviteChange(true);
-      invite.showModal();
-      animateDialogue(invite, true);
-    },
-    inviteOpen: () => invite.open,
-    setPaused(value, external) {
+    setPaused(value) {
       paused = value;
-      externallyPaused = external;
-      form.inert = external || closing;
       syncVisibility();
     },
     show(next) {

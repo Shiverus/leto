@@ -41,13 +41,21 @@ test('talks from either side, plays from the south and accepts only legal taps a
   const prompt = page.locator('#interaction');
   const dialog = page.getByRole('dialog', { name: 'Партия в шахматы' });
   const status = dialog.getByRole('status');
+  const message = page.locator('#world-message');
+  const next = page.locator('#world-dialogue [data-dialogue-next]');
   await positionPlayer(page, 1536, 426);
   await expect(prompt).toBeHidden();
   for (const [x, line] of [[1491, 'Садись напротив'], [1581, 'Белые твои']]) {
     await positionPlayer(page, x, 450);
     await expect(prompt).toHaveText('E · Поговорить');
     await page.keyboard.press('e');
-    await expectSpeech(page.locator('#world-message'), 'chess', 'Шахматист', line);
+    await expectSpeech(message, 'chess', 'Шахматист', line);
+    await expect(next).toHaveText('E · Дальше');
+    await page.keyboard.press('e');
+    await expectSpeech(message, 'boy', 'Мальчик', 'Спасибо, буду знать!');
+    await expect(next).toHaveText('E · Закрыть');
+    await page.keyboard.press('e');
+    await expect(message).toBeHidden();
     await expect(dialog).toBeHidden();
   }
 
@@ -125,7 +133,7 @@ test('shows the chess result and advances the yard dialogue only once per E pres
   const dialog = page.getByRole('dialog', { name: 'Партия в шахматы' });
   const banner = dialog.getByRole('alert');
   const message = page.locator('#world-message');
-  const next = page.locator('#dialogue-next');
+  const next = page.locator('#world-dialogue [data-dialogue-next]');
   const prompt = page.locator('#interaction');
 
   await openPosition(page, '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1');

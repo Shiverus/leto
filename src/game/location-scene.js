@@ -290,9 +290,12 @@ export class LocationScene extends Phaser.Scene {
         this.ui.say('Тяжёлая крышка люка.');
         break;
       case 'chess-talk':
-        this.ui.say(target.side < 0
-          ? 'Привет, шахматист. Садись напротив, если хочешь сыграть.'
-          : 'Есть время на партию? Садись с той стороны. Белые твои.', 'chess');
+        this.ui.showDialogue([
+          { speaker: 'chess', text: target.side < 0
+            ? 'Привет, шахматист. Садись напротив, если хочешь сыграть.'
+            : 'Есть время на партию? Садись с той стороны. Белые твои.' },
+          { speaker: 'boy', text: 'Спасибо, буду знать!' },
+        ]);
         break;
       case 'chess':
         this.ui.openChess();

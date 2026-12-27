@@ -8,7 +8,7 @@ const SPEAKERS = {
   football: { name: 'Футболист', portrait: footballPortrait },
 };
 
-export function dialogueLine({ speaker, text }) {
+function dialogueLine({ speaker, text }) {
   const profile = SPEAKERS[speaker];
   const card = document.createElement('div');
   card.className = 'dialogue-line';
@@ -29,7 +29,7 @@ export function dialogueLine({ speaker, text }) {
   return card;
 }
 
-export function animateDialogue(panel, opening) {
+function animateDialogue(panel, opening) {
   const scale = opening ? '0' : getComputedStyle(panel).scale;
   for (const animation of panel.getAnimations()) animation.cancel();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -40,74 +40,165 @@ export function animateDialogue(panel, opening) {
   });
 }
 
-export function createDialogue(container, onPrompt = () => {}) {
-  let lines = [];
-  let index = 0;
+export function createDialogue(root, onChange = () => {}) {
+  const card = root.querySelector('.dialogue-card');
+  const actions = root.querySelector('.dialogue-actions');
+  let conversation;
   let paused = false;
-  let closing = false;
   let timer;
+  let timerStarted;
   let animation;
 
-  const isConversation = () => lines.length > 1;
+  const isConversation = () => Boolean(conversation?.manual);
+  const currentLine = () => conversation.lines[conversation.index];
 
   function syncVisibility() {
-    container.hidden = paused || lines.length === 0;
-    const needsInput = !paused && !closing && isConversation();
-    onPrompt(needsInput ? (index + 1 < lines.length ? 'E · Дальше' : 'E · Закрыть') : '');
+    root.hidden = paused || !conversation;
+    actions.hidden = !isConversation() || conversation.closing;
+    onChange();
   }
 
   function clear() {
+    const onClose = conversation?.onClose;
     clearTimeout(timer);
+    timer = undefined;
     animation?.cancel();
     animation = undefined;
-    lines = [];
-    closing = false;
-    container.replaceChildren();
+    conversation = undefined;
+    card.replaceChildren();
+    actions.replaceChildren();
+    root.removeAttribute('role');
+    root.removeAttribute('aria-label');
     syncVisibility();
+    onClose?.();
   }
 
-  function close() {
-    if (container.hidden) {
+  function close(after) {
+    if (!conversation || conversation.closing) return;
+    if (paused) {
       clear();
       return;
     }
-    closing = true;
+    conversation.closing = true;
     syncVisibility();
-    const collapse = animateDialogue(container, false);
+    const collapse = animateDialogue(card, false);
     animation = collapse;
     collapse.onfinish = () => {
-      if (animation === collapse) clear();
+      if (animation !== collapse) return;
+      clear();
+      after?.();
     };
   }
 
+  function resumeTimer() {
+    if (paused || !conversation || conversation.manual || conversation.closing || timer !== undefined) return;
+    timerStarted = performance.now();
+    timer = setTimeout(() => {
+      timer = undefined;
+      close();
+    }, conversation.remaining);
+  }
+
+  function advance(index = 0) {
+    if (paused || !isConversation() || conversation.closing) return;
+    const { choices } = currentLine();
+    if (choices) {
+      const choice = choices[index];
+      if (choice.reply) {
+        conversation.lines.splice(conversation.index + 1, 0, choice.reply);
+        conversation.index += 1;
+        render();
+      } else close(choice.action);
+    } else if (conversation.index + 1 === conversation.lines.length) close();
+    else {
+      conversation.index += 1;
+      render();
+    }
+  }
+
+  function actionButton(text, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-keyshortcuts', 'E');
+    if (index === undefined) {
+      button.dataset.dialogueNext = '';
+      button.textContent = `E · ${text}`;
+    } else {
+      button.dataset.choice = index;
+      const shortcut = document.createElement('span');
+      shortcut.setAttribute('aria-hidden', 'true');
+      shortcut.textContent = 'E · ';
+      button.append(shortcut, text);
+    }
+    button.addEventListener('click', () => advance(index));
+    return button;
+  }
+
   function render() {
-    container.replaceChildren(dialogueLine(lines[index]));
+    const line = currentLine();
+    card.replaceChildren(dialogueLine(line));
+    if (line.choices) {
+      actions.replaceChildren(...line.choices.map(({ label }, index) => actionButton(label, index)));
+    } else if (conversation.manual) {
+      const last = conversation.index + 1 === conversation.lines.length;
+      actions.replaceChildren(actionButton(last ? 'Закрыть' : 'Дальше'));
+    }
     syncVisibility();
+    if (line.choices && !paused) actions.firstElementChild.focus({ preventScroll: true });
   }
 
   return {
     clear,
+    dismiss: () => close(),
     isConversation,
-    show(nextLines) {
-      clearTimeout(timer);
-      lines = nextLines;
-      index = 0;
-      closing = false;
-      render();
-      animation = animateDialogue(container, true);
-      if (lines.length === 1) timer = setTimeout(close, 3500);
-    },
-    advance() {
-      if (paused || !isConversation() || closing) return;
-      if (index + 1 === lines.length) close();
-      else {
-        index += 1;
-        render();
+    show(lines, { title, onClose } = {}) {
+      clear();
+      if (!lines.length) return;
+      conversation = { lines: [...lines], index: 0, manual: lines.length > 1 || lines.some(({ choices }) => choices),
+        closing: false, remaining: 3500, onClose };
+      if (title) {
+        root.setAttribute('role', 'dialog');
+        root.setAttribute('aria-label', title);
       }
+      render();
+      animation = animateDialogue(card, true);
+      if (paused) animation.pause();
+      resumeTimer();
+    },
+    handleKey(event) {
+      if (paused || !isConversation() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return false;
+      if (event.code === 'KeyE') {
+        event.preventDefault();
+        const focused = document.activeElement;
+        const index = actions.contains(focused) ? Number(focused.dataset.choice ?? 0) : 0;
+        if (!event.repeat) advance(index);
+        return true;
+      }
+      if (event.code === 'Escape') {
+        const cancel = currentLine().choices?.findIndex((choice) => choice.cancel) ?? -1;
+        if (cancel < 0) return false;
+        event.preventDefault();
+        if (!event.repeat) advance(cancel);
+        return true;
+      }
+      return false;
     },
     setPaused(value) {
+      if (paused === value) return;
       paused = value;
       syncVisibility();
+      if (paused) {
+        if (timer !== undefined) {
+          clearTimeout(timer);
+          timer = undefined;
+          conversation.remaining -= performance.now() - timerStarted;
+        }
+        if (animation?.playState === 'running') animation.pause();
+      } else {
+        if (animation?.playState === 'paused') animation.play();
+        resumeTimer();
+        if (conversation && !conversation.closing && currentLine().choices) actions.firstElementChild.focus({ preventScroll: true });
+      }
     },
   };
 }

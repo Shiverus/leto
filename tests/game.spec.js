@@ -441,7 +441,7 @@ test('a single remark opens from a point, scales the card and shrinks away on it
   expect((await prompt.boundingBox()).y).toBeLessThan(stage.y + stage.height / 4);
   await page.keyboard.press('e');
   await expect(boySpeech(page)).toHaveText('Обычная дворовая урна.');
-  await expect(page.locator('#dialogue-next')).toBeHidden();
+  await expect(page.locator('#world-dialogue .dialogue-actions')).toBeHidden();
 
   const message = page.locator('#world-message');
   const scales = await message.evaluate((box) => box.getAnimations()[0].effect.getKeyframes().map(({ scale }) => scale));
@@ -458,6 +458,12 @@ test('a single remark opens from a point, scales the card and shrinks away on it
     expect(ratio).toBeGreaterThan(1.13);
     expect(ratio).toBeLessThan(1.17);
   }
+  await page.keyboard.press('Escape');
+  await expect(message).toBeHidden();
+  await page.waitForTimeout(3700);
+  await page.getByRole('button', { name: 'Вернуться в игру' }).click();
+  await expect(boySpeech(page)).toBeVisible();
+  await expect(boySpeech(page)).toHaveText('Обычная дворовая урна.');
   await page.waitForFunction(() => document.querySelector('#world-message').getAnimations().some((animation) =>
     animation.effect.getKeyframes().at(-1).scale === '0'), null, { timeout: 4500 });
   await expect(message).toBeHidden();

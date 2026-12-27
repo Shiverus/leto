@@ -48,7 +48,7 @@ test('penalties restore the yard and unlock the cellar where Barsik can be rescu
   const prompt = page.locator('#interaction');
   const invite = page.getByRole('dialog', { name: 'Сыграть в пенальти' });
   const hud = page.locator('#penalty-hud');
-  const next = page.locator('#dialogue-next');
+  const next = page.locator('#world-dialogue [data-dialogue-next]');
   const rival = yard.props.find(({ id }) => id === 'football-boy');
   const ball = yard.props.find(({ id }) => id === 'cellar-ball');
 
@@ -79,9 +79,18 @@ test('penalties restore the yard and unlock the cellar where Barsik can be rescu
   await expect(invite.locator('.dialogue-name')).toHaveText('Футболист');
   await expect(invite.locator('.dialogue-phrase')).toContainText('по три удара');
   await expect.poll(() => invite.locator('img').evaluate((image) => image.naturalWidth)).toBe(64);
+  const card = invite.locator('#world-message');
+  expect(await card.evaluate((box) => box.getAnimations()[0].effect.getKeyframes().map(({ scale }) => scale))).toEqual(['0', '1']);
+  const stageBounds = await page.locator('.stage').boundingBox();
+  expect((await invite.getByRole('button', { name: 'Сыграть', exact: true }).boundingBox()).y)
+    .toBeLessThan(stageBounds.y + stageBounds.height / 4);
+  await page.waitForTimeout(3700);
+  await expect(invite.locator('.dialogue-phrase')).toContainText('по три удара');
   await invite.getByRole('button', { name: 'Отказаться' }).click();
-  await expect(invite).toBeHidden();
   await expect(page.locator('#world-message [data-speaker="boy"] .dialogue-phrase')).toHaveText('Может, в другой раз.');
+  await expect(next).toHaveText('E · Закрыть');
+  await page.keyboard.press('e');
+  await expect(invite).toBeHidden();
   await expect(next).toBeHidden();
   expect(await fetchState(page)).toMatchObject({ paused: false, playground: null, player: before.player, camera: before.camera });
 

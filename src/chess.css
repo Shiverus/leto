@@ -138,20 +138,6 @@
 .chess-files { inset: auto var(--rim) 0; height: var(--rim); grid-template-columns: repeat(8, 1fr); }
 .chess-ranks { inset: var(--rim) auto var(--rim) 0; width: var(--rim); grid-template-rows: repeat(8, 1fr); }
 
-.chess-speech {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  top: max(0.5rem, env(safe-area-inset-top));
-  transform: translateX(-50%);
-  max-width: 66.7%;
-  pointer-events: none;
-}
-
-@media (max-width: 640px) {
-  .chess-speech { top: auto; bottom: max(0.6rem, env(safe-area-inset-bottom)); max-width: 94%; }
-}
-
 .chess-overlay {
   position: absolute;
   z-index: 5;

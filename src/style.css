@@ -101,7 +101,7 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 
 .loading { top: 50%; left: 50%; transform: translate(-50%, -50%); }
 
-.interaction, .dialogue-next {
+.interaction, .dialogue-actions {
   position: absolute;
   top: 0.7rem;
   left: 50%;
@@ -113,11 +113,33 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 .world-message { bottom: 0.7rem; left: 50%; transform: translateX(-50%); max-width: 94%; }
 
 .dialogue {
-  width: max-content;
-  padding: 0;
-  border: 0;
-  background: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
 }
+
+.dialogue-card {
+  position: absolute;
+  bottom: max(0.7rem, env(safe-area-inset-bottom));
+  left: 50%;
+  width: max-content;
+  max-width: 94%;
+  transform: translateX(-50%);
+  font-size: clamp(0.5rem, 1.25vw, 0.75rem);
+}
+
+.dialogue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.dialogue-actions button { pointer-events: auto; }
+.dialogue-actions [data-choice] span { display: none; }
+.dialogue-actions [data-choice]:focus span,
+.dialogue-actions:not(:focus-within) [data-choice]:first-child span { display: inline; }
 
 .dialogue-line {
   zoom: var(--dialogue-size);
