@@ -500,7 +500,7 @@ test('wind changes plant and laundry frames while the player stays still', async
   expect(errors).toEqual([]);
 });
 
-test('rug beating uses both tools, interrupts for reactions and cleans after fifteen spade strikes', async ({ page }) => {
+test('rug beating keeps combined cleanliness across tools, reactions and scene changes', async ({ page }) => {
   test.setTimeout(45_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
@@ -518,7 +518,7 @@ test('rug beating uses both tools, interrupts for reactions and cleans after fif
   await expect(inventory.getByRole('status')).toHaveText('Действие недоступно');
   await page.keyboard.press('i');
   await positionPlayer(page, rug.x, rug.y + 20);
-  await expect(prompt).toContainText('Выбить ковёр');
+  await expect(prompt).toHaveText('E · Выбить ковёр · Чистота 0%');
   await page.keyboard.press('e');
   await expect(boySpeech(page)).toHaveText('мне нужно что-то для выбивания пыли');
 
@@ -535,9 +535,10 @@ test('rug beating uses both tools, interrupts for reactions and cleans after fif
     return dust?.alpha === 0.5 && dust.width > 63;
   }, { intervals: [25, 50] }).toBe(true);
   await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ phase: 'sneeze', hits: 5 });
+  await expect(prompt).toHaveText('E · Перестать выбивать · Чистота 5%');
   await page.keyboard.press('e');
   await expect(boySpeech(page)).toHaveText('кажется, он всё ещё пыльный...');
-  expect((await fetchState(page)).rug).toMatchObject({ clean: false, spadeHits: 0 });
+  expect((await fetchState(page)).rug).toMatchObject({ clean: false, cleanliness: 5 });
 
   await page.evaluate(() => { Math.random = () => 0.8; });
   await useSpade();
@@ -549,14 +550,24 @@ test('rug beating uses both tools, interrupts for reactions and cleans after fif
   }, { intervals: [25, 50] }).toBe(true);
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
-  expect((await fetchState(page)).rug).toMatchObject({ clean: false, spadeHits: 1 });
+  expect((await fetchState(page)).rug).toMatchObject({ clean: false, cleanliness: 15 });
+
+  await positionPlayer(page, yardEntrance.x, yardEntrance.y + 13);
+  await expect(prompt).toContainText('Войти в подъезд');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).scene).toBe('stairwell');
+  await leaveStairwell(page);
+  await positionPlayer(page, rug.x, rug.y + 20);
+  await expect(prompt).toHaveText('E · Выбить ковёр · Чистота 15%');
 
   await useSpade();
   await expect.poll(async () => (await fetchState(page)).playground, { timeout: 6000 }).toMatchObject({ phase: 'cough', hits: 6 });
+  await expect.poll(async () => (await fetchState(page)).rug, { intervals: [30, 60] })
+    .toMatchObject({ clean: false, cleanliness: 95 });
   await expect(boySpeech(page)).toHaveText('кажется, теперь ковер чистый', { timeout: 15_000 });
   const clean = await fetchState(page);
   expect(clean.playground).toBeNull();
-  expect(clean.rug).toMatchObject({ clean: true, spadeHits: 15, texture: 'yard-rug-clean' });
+  expect(clean.rug).toMatchObject({ clean: true, cleanliness: 105, texture: 'yard-rug-clean' });
   expect(clean.playerCollision).toBe(true);
   await expect.poll(async () => (await fetchState(page)).rug.shining, { intervals: [25, 60] }).toBe(true);
   await positionPlayer(page, yardEntrance.x, yardEntrance.y + 13);
@@ -564,7 +575,9 @@ test('rug beating uses both tools, interrupts for reactions and cleans after fif
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).scene).toBe('stairwell');
   await leaveStairwell(page);
-  await expect.poll(async () => (await fetchState(page)).rug).toMatchObject({ clean: true, texture: 'yard-rug-clean' });
+  await expect.poll(async () => (await fetchState(page)).rug).toMatchObject({
+    clean: true, cleanliness: 105, texture: 'yard-rug-clean',
+  });
 });
 
 test('garage shrubs block the player at their footprint', async ({ page }) => {

@@ -31,7 +31,7 @@ const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
 const dialogue = createDialogue(document.querySelector('#world-dialogue'), syncDialogueUI);
 // Initial items for the playable prototype; equipment is empty on every new game.
 const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich', 'spade']);
-const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 },
+const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { cleanliness: 0 },
   looted: new Set(), cellarUnlocked: false, barsikRescued: false };
 const endOfChess = {
   win: 'Ловко ты меня обыграл!',

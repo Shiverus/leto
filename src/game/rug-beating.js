@@ -73,7 +73,11 @@ export class RugBeating {
     this.nextReaction = rugReactionInterval(this.tool);
     this.draw();
     scene.ui.clearWorldMessage();
-    scene.ui.showInteraction('E · Перестать выбивать');
+    this.showProgress();
+  }
+
+  showProgress() {
+    this.scene.ui.showInteraction(`E · Перестать выбивать · ${this.scene.rug.cleanlinessLabel}`);
   }
 
   startReturn() {
@@ -96,6 +100,7 @@ export class RugBeating {
         this.hitThisSwing = true;
         this.hits += 1;
         this.scene.rug.hit(this.tool);
+        this.showProgress();
         this.dustAge = 0;
       }
       if (this.elapsed >= STRIKE) {

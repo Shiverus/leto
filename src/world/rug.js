@@ -1,9 +1,9 @@
 import { INTERACTION_DISTANCE } from './locations.js';
 
-export const SHOVEL_HITS_TO_CLEAN = 15;
+const CLEANLINESS_TARGET = 100;
 export const RUG_TOOLS = {
-  stick: { opacity: 0.5, reactionMin: 5, reactionMax: 8 },
-  spade: { opacity: 0.8, reactionMin: 3, reactionMax: 6 },
+  stick: { cleanlinessPerHit: 1, opacity: 0.5, reactionMin: 5, reactionMax: 8 },
+  spade: { cleanlinessPerHit: 10, opacity: 0.8, reactionMin: 3, reactionMax: 6 },
 };
 
 export function rugReactionInterval(tool, random = Math.random) {
@@ -23,7 +23,11 @@ export class YardRug {
   }
 
   get clean() {
-    return this.progress.spadeHits >= SHOVEL_HITS_TO_CLEAN;
+    return this.progress.cleanliness >= CLEANLINESS_TARGET;
+  }
+
+  get cleanlinessLabel() {
+    return `Чистота ${Math.min(this.progress.cleanliness, CLEANLINESS_TARGET)}%`;
   }
 
   target(player) {
@@ -32,13 +36,13 @@ export class YardRug {
     const dy = player.y - prop.y;
     if (this.clean || dy < 0 || Math.hypot(dx, dy) > INTERACTION_DISTANCE) return null;
     const x = Math.min(prop.x + 25, Math.max(prop.x - 25, player.x));
-    return { prop, stance: { x, y: prop.y + 11 }, label: 'E · Выбить ковёр' };
+    return { prop, stance: { x, y: prop.y + 11 }, label: `E · Выбить ковёр · ${this.cleanlinessLabel}` };
   }
 
   hit(tool) {
+    if (this.clean) return;
     this.jolt = 170;
-    if (tool !== 'spade' || this.clean) return;
-    this.progress.spadeHits += 1;
+    this.progress.cleanliness += RUG_TOOLS[tool].cleanlinessPerHit;
     if (this.clean) this.showCleanRug();
   }
 
@@ -73,7 +77,7 @@ export class YardRug {
   }
 
   snapshot() {
-    return { clean: this.clean, spadeHits: this.progress.spadeHits,
+    return { clean: this.clean, cleanliness: this.progress.cleanliness,
       texture: this.sprite.texture.key, shining: Boolean(this.shine?.visible) };
   }
 }
