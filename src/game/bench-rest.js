@@ -31,7 +31,7 @@ export function benchPose(target, exit, phase, elapsed) {
     grips.push({ x: x + legSide * 4 + side * (seated - arc), y: y + 1 - 2 * seated - arc * 5 });
   }
   return {
-    x, y, ground, breath, depth: lerp(exit.y, prop.y, seated) + 0.6,
+    x, y, ground, breath, depth: prop.y + 0.6,
     facing: side > 0 ? 'right' : side < 0 ? 'left' : 'down',
     knees, feet, lean, ...fixedArms({ x, y }, grips, lean),
   };

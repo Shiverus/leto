@@ -7,7 +7,7 @@ import { findYardObject } from '../src/world/yard-objects.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-test('bench hops and breathing preserve limb lengths and keep seated shoes above the ground', () => {
+test('bench hops preserve limb lengths and draw the boy in front of the bench throughout the action', () => {
   for (const side of [1, -1]) {
     const prop = yard.props.find(({ kind }) => kind === (side === 1 ? 'bench-left' : 'bench-right'));
     const exit = { x: prop.x + side * 23, y: prop.y - 16 };
@@ -28,6 +28,7 @@ test('bench hops and breathing preserve limb lengths and keep seated shoes above
     for (const phase of ['jump', 'rest', 'dismount']) {
       for (let elapsed = 0; elapsed <= 1100; elapsed += 20) {
         const pose = benchPose(target, exit, phase, elapsed);
+        assert.ok(pose.depth > prop.y, `${prop.kind}: ${phase} at ${elapsed} ms`);
         for (const [index, knee] of pose.knees.entries()) {
           const hip = { x: pose.x + (index * 2 - 1) * 2, y: pose.y + 1 };
           assert.ok(Math.abs(distance(hip, knee) - 2.5) < 1e-8);
