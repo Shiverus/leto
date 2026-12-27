@@ -121,7 +121,7 @@ const courtyardProps = [
   place('cellar', 'cellar', 1252, 854, [160, 48], { pad: [222, 102] }),
   place('cellar-ball', 'ball', 1257, 891, [12, 10]),
   place('football-boy', 'football-boy', 1354, 887, [10, 7], { shadow: false }),
-  place('power-shed', 'power-shed', 1586, 917, [113, 42], { pad: [157, 83] }),
+  place('power-shed', 'power-shed', 1586, 917, [113, 42], { pad: [157, 83], cacheGuard: 'power-nettle-door' }),
   ...[
     ['power-nettle-1', 1504, 876, 'nettle-wide', [46, 20]],
     ['power-nettle-2', 1548, 872, 'nettle-wide', [48, 21]],
@@ -133,6 +133,9 @@ const courtyardProps = [
     ['power-nettle-8', 1644, 918, 'nettle-wide', [48, 21]],
     ['power-nettle-9', 1558, 963, 'nettle-wide', [48, 21]],
     ['power-nettle-10', 1612, 961, 'nettle-wide', [48, 21]],
+    ['power-nettle-door', 1566, 943, 'nettle-wide', [34, 17]],
+    ['power-nettle-southwest', 1519, 947, 'nettle', [27, 14]],
+    ['power-nettle-southeast', 1639, 946, 'nettle', [27, 14]],
   ].map(([id, x, y, texture, footprint]) => place(id, texture, x, y, footprint, { cuttable: true })),
   place('tyres-two', 'tyres', 1277, 935, [72, 10]),
 

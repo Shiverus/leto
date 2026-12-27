@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { activeSolids, canInteract, cutNettle, getMovement, locations, PLAYER_SPEED, resetCutNettles, VIEW, yard } from '../src/world/locations.js';
 import { findNettleTarget } from '../src/world/interaction.js';
+import { strikeNettle } from '../src/world/nettle-cutting.js';
 import { findCatTarget } from '../src/world/cats.js';
 import { findYardObject, yardManholes } from '../src/world/yard-objects.js';
 
@@ -217,7 +218,7 @@ test('every yard object can be reached from the entrance before cutting nettles'
   const state = scanYard();
   const looted = new Set();
   const targets = [
-    ...yard.props.filter(({ kind }) => ['loft', 'power-shed', 'bin', 'bench-left', 'bench-right', 'football-boy'].includes(kind)),
+    ...yard.props.filter(({ kind }) => ['loft', 'bin', 'bench-left', 'bench-right', 'football-boy'].includes(kind)),
     ...yardManholes(yard),
   ];
   for (const { id, x, y } of targets) {
@@ -228,5 +229,29 @@ test('every yard object can be reached from the entrance before cutting nettles'
       }
     }
     assert.ok(found, `${id} has a reachable interaction spot`);
+  }
+});
+
+test('the power shed cache stays closed until its doorway nettle is fully cut', () => {
+  const door = { x: 1566, y: 937 };
+  const approach = { x: 1592, y: 933 };
+  const shed = yard.props.find(({ id }) => id === 'power-shed');
+  const guard = shed.cacheGuard;
+  const looted = new Set();
+  resetCutNettles();
+  try {
+    const covered = scanYard();
+    assert.ok(covered.canReach(approach.x, approach.y));
+    assert.equal(findNettleTarget(yard, approach, 'left', true)?.id, guard);
+    assert.ok(!covered.canReach(door.x, door.y));
+    assert.equal(findYardObject(yard, door, looted), undefined);
+
+    strikeNettle(guard, () => 0);
+    assert.equal(findYardObject(yard, door, looted), undefined);
+    cutNettle(guard);
+    assert.ok(scanYard().canReach(door.x, door.y));
+    assert.equal(findYardObject(yard, door, looted)?.prop.id, shed.id);
+  } finally {
+    resetCutNettles();
   }
 });

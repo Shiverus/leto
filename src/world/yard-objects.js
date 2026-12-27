@@ -1,3 +1,5 @@
+import { isNettleCut } from './nettle-cutting.js';
+
 const caches = {
   loft: { item: 'coin', label: 'Осмотреть под голубятней', message: 'Под голубятней спрятан рубль.', offset: 0 },
   'power-shed': { item: 'wire', label: 'Осмотреть дверь щитовой', message: 'В нише двери нашлась проволока.', offset: -20 },
@@ -26,7 +28,7 @@ export function findYardObject(location, player, looted) {
   };
   for (const prop of location.props ?? []) {
     const cache = caches[prop.kind];
-    if (cache && !looted.has(prop.id) && player.y >= prop.y) {
+    if (cache && (!prop.cacheGuard || isNettleCut(prop.cacheGuard)) && !looted.has(prop.id) && player.y >= prop.y) {
       offer({ kind: 'cache', prop, ...cache }, prop.x + cache.offset, prop.y + 12, 21);
     } else if (prop.kind === 'bin') {
       offer({ kind: 'bin', prop, label: 'Осмотреть урну' }, prop.x, prop.y, 22);

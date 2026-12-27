@@ -299,6 +299,25 @@ test('yard caches give loot once, including after returning from the stairwell',
   const inventory = page.getByRole('dialog', { name: 'Рюкзак' });
   await expect(game).toHaveAttribute('data-ready', 'true');
 
+  await positionPlayer(page, 1566, 937);
+  await expect(prompt).toBeHidden();
+  await page.keyboard.press('e');
+  await page.keyboard.press('i');
+  await expect(inventory.getByRole('button', { name: 'Проволока' })).toHaveCount(0);
+  await page.keyboard.press('e');
+  await page.keyboard.press('i');
+
+  await positionPlayer(page, 1592, 933);
+  await page.keyboard.down('ArrowLeft');
+  await expect(prompt).toHaveText('E · Срубить крапиву');
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).cutNettles).toEqual(['power-nettle-door']);
+  await expect.poll(async () => (await fetchState(page)).swinging).toBe(false);
+  await page.keyboard.press('i');
+  await page.keyboard.press('e');
+  await page.keyboard.press('i');
+
   const caches = [
     { position: [914, 1054], prompt: 'E · Осмотреть под голубятней', message: 'Под голубятней спрятан рубль.', item: 'Рубль' },
     { position: [1566, 937], prompt: 'E · Осмотреть дверь щитовой', message: 'В нише двери нашлась проволока.', item: 'Проволока' },
