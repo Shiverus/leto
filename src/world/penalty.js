@@ -7,15 +7,17 @@ export const PENALTY_TIME = {
 
 const VISIBLE_LEFT = 5;
 const VISIBLE_RIGHT = 176;
-const AIM_DISTANCE = 60;
-const MAX_ANGLE = Math.PI / 3;
+const MAX_SHOT_OFFSET = 104;
+const FRAME_HEIGHT = 92;
+const BALL_GOAL_GAP = 22;
 const BALL_RADIUS = 2.1;
 const START_SCALE = 0.34;
 const CONTROL_SPEED = 0.9;
+const AIM_QUARTER_CYCLE = 370 / (CONTROL_SPEED * 0.85);
 const OVERFLIGHT = { flight: 1120, returning: 900 };
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export function penaltyArena(cellar, viewportHeight) {
+export function penaltyArena(cellar, viewport) {
   const left = Math.round(cellar.x - CELLAR_ART.width / 2);
   const top = cellar.y - CELLAR_ART.height;
   // Edges and numbers are sampled from the chalk grid on yard/cellar.png.
@@ -28,12 +30,14 @@ export function penaltyArena(cellar, viewportHeight) {
   const lock = cellarLockBox(cellar);
   const goalTop = top + rows[0];
   const goalBottom = top + rows.at(-1);
-  const camera = { x: (left + columns[0] + lock.right + 2) / 2, y: (goalTop + goalBottom) / 2 + 1.6,
-    zoom: viewportHeight / (goalBottom - goalTop + 6) };
-  const ballY = goalBottom + 2;
+  // The goal occupies about 45% of the height in goal.png. The ball is just inside the lower edge.
+  const goalCenter = left + (columns[0] + columns.at(-1)) / 2;
+  const camera = { x: goalCenter, y: (goalTop + goalBottom) / 2, zoom: viewport.height / FRAME_HEIGHT };
+  const ballY = goalBottom + BALL_GOAL_GAP;
   return {
     sectors, lock, top: goalTop, bottom: goalBottom, ground: goalBottom + 3,
-    start: { x: left + (columns[0] + columns.at(-1)) / 2, y: ballY, ground: ballY + 2.3 },
+    aimReach: Math.min(MAX_SHOT_OFFSET, viewport.width / (2 * camera.zoom) - 3),
+    start: { x: goalCenter, y: ballY, ground: ballY + 2.3 },
     camera, roof: top, west: left + VISIBLE_LEFT, east: left + VISIBLE_RIGHT,
   };
 }
@@ -70,12 +74,14 @@ export function penaltySector(sectors, x, y) {
   return hit;
 }
 
-export const penaltyAim = (elapsed) => Math.sin(elapsed * CONTROL_SPEED * Math.PI / 740);
+export const penaltyAim = (elapsed) => 1 - Math.abs((1 + elapsed / AIM_QUARTER_CYCLE) % 4 - 2);
 export const penaltyPower = (elapsed) => 1 - Math.abs((elapsed * CONTROL_SPEED % 1820) / 910 - 1);
-export const penaltyAimX = (arena, aim) => arena.start.x + Math.tan(aim * MAX_ANGLE) * AIM_DISTANCE;
+export const penaltyAimX = (arena, aim) => arena.start.x + aim * arena.aimReach;
 
 export function penaltyShot(arena, aim, power, lockIntact = true) {
-  const x = penaltyAimX(arena, aim);
+  // Extreme angles can pass the cellar even when the guide has to stay in frame.
+  const outside = Math.max(0, (Math.abs(aim) - 0.85) / 0.15);
+  const x = penaltyAimX(arena, aim) + Math.sign(aim) * outside * (MAX_SHOT_OFFSET - arena.aimReach);
   const rise = (arena.bottom - arena.top + 25) * power;
   const overshoot = 105 * (Math.max(0, power - 0.82) / 0.18) ** 2;
   const y = arena.bottom + 13 - rise - overshoot;

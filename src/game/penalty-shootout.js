@@ -16,7 +16,7 @@ export class PenaltyShootout {
     this.scene = scene;
     const cellar = scene.location.props.find(({ id }) => id === 'cellar');
     const camera = scene.cameras.main;
-    this.arena = penaltyArena(cellar, camera.height);
+    this.arena = penaltyArena(cellar, camera);
     this.match = createPenaltyMatch(this.arena, !scene.playerState.cellarUnlocked);
     this.originalView = {
       x: camera.scrollX + camera.width / 2, y: camera.scrollY + camera.height / 2,
@@ -69,9 +69,7 @@ export class PenaltyShootout {
     const g = this.guide.clear();
     if (phase === 'aim' || phase === 'power') {
       const direction = phase === 'aim' ? penaltyAim(elapsed) : this.match.aim;
-      const centerX = this.arena.camera.x;
-      const reach = this.scene.cameras.main.width / (2 * this.arena.camera.zoom) - 3;
-      const x = Math.round(Math.max(centerX - reach, Math.min(centerX + reach, penaltyAimX(this.arena, direction))));
+      const x = penaltyAimX(this.arena, direction);
       const y = this.arena.top + 6;
       g.fillStyle(0x503b27).fillTriangle(x - 2.5, y - 1, x + 2.5, y - 1, x, y + 3.5);
       g.fillStyle(0xffdb80).fillTriangle(x - 1.9, y - 0.5, x + 1.9, y - 0.5, x, y + 2.7);

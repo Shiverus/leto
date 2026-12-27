@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { stairwell, VIEW, yard } from '../src/world/locations.js';
+import { penaltyArena } from '../src/world/penalty.js';
 
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
 const positionPlayer = (page, x, y) => page.evaluate(([x, y]) => window.__LETO_DEBUG__.positionPlayer(x, y), [x, y]);
@@ -80,8 +81,14 @@ test('penalties start only after accepting the footballer’s invitation and fin
     .toMatchObject({ kind: 'penalty', side: 'rival', phase: 'opponent', playersHidden: true });
   const during = await fetchState(page);
   expect(during.camera.zoomX).toBeCloseTo(during.camera.zoomY, 5);
-  expect(during.camera.zoomX * 42 / VIEW.width).toBeGreaterThan(0.5);
-  expect(during.camera.zoomY * 41 / VIEW.height).toBeGreaterThan(0.85);
+  const arena = penaltyArena(yard.props.find(({ id }) => id === 'cellar'), VIEW);
+  expect(during.camera.x + VIEW.width / 2).toBe(arena.camera.x);
+  const centerY = during.camera.y + VIEW.height / 2;
+  expect(Math.abs(centerY - arena.camera.y)).toBeLessThanOrEqual(0.5);
+  expect(during.camera.zoomY * 41 / VIEW.height).toBeCloseTo(0.45, 2);
+  const ballHeight = 0.5 + (during.playground.ball.y - centerY) * during.camera.zoomY / VIEW.height;
+  expect(ballHeight).toBeGreaterThan(0.94);
+  expect(ballHeight).toBeLessThan(0.97);
   expect(during.playerVisible).toBe(false);
   await expect(hud.locator('#penalty-turn')).toContainText('Удар соперника 1/3');
 

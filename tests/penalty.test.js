@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { VIEW, yard } from '../src/world/locations.js';
-import { advancePenalty, createPenaltyMatch, penaltyAim, penaltyArena, penaltyBallFrame, penaltyPhaseDuration,
+import { advancePenalty, createPenaltyMatch, penaltyAim, penaltyAimX, penaltyArena, penaltyBallFrame, penaltyPhaseDuration,
   penaltyPower, penaltySector, penaltyShot, PENALTY_TIME } from '../src/world/penalty.js';
 
-const arena = penaltyArena(yard.props.find(({ id }) => id === 'cellar'), VIEW.height);
+const arena = penaltyArena(yard.props.find(({ id }) => id === 'cellar'), VIEW);
 const { sectors } = arena;
 
 test('penalty points follow the painted sectors and the largest contact area', () => {
@@ -20,9 +20,19 @@ test('penalty points follow the painted sectors and the largest contact area', (
   assert.equal(penaltySector(sectors, sectors[0].left - 6, bottom - 6), null);
 });
 
-test('the controls run at ninety percent speed and extreme shots miss the cellar target', () => {
-  assert.ok(Math.abs(penaltyAim(370 / 0.9) - 1) < 1e-10);
-  assert.ok(penaltyAim(370) < 1);
+test('the guide sweeps the frame at a constant speed with a 15% slower cycle', () => {
+  const quarter = 370 / (0.9 * 0.85);
+  for (const [quarters, aim] of [[0, 0], [0.25, 0.25], [0.75, 0.75], [1, 1], [1.25, 0.75],
+    [1.75, 0.25], [2, 0], [2.25, -0.25], [3, -1], [3.25, -0.75], [4, 0]]) {
+    assert.ok(Math.abs(penaltyAim(quarters * quarter) - aim) < 1e-10);
+  }
+  const step = arena.aimReach / 4;
+  assert.ok(Math.abs(penaltyAimX(arena, 0.25) - penaltyAimX(arena, 0) - step) < 1e-10);
+  assert.ok(Math.abs(penaltyAimX(arena, 1) - penaltyAimX(arena, 0.75) - step) < 1e-10);
+  assert.ok((penaltyAimX(arena, 1) - arena.camera.x + 2.5) * arena.camera.zoom < VIEW.width / 2);
+});
+
+test('the power meter keeps its speed and extreme shots miss the cellar target', () => {
   for (const [elapsed, power] of [[0, 0], [455, 0.5], [910, 1], [1365, 0.5], [1820, 0], [2275, 0.5]]) {
     assert.ok(Math.abs(penaltyPower(elapsed / 0.9) - power) < 1e-10);
   }
