@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { drawLocation, preloadLocation } from '../world/draw-location.js';
-import { activeSolids, canInteract, getBallPosition, getMovement, isNettleCut, resetPigeons, setBallPosition } from '../world/locations.js';
+import { activeSolids, barsik, canInteract, cellarInterior, getBallPosition, getMovement, isNettleCut, resetPigeons, setBallPosition } from '../world/locations.js';
 import { findNettleTarget } from '../world/interaction.js';
 import { ballFlightFrame, findBallKick, planBallFlight } from '../world/ball.js';
 import { advanceLeafBurst, createLeafBurst, updateNettleArt } from '../world/nettle-effects.js';
@@ -88,10 +88,12 @@ export class LocationScene extends Phaser.Scene {
 
     this.pigeons = new PigeonFlock(this.location, art.pigeons, art.loft, this.solidZones);
     this.cats = new YardCats(this, this.location);
+    if (this.location === cellarInterior && this.playerState.barsikRescued) this.removeBarsik();
     const rug = this.location.props?.find(({ kind }) => kind === 'rug');
     this.rug = rug ? new YardRug(this, rug, this.playerState.rug) : null;
     this.player = createPlayer(this, spawn);
     this.player.setDepth(spawn.y + 0.5);
+    if (this.location.playerTint) this.player.setTint(this.location.playerTint);
     this.physics.add.collider(this.player, collision);
     this.shadow = this.add.ellipse(spawn.x, spawn.y - 2, 15, 6, 0x262820, 0.28).setDepth(1);
 
@@ -259,6 +261,12 @@ export class LocationScene extends Phaser.Scene {
     if (this.location.key === 'yard' && !this.onCellar && this.canBeginAction()) {
       return findYardObject(this.location, this.player, this.playerState.looted);
     }
+  }
+
+  removeBarsik() {
+    this.cats.remove(barsik.id);
+    this.solidZones.get(barsik.id)?.destroy();
+    this.solidZones.delete(barsik.id);
   }
 
   inspectYardObject(target) {
@@ -496,6 +504,8 @@ export class LocationScene extends Phaser.Scene {
     const nettle = findNettleTarget(location, player, this.direction, this.stickEquipped);
     const ball = findBallKick(location, player, this.direction, this.ballMotions);
     const truck = findTruckDoor(location, player);
+    const cat = location === cellarInterior && this.playerState.barsikRescued ? undefined : findCatTarget(location, player);
+    const rescue = cat?.prop.rescue ? cat : null;
     const playground = [
       [findPullupTarget(location, player), Pullups],
       [findArchTarget(location, player), ArchClimber],
@@ -507,14 +517,15 @@ export class LocationScene extends Phaser.Scene {
       [findTyreTarget(location, player), TyreWalk],
       [findSandboxTarget(location, player), SandboxPlay],
       [findHopscotchTarget(location, player), Hopscotch],
-      [findCatTarget(location, player), CatPet],
+      [rescue ? null : cat, CatPet],
       [this.rug?.target(player), RugBeating],
     ].find(([target]) => target);
     const object = this.nearbyYardObject();
-    const exit = location.triggers.find((trigger) => canInteract(player, trigger));
+    const exit = location.triggers.find((trigger) =>
+      (!trigger.requiresOpenCellar || this.cellarDoor?.phase === 'ajar') && canInteract(player, trigger));
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
       : truck ? 'E · Сесть в грузовик' : playground ? playground[0].label
-      : object ? `E · ${object.label}` : exit?.label ?? '';
+      : object ? `E · ${object.label}` : rescue?.label ?? exit?.label ?? '';
     this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
@@ -530,6 +541,11 @@ export class LocationScene extends Phaser.Scene {
       else this.beginPlayground(target, Action);
     } else if (interacting && object) {
       this.inspectYardObject(object);
+    } else if (interacting && rescue) {
+      this.playerState.barsikRescued = true;
+      this.removeBarsik();
+      this.ui.showInteraction('');
+      this.ui.say('Наконец-то я нашел тебя!');
     } else if (interacting && exit) {
       this.transitioning = true;
       this.gameInput.reset();
@@ -551,6 +567,7 @@ export class LocationScene extends Phaser.Scene {
       rug: this.rug?.snapshot() ?? null,
       pigeons: this.pigeons.snapshot(),
       cats: this.cats.snapshot(),
+      barsikRescued: this.playerState.barsikRescued,
       loftFrame: this.pigeons.loftFrame,
       chessPlayerFrame: this.chessPlayer?.frame.name,
       footballBoyFrame: this.footballBoy?.frame.name,

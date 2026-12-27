@@ -11,6 +11,7 @@ const COLORS = {
 };
 
 const FRAME_TIME = 200;
+const CELLAR_TABBY = { base: 0x776653, light: 0xac916e, shade: 0x4e3d34, outline: 0x382f2e };
 
 function ellipse(g, x, y, rx, ry, color) {
   g.fillStyle(color);
@@ -116,16 +117,17 @@ export class YardCats {
   constructor(scene, location) {
     this.elapsed = 0;
     this.cats = (location.props ?? []).filter(({ kind }) => kind === 'cat').map((prop, index) => {
-      scene.add.ellipse(prop.x, prop.y - 1, prop.footprint[0] + 4, 4, 0x34382c, 0.25).setDepth(1);
+      const shadow = scene.add.ellipse(prop.x, prop.y - 1, prop.footprint[0] + 4, 4, 0x34382c, 0.25).setDepth(1);
       const graphics = scene.add.graphics().setPosition(prop.x, prop.y).setDepth(prop.y).setName(prop.id);
-      const cat = { prop, graphics, index, frame: index, petting: false };
+      const cat = { prop, graphics, shadow, index, frame: index, petting: false };
       this.draw(cat);
       return cat;
     });
   }
 
   draw(cat) {
-    POSES[cat.prop.pose](cat.graphics.clear(), COLORS[cat.prop.coat], cat.frame, cat.petting);
+    const coat = cat.prop.rescue ? CELLAR_TABBY : COLORS[cat.prop.coat];
+    POSES[cat.prop.pose](cat.graphics.clear(), coat, cat.frame, cat.petting);
   }
 
   advance(delta) {
@@ -142,6 +144,14 @@ export class YardCats {
     const cat = this.cats.find(({ prop }) => prop.id === id);
     cat.petting = petting;
     this.draw(cat);
+  }
+
+  remove(id) {
+    const index = this.cats.findIndex(({ prop }) => prop.id === id);
+    if (index === -1) return;
+    const [cat] = this.cats.splice(index, 1);
+    cat.graphics.destroy();
+    cat.shadow.destroy();
   }
 
   snapshot() {
@@ -177,7 +187,7 @@ export function findCatTarget(location, player) {
     for (const stance of stances) {
       const distance = Math.hypot(stance.x - player.x, stance.y - player.y);
       if (distance < best && clearApproach(location, player, stance, solids)) {
-        nearest = { prop, stance, label: 'E · Погладить котика' };
+        nearest = { prop, stance, label: prop.rescue ? 'E · Забрать Барсика' : 'E · Погладить котика' };
         best = distance;
       }
     }

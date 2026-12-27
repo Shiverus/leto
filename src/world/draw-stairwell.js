@@ -1,4 +1,5 @@
 import { stairwellLayout } from './locations.js';
+import { grain, onLine, path, randomFrom, rect, shape, stroke } from './interior-pixels.js';
 
 const digits = [
   [[3, 6], [10, 1], [9, 22]],
@@ -13,50 +14,6 @@ const wallMarks = {
   kite: [[[8, 0], [14, 8], [8, 14], [2, 7], [8, 0], [8, 14], [12, 18], [10, 21], [14, 24]]],
   lines: [[[0, 2], [5, 1], [2, 8], [7, 8], [11, 3], [13, 8], [16, 7]], [[1, 11], [9, 10], [15, 11]]],
 };
-
-const rect = (ctx, color, x, y, width, height) => {
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, width, height);
-};
-
-function path(ctx, points) {
-  ctx.beginPath();
-  ctx.moveTo(...points[0]);
-  for (const point of points.slice(1)) ctx.lineTo(...point);
-}
-
-function shape(ctx, color, points) {
-  path(ctx, points);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function stroke(ctx, color, width, points) {
-  path(ctx, points);
-  ctx.lineWidth = width;
-  ctx.strokeStyle = color;
-  ctx.stroke();
-}
-
-function randomFrom(seed) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
-
-function grain(ctx, width, height, random) {
-  const image = ctx.getImageData(0, 0, width, height);
-  for (let i = 0; i < image.data.length; i += 4) {
-    if (!image.data[i + 3]) continue;
-    const offset = Math.round((random() - 0.5) * 23);
-    image.data[i] += offset;
-    image.data[i + 1] += Math.round(offset * 0.89);
-    image.data[i + 2] += Math.round(offset * 0.71);
-  }
-  ctx.putImageData(image, 0, 0);
-}
 
 function windowAndRadiator(ctx, floor) {
   rect(ctx, '#7f7663', 149, 27, 83, 59);
@@ -98,9 +55,6 @@ function mailboxes(ctx, paint) {
   }
   stroke(ctx, '#a2a08c', 1, [[81, 61], [123, 66]]);
 }
-
-const interpolate = (from, to, amount) => Math.round(from + (to - from) * amount);
-const onLine = (from, to, amount) => [interpolate(from[0], to[0], amount), interpolate(from[1], to[1], amount)];
 
 function flight(ctx, upperLeft, upperRight, lowerLeft, lowerRight, paint, up, capped) {
   const outline = [upperLeft, upperRight, lowerRight, lowerLeft];

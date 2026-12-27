@@ -4,7 +4,8 @@ import { stairwellLayout, stairwells, yard } from '../src/world/locations.js';
 const snapshot = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
 const position = (page, x, y) => page.evaluate(([px, py]) => window.__LETO_DEBUG__.positionPlayer(px, py), [x, y]);
 
-for (const [index, entrance] of yard.triggers.entries()) {
+const entrances = yard.triggers.filter(({ target }) => target.startsWith('stairwell'));
+for (const [index, entrance] of entrances.entries()) {
   test(`enters stairwell ${index + 1}, visits all five floors and exits at the same door`, async ({ page }) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));

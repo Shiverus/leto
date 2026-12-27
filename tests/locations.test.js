@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activeSolids, canInteract, cutNettle, getMovement, locations, PLAYER_SPEED, resetCutNettles, stairwells, VIEW, yard } from '../src/world/locations.js';
+import { activeSolids, barsik, canInteract, cellarInterior, cutNettle, getMovement, locations, PLAYER_SPEED,
+  resetCutNettles, stairwells, VIEW, yard } from '../src/world/locations.js';
 import { findNettleTarget } from '../src/world/interaction.js';
 import { strikeNettle } from '../src/world/nettle-cutting.js';
 import { findCatTarget } from '../src/world/cats.js';
@@ -42,7 +43,8 @@ test('each yard door leads to five floors with a separate palette and unique con
   assert.equal(stairwells.length, 15);
   assert.equal(new Set(stairwells.map(({ stairwell }) => JSON.stringify(stairwell.contents))).size, 15);
   const byKey = new Map(stairwells.map((room) => [room.key, room]));
-  for (const [index, entry] of yard.triggers.entries()) {
+  const entrances = yard.triggers.filter(({ target }) => byKey.has(target));
+  for (const [index, entry] of entrances.entries()) {
     let room = byKey.get(entry.target);
     assert.equal(room.triggers[0].targetSpawn.x, entry.x);
     assert.equal(room.triggers[0].target, 'yard');
@@ -213,11 +215,11 @@ test('the ring remains connected and the thicket behind garages opens only throu
   }
 });
 
-test('all six cats have a reachable petting stance, including the cat in the unlocked grove', () => {
+test('the five cats in the yard have a reachable petting stance, including the cat in the unlocked grove', () => {
   const cats = yard.props.filter(({ kind }) => kind === 'cat');
-  assert.equal(cats.length, 6);
-  assert.equal(new Set(cats.map(({ coat }) => coat)).size, 6);
-  assert.equal(new Set(cats.map(({ pose }) => pose)).size, 6);
+  assert.equal(cats.length, 5);
+  assert.equal(new Set(cats.map(({ coat }) => coat)).size, 5);
+  assert.equal(new Set(cats.map(({ pose }) => pose)).size, 5);
   resetCutNettles();
   try {
     let state = scanYard();
@@ -232,6 +234,14 @@ test('all six cats have a reachable petting stance, including the cat in the unl
   } finally {
     resetCutNettles();
   }
+});
+
+test('Barsik has a clear rescue stance inside the cellar and no duplicate in the yard', () => {
+  const cats = locations.flatMap(({ props = [] }) => props.filter(({ kind }) => kind === 'cat'));
+  assert.equal(cats.length, 6);
+  assert.deepEqual(cats.filter(({ id }) => id === barsik.id), [barsik]);
+  assert.ok(cellarInterior.props.includes(barsik));
+  assert.equal(findCatTarget(cellarInterior, { x: barsik.x, y: barsik.y + 14 })?.label, 'E · Забрать Барсика');
 });
 
 test('every yard object can be reached from the entrance before cutting nettles', () => {

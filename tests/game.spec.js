@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { stairwell, VIEW, yard } from '../src/world/locations.js';
 import { ARM_SEGMENT, LEG_SEGMENT } from '../src/game/boy-pose.js';
 
-const yardEntrance = yard.triggers.at(-1);
+const yardEntrance = yard.triggers.find(({ target }) => target === stairwell.key);
 const yardExit = stairwell.triggers[0];
 
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
@@ -1290,14 +1290,14 @@ test('hopscotch completes every landing, turns on ten, ignores movement and exit
   }
 });
 
-test('six cats have different animated poses and each accepts three strokes before restoring the hero', async ({ page }) => {
+test('five yard cats have different animated poses and each accepts three strokes before restoring the hero', async ({ page }) => {
   test.setTimeout(45_000);
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   const cats = (await fetchState(page)).cats;
-  expect(cats).toHaveLength(6);
-  expect(new Set(cats.map(({ coat }) => coat)).size).toBe(6);
-  expect(new Set(cats.map(({ pose }) => pose)).size).toBe(6);
+  expect(cats).toHaveLength(5);
+  expect(new Set(cats.map(({ coat }) => coat)).size).toBe(5);
+  expect(new Set(cats.map(({ pose }) => pose)).size).toBe(5);
   await expect.poll(async () => (await fetchState(page)).cats.every((cat, i) => cat.frame !== cats[i].frame)).toBe(true);
   await page.keyboard.press('i');
   await page.keyboard.press('e');

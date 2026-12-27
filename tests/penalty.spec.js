@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { stairwell, VIEW, yard } from '../src/world/locations.js';
+import { barsik, cellarInterior, stairwell, VIEW, yard } from '../src/world/locations.js';
 import { penaltyArena } from '../src/world/penalty.js';
 
-const yardEntrance = yard.triggers.at(-1);
+const yardEntrance = yard.triggers.find(({ target }) => target === stairwell.key);
 const yardExit = stairwell.triggers[0];
+const cellarEntrance = yard.triggers.find(({ target }) => target === cellarInterior.key);
 
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
 const positionPlayer = (page, x, y) => page.evaluate(([x, y]) => window.__LETO_DEBUG__.positionPlayer(x, y), [x, y]);
@@ -38,8 +39,8 @@ test('the footballer breathes, blinks and scuffs the ground three times', async 
   expect(frames.filter((frame) => frame === 5)).toHaveLength(3);
 });
 
-test('penalties start only after accepting the footballer’s invitation and finish with the yard restored', async ({ page }) => {
-  test.setTimeout(40_000);
+test('penalties restore the yard and unlock the cellar where Barsik can be rescued', async ({ page }) => {
+  test.setTimeout(45_000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('http://127.0.0.1:5179/?debug=1');
@@ -50,6 +51,14 @@ test('penalties start only after accepting the footballer’s invitation and fin
   const next = page.locator('#dialogue-next');
   const rival = yard.props.find(({ id }) => id === 'football-boy');
   const ball = yard.props.find(({ id }) => id === 'cellar-ball');
+
+  await positionPlayer(page, cellarEntrance.x, cellarEntrance.y);
+  await expect(prompt).toBeHidden();
+  await page.keyboard.press('e');
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
+  });
+  expect(await fetchState(page)).toMatchObject({ scene: 'yard', cellarDoor: { phase: 'locked' } });
 
   await positionPlayer(page, ball.x, ball.y + 15);
   await expect(prompt).toHaveText('E · Пнуть мяч');
@@ -153,5 +162,34 @@ test('penalties start only after accepting the footballer’s invitation and fin
   await page.keyboard.press('e');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
   expect((await fetchState(page)).cellarDoor).toMatchObject({ phase: 'ajar', frame: 3 });
+
+  await positionPlayer(page, cellarEntrance.x, cellarEntrance.y);
+  await expect(prompt).toHaveText('E · Спуститься в погреб');
+  await page.keyboard.press('e');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', cellarInterior.key);
+  const downstairs = await fetchState(page);
+  expect(downstairs.player).toEqual(cellarEntrance.targetSpawn);
+  expect(downstairs.cats.map(({ id }) => id)).toEqual([barsik.id]);
+  expect(downstairs.camera).toMatchObject({ x: 0, y: 0, zoomX: 1, zoomY: 1 });
+  await page.keyboard.down('ArrowUp');
+  await expect(prompt).toHaveText('E · Забрать Барсика');
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.press('e');
+  await expect(page.locator('#world-message [data-speaker="boy"] .dialogue-phrase')).toHaveText('Наконец-то я нашел тебя!');
+  expect(await fetchState(page)).toMatchObject({ barsikRescued: true, cats: [], playground: null });
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async () => (await fetchState(page)).player.y).toBeLessThan(barsik.y);
+  await page.keyboard.up('ArrowUp');
+
+  const up = cellarInterior.triggers[0];
+  await positionPlayer(page, up.x, up.y);
+  await expect(prompt).toHaveText(up.label);
+  await page.keyboard.press('e');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
+  expect((await fetchState(page)).player).toEqual(up.targetSpawn);
+  await expect(prompt).toHaveText(cellarEntrance.label);
+  await page.keyboard.press('e');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', cellarInterior.key);
+  expect(await fetchState(page)).toMatchObject({ barsikRescued: true, cats: [] });
   expect(errors).toEqual([]);
 });
