@@ -53,7 +53,7 @@ export class LocationScene extends Phaser.Scene {
   create(data) {
     const { size } = this.location;
     const spawn = data?.spawn ?? this.location.spawn;
-    this.direction = this.location.key === 'stairwell' ? 'up' : 'down';
+    this.direction = data?.facing ?? 'down';
     this.transitioning = false;
     this.stickEquipped = false;
     this.swing = null;
@@ -71,6 +71,7 @@ export class LocationScene extends Phaser.Scene {
     const art = drawLocation(this, this.location);
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls } = art);
     this.wind = art.wind;
+    this.stairwellLight = art.stairwellLight;
     this.chessPlayer = this.children.getByName('chess-player');
     this.footballBoy = this.children.getByName('football-boy');
     this.idleTime = 0;
@@ -90,7 +91,7 @@ export class LocationScene extends Phaser.Scene {
     const rug = this.location.props?.find(({ kind }) => kind === 'rug');
     this.rug = rug ? new YardRug(this, rug, this.playerState.rug) : null;
     this.player = createPlayer(this, spawn);
-    if (this.location.key === 'yard') this.player.setDepth(spawn.y + 0.5);
+    this.player.setDepth(spawn.y + 0.5);
     this.physics.add.collider(this.player, collision);
     this.shadow = this.add.ellipse(spawn.x, spawn.y - 2, 15, 6, 0x262820, 0.28).setDepth(1);
 
@@ -131,7 +132,7 @@ export class LocationScene extends Phaser.Scene {
       Phaser.Math.Clamp(Math.round(cameraTarget.y), halfHeight, location.size.height - halfHeight) - camera.height / 2,
     );
     shadow.setPosition(Math.round(player.x), Math.round(player.y) - 2);
-    if (location.key === 'yard') player.setDepth(this.onCellar ? 855 : player.y + 0.5);
+    player.setDepth(this.onCellar ? 855 : player.y + 0.5);
     shadow.setDepth(this.onCellar ? 854.5 : 1);
     for (const tree of this.treeSprites.values()) {
       const treeBottom = tree.y + tree.displayHeight;
@@ -416,6 +417,7 @@ export class LocationScene extends Phaser.Scene {
     this.cats.advance(delta);
     this.rug?.advance(delta);
     this.wind?.advance(delta, this.cameras.main);
+    this.stairwellLight?.advance(delta);
     this.idleTime += delta;
     if (this.chessPlayer) {
       const breath = this.idleTime % 3600;
@@ -509,10 +511,10 @@ export class LocationScene extends Phaser.Scene {
       [this.rug?.target(player), RugBeating],
     ].find(([target]) => target);
     const object = this.nearbyYardObject();
-    const nearDoor = canInteract(player, location.trigger);
+    const exit = location.triggers.find((trigger) => canInteract(player, trigger));
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
       : truck ? 'E · Сесть в грузовик' : playground ? playground[0].label
-      : object ? `E · ${object.label}` : nearDoor ? location.trigger.label : '';
+      : object ? `E · ${object.label}` : exit?.label ?? '';
     this.ui.showInteraction(label);
     const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
@@ -528,9 +530,10 @@ export class LocationScene extends Phaser.Scene {
       else this.beginPlayground(target, Action);
     } else if (interacting && object) {
       this.inspectYardObject(object);
-    } else if (interacting && nearDoor) {
+    } else if (interacting && exit) {
       this.transitioning = true;
-      this.scene.start(location.trigger.target, { spawn: location.trigger.targetSpawn });
+      this.gameInput.reset();
+      this.scene.start(exit.target, { spawn: exit.targetSpawn, facing: exit.targetFacing });
     }
   }
 
@@ -538,6 +541,7 @@ export class LocationScene extends Phaser.Scene {
     const cutting = this.swing?.nettle.id;
     return {
       scene: this.location.key,
+      stairwellLight: this.stairwellLight?.snapshot(),
       player: { x: this.player.x, y: this.player.y },
       playerTexture: this.player.texture.key,
       onCellar: this.onCellar,

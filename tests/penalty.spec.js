@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 import { stairwell, VIEW, yard } from '../src/world/locations.js';
 import { penaltyArena } from '../src/world/penalty.js';
 
+const yardEntrance = yard.triggers.at(-1);
+const yardExit = stairwell.triggers[0];
+
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
 const positionPlayer = (page, x, y) => page.evaluate(([x, y]) => window.__LETO_DEBUG__.positionPlayer(x, y), [x, y]);
 
@@ -141,12 +144,12 @@ test('penalties start only after accepting the footballer’s invitation and fin
   await page.keyboard.press('e');
   await expect(page.locator('#world-message')).toBeHidden();
 
-  await positionPlayer(page, yard.trigger.x, yard.trigger.y + 13);
-  await expect(prompt).toHaveText(yard.trigger.label);
+  await positionPlayer(page, yardEntrance.x, yardEntrance.y + 13);
+  await expect(prompt).toHaveText(yardEntrance.label);
   await page.keyboard.press('e');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'stairwell');
-  await positionPlayer(page, stairwell.trigger.x, stairwell.trigger.y);
-  await expect(prompt).toHaveText(stairwell.trigger.label);
+  await positionPlayer(page, yardExit.x, yardExit.y);
+  await expect(prompt).toHaveText(yardExit.label);
   await page.keyboard.press('e');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
   expect((await fetchState(page)).cellarDoor).toMatchObject({ phase: 'ajar', frame: 3 });

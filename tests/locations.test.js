@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activeSolids, canInteract, cutNettle, getMovement, locations, PLAYER_SPEED, resetCutNettles, VIEW, yard } from '../src/world/locations.js';
+import { activeSolids, canInteract, cutNettle, getMovement, locations, PLAYER_SPEED, resetCutNettles, stairwells, VIEW, yard } from '../src/world/locations.js';
 import { findNettleTarget } from '../src/world/interaction.js';
 import { strikeNettle } from '../src/world/nettle-cutting.js';
 import { findCatTarget } from '../src/world/cats.js';
@@ -16,25 +16,45 @@ test('diagonal movement has the same speed as axis-aligned movement', () => {
 
 test('location spawns and entrance links are valid', () => {
   const byKey = new Map(locations.map((location) => [location.key, location]));
-  for (const { key, size, spawn, solids, trigger } of locations) {
+  for (const { key, size, spawn, solids, triggers } of locations) {
     assert.ok(size.width >= VIEW.width && size.height >= VIEW.height, key);
-    assert.ok(!canInteract(spawn, trigger), `${key}: initial spawn stands outside the door zone`);
-    const target = byKey.get(trigger.target);
-    assert.ok(target, key);
-    assert.equal(target.trigger.target, key);
-    assert.ok(trigger.targetSpawn.x > 0 && trigger.targetSpawn.x < target.size.width, key);
-    assert.ok(trigger.targetSpawn.y > 0 && trigger.targetSpawn.y < target.size.height, key);
+    assert.ok(triggers.every((trigger) => !canInteract(spawn, trigger)), `${key}: initial spawn stands outside exit zones`);
     for (const solid of solids) {
       assert.ok(solid.x >= 0 && solid.y >= 0, `${key}: ${solid.id}`);
       assert.ok(solid.x + solid.width <= size.width && solid.y + solid.height <= size.height);
     }
-    for (const solid of target.solids) {
+    for (const trigger of triggers) {
+      const target = byKey.get(trigger.target);
+      assert.ok(target, key);
+      assert.ok(target.triggers.some((next) => next.target === key), `${key} → ${target.key} has a return route`);
       const { x, y } = trigger.targetSpawn;
-      const blocked = x > solid.x && x < solid.x + solid.width
-        && y > solid.y && y < solid.y + solid.height;
-      assert.ok(!blocked, `${key} → ${target.key}: spawn inside ${solid.id}`);
+      assert.ok(x >= 5 && x <= target.size.width - 5 && y >= 7 && y <= target.size.height, key);
+      for (const solid of target.solids) {
+        const blocked = x + 5 > solid.x && x - 5 < solid.x + solid.width
+          && y > solid.y && y - 7 < solid.y + solid.height;
+        assert.ok(!blocked, `${key} → ${target.key}: spawn inside ${solid.id}`);
+      }
     }
   }
+});
+
+test('each yard door leads to five floors with a separate palette and unique contents', () => {
+  assert.equal(stairwells.length, 15);
+  assert.equal(new Set(stairwells.map(({ stairwell }) => JSON.stringify(stairwell.contents))).size, 15);
+  const byKey = new Map(stairwells.map((room) => [room.key, room]));
+  for (const [index, entry] of yard.triggers.entries()) {
+    let room = byKey.get(entry.target);
+    assert.equal(room.triggers[0].targetSpawn.x, entry.x);
+    assert.equal(room.triggers[0].target, 'yard');
+    for (let floor = 1; floor <= 5; floor += 1) {
+      assert.equal(room.stairwell.floor, floor);
+      assert.equal(room.stairwell.entrance, index + 1);
+      const up = room.triggers[1];
+      if (floor === 5) assert.equal(up, undefined);
+      else room = byKey.get(up.target);
+    }
+  }
+  assert.equal(new Set(stairwells.map(({ stairwell }) => stairwell.paint.wall)).size, 3);
 });
 
 test('the courtyard contains the planned equipment and vegetation', () => {

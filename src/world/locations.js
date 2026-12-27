@@ -1,5 +1,6 @@
 import { createWildGarden } from './wild-garden.js';
 import { isNettleCut, nettleScale } from './nettle-cutting.js';
+import { stairwellContent } from './stairwell-content.js';
 
 export { cutNettle, isNettleCut, resetCutNettles } from './nettle-cutting.js';
 
@@ -65,7 +66,9 @@ const road = { x: 736, y: 314, width: 1024, height: 932, radius: 88 };
 const northFacade = 240;
 const lawnBottom = 322;
 const entrances = [1034, 1320, 1606];
-const door = { x: entrances[2], y: northFacade + 12 };
+const entranceY = northFacade + 12;
+const entranceSpawn = { x: 191, y: 150 };
+const stairwellKey = (entrance, floor) => entrance === 3 && floor === 1 ? 'stairwell' : `stairwell-${entrance}-${floor}`;
 
 const buildings = [
   { id: 'north-house', texture: 'house-front', x: 902, y: 0, width: 858, height: northFacade, artOffsetY: northFacade - 280 },
@@ -179,7 +182,7 @@ const perimeterProps = [
   place('north-hedge-two', 'hedge-2', 826, 280, [74, 45]),
   place('north-hedge-three', 'hedge-1', 886, 280, [74, 45]),
   ...entrances.flatMap((x, index) => [
-    place(`entrance-${index + 1}`, `entrance-${index + 1}`, x, door.y, [42, 12], { shadow: false }),
+    place(`entrance-${index + 1}`, `entrance-${index + 1}`, x, entranceY, [42, 12], { shadow: false }),
     place(`entrance-${index + 1}-bench-left`, 'bench-left', x - 44, lawnBottom - 28, [16, 32]),
     place(`entrance-${index + 1}-bench-right`, 'bench-right', x + 44, lawnBottom - 28, [16, 32]),
   ]),
@@ -311,7 +314,7 @@ const yardSolids = [
 export const yard = {
   key: 'yard',
   size: { width: 1920, height: 1320 },
-  spawn: { x: door.x, y: 350 },
+  spawn: { x: entrances[2], y: 350 },
   courtyard,
   road,
   garageLane: { x: 28, y: 280, width: 708, height: 140 },
@@ -339,32 +342,63 @@ export const yard = {
     { width: 22, points: [[834, 1044], [914, 1032], [1062, 988], [1132, 1045], [1210, 1030], [1375, 1039], [1490, 1045], [1664, 1070]] },
   ],
   garagePaths: [],
-  trigger: {
-    ...door, label: 'E · Войти в подъезд',
-    target: 'stairwell', targetSpawn: { x: 191, y: 150 },
-  },
+  triggers: entrances.map((x, index) => ({
+    x, y: entranceY, label: 'E · Войти в подъезд', target: stairwellKey(index + 1, 1),
+    targetSpawn: entranceSpawn, targetFacing: 'up',
+  })),
 };
 
-export const stairwell = {
-  key: 'stairwell',
-  size: { width: VIEW.width, height: VIEW.height },
-  spawn: { x: 191, y: 150 },
-  solids: [
-    { id: 'back-wall', x: 0, y: 0, width: 384, height: 75 },
-    { id: 'west-wall', x: 0, y: 75, width: 105, height: 141 },
-    { id: 'east-wall', x: 279, y: 75, width: 105, height: 141 },
-    { id: 'stairs', x: 217, y: 75, width: 51, height: 46 },
-    { id: 'front-west', x: 105, y: 187, width: 64, height: 29 },
-    { id: 'front-east', x: 213, y: 187, width: 66, height: 29 },
-    { id: 'threshold', x: 169, y: 200, width: 44, height: 16 },
-  ],
-  trigger: {
-    x: 191, y: 183, label: 'E · Выйти во двор',
-    target: 'yard', targetSpawn: { x: door.x, y: door.y + 22 },
-  },
+export const stairwellLayout = {
+  back: 109,
+  leftRail: 127,
+  rightRail: 257,
+  railEnd: 182,
+  front: 206,
+  upstairs: { x: 243, y: 153 },
+  downstairs: { x: 141, y: 153 },
+  furniture: { left: { x: 151, y: 135 }, right: { x: 234, y: 137 } },
 };
 
-export const locations = [yard, stairwell];
+const { back, leftRail, rightRail, railEnd, front, upstairs, downstairs, furniture } = stairwellLayout;
+const stairwellSolids = [
+  { id: 'back-wall', x: 0, y: 0, width: VIEW.width, height: back },
+  { id: 'west-rail', x: 0, y: back, width: leftRail, height: railEnd - back },
+  { id: 'east-rail', x: rightRail, y: back, width: VIEW.width - rightRail, height: railEnd - back },
+  { id: 'west-wall', x: 0, y: railEnd, width: 111, height: front - railEnd },
+  { id: 'east-wall', x: 273, y: railEnd, width: VIEW.width - 273, height: front - railEnd },
+  { id: 'front-wall', x: 0, y: front, width: VIEW.width, height: VIEW.height - front },
+];
+const furnitureFootprints = {
+  bench: [36, 10], bicycle: [39, 7], chair: [18, 13], crate: [22, 12], ficus: [14, 10],
+  paper: [17, 10], rug: [19, 8], stool: [16, 10],
+};
+
+export const stairwells = stairwellContent.flatMap(({ paint, floors }, index) => floors.map((contents, floorIndex) => {
+  const entrance = index + 1;
+  const floor = floorIndex + 1;
+  const down = floor === 1
+    ? { x: 191, y: 183, label: 'E · Выйти во двор', target: 'yard',
+      targetSpawn: { x: entrances[index], y: entranceY + 22 }, targetFacing: 'down' }
+    : { ...downstairs, reach: 18, label: 'E · Спуститься', target: stairwellKey(entrance, floor - 1),
+      targetSpawn: { x: 216, y: 153 }, targetFacing: 'left' };
+  const triggers = [down];
+  if (floor < floors.length) triggers.push({
+    ...upstairs, reach: 18, label: 'E · Подняться', target: stairwellKey(entrance, floor + 1),
+    targetSpawn: { x: 171, y: 153 }, targetFacing: 'right',
+  });
+  const solidFurniture = Object.entries(furniture).flatMap(([side, anchor]) => {
+    const footprint = furnitureFootprints[contents[side]];
+    return footprint ? [footprintOf({ id: `furniture-${side}`, ...anchor, footprint })] : [];
+  });
+  return {
+    key: stairwellKey(entrance, floor), size: VIEW, spawn: entranceSpawn, triggers,
+    solids: [...stairwellSolids, ...solidFurniture],
+    stairwell: { entrance, floor, topFloor: floor === floors.length, paint, contents },
+  };
+}));
+
+export const stairwell = stairwells.find(({ key }) => key === 'stairwell');
+export const locations = [yard, ...stairwells];
 
 export function getMovement(horizontal, vertical, speed = PLAYER_SPEED) {
   const length = Math.hypot(horizontal, vertical) || 1;
@@ -372,5 +406,5 @@ export function getMovement(horizontal, vertical, speed = PLAYER_SPEED) {
 }
 
 export function canInteract(player, trigger) {
-  return Math.hypot(player.x - trigger.x, player.y - trigger.y) <= INTERACTION_DISTANCE;
+  return Math.hypot(player.x - trigger.x, player.y - trigger.y) <= (trigger.reach ?? INTERACTION_DISTANCE);
 }
