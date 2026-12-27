@@ -137,7 +137,7 @@ test('inventory equips and unequips the stick, keeps its blue selection and cons
   await expect(inventory.getByRole('heading', { name: 'Бутерброд' })).toBeVisible();
   await page.keyboard.press('e');
   await expect(inventory).toBeHidden();
-  await expect(page.locator('#world-message')).toHaveText('Бутерброд съеден');
+  await expect(page.locator('#world-notice')).toHaveText('Бутерброд съеден');
   await expect.poll(async () => (await fetchState(page)).paused).toBe(false);
   await page.keyboard.press('i');
   await expect(inventory.getByRole('button', { name: 'Пустая ячейка 3' })).toHaveAttribute('aria-pressed', 'true');
@@ -195,7 +195,7 @@ test('sandwich animation works in all directions with and without the stick', as
       await page.waitForTimeout(120);
       await page.keyboard.up('ArrowRight');
       expect((await fetchState(page)).player).toEqual(start);
-      await expect(page.locator('#world-message')).toHaveText('Бутерброд съеден');
+      await expect(page.locator('#world-notice')).toHaveText('Бутерброд съеден');
       await page.keyboard.press('i');
       await expect(page.getByRole('button', { name: 'Пустая ячейка 3' })).toHaveAttribute('aria-pressed', 'true');
     }
@@ -387,7 +387,7 @@ test('manholes react to tools and bins discard the selected item', async ({ page
   await page.goto('http://127.0.0.1:5179/?debug=1');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
   const prompt = page.locator('#interaction');
-  const message = page.locator('#world-message');
+  const message = page.locator('#world-notice');
   const inventory = page.getByRole('dialog', { name: 'Рюкзак' });
   const hint = inventory.getByRole('status');
   const stick = inventory.getByRole('button', { name: 'Деревянная палка' });
@@ -426,6 +426,39 @@ test('manholes react to tools and bins discard the selected item', async ({ page
   await page.keyboard.press('i');
   await expect(stick).toHaveCount(0);
   await expect(inventory.getByRole('button', { name: 'Пустая ячейка 1', exact: true })).toBeVisible();
+});
+
+test('a single remark opens from a point, scales the card and shrinks away on its own', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5179/?debug=1');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-ready', 'true');
+  await positionPlayer(page, 1581, 318);
+  const stage = await page.locator('.stage').boundingBox();
+  const prompt = page.locator('#interaction');
+  await expect(prompt).toHaveText('E · Осмотреть урну');
+  expect((await prompt.boundingBox()).y).toBeLessThan(stage.y + stage.height / 4);
+  await page.keyboard.press('e');
+  await expect(boySpeech(page)).toHaveText('Обычная дворовая урна.');
+  await expect(page.locator('#dialogue-next')).toBeHidden();
+
+  const message = page.locator('#world-message');
+  const scales = await message.evaluate((box) => box.getAnimations()[0].effect.getKeyframes().map(({ scale }) => scale));
+  expect(scales).toEqual(['0', '1']);
+  await expect.poll(() => message.evaluate((box) => getComputedStyle(box).scale)).toBe('1');
+  const proportions = await message.locator('.dialogue-line').evaluate((card) => {
+    const enlarged = card.getBoundingClientRect();
+    card.style.zoom = '1';
+    const original = card.getBoundingClientRect();
+    card.style.removeProperty('zoom');
+    return [enlarged.width / original.width, enlarged.height / original.height];
+  });
+  for (const ratio of proportions) {
+    expect(ratio).toBeGreaterThan(1.13);
+    expect(ratio).toBeLessThan(1.17);
+  }
+  await page.waitForFunction(() => document.querySelector('#world-message').getAnimations().some((animation) =>
+    animation.effect.getKeyframes().at(-1).scale === '0'), null, { timeout: 4500 });
+  await expect(message).toBeHidden();
+  await expect(prompt).toBeVisible();
 });
 
 test('wind changes plant and laundry frames while the player stays still', async ({ page }) => {

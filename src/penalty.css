@@ -1,11 +1,22 @@
+#penalty-invite {
+  width: min(90vw, 26rem * var(--dialogue-size));
+  padding: calc(1.25rem * var(--dialogue-size));
+}
+
+#penalty-invite form {
+  display: flex;
+  flex-direction: column;
+}
+
 #penalty-invite .dialogue { width: 100%; }
 
 .penalty-choices {
+  order: -1;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.45rem;
-  margin-top: 0.8rem;
+  margin-bottom: 0.8rem;
 }
 
 .penalty-hud {
@@ -18,11 +29,12 @@
 }
 
 .penalty-score, .penalty-turn, .penalty-result, .penalty-power {
-  position: absolute;
   margin: 0;
   border: 1px solid #ab9768;
   background: #23342bf2;
 }
+
+.penalty-score, .penalty-result, .penalty-power { position: absolute; }
 
 .penalty-score {
   top: 2.5%;
@@ -34,7 +46,20 @@
 }
 
 .penalty-score strong { text-align: right; color: #edc97f; font-weight: 400; }
-.penalty-turn { top: 2.5%; right: 2%; max-width: 53%; padding: 0.42em 0.7em; text-align: right; }
+.penalty-instructions {
+  position: absolute;
+  top: 2.5%;
+  right: 2%;
+  max-width: 53%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.penalty-turn { padding: 0.42em 0.7em; text-align: right; }
+
+#penalty-shoot { pointer-events: auto; font-size: inherit; }
 
 .penalty-power {
   right: 3%;
@@ -50,14 +75,6 @@
   inset: 2px;
   background: linear-gradient(to top, #63ad59, #d9bb5c 55%, #d76148);
   clip-path: inset(calc(100% - var(--power, 0%)) 0 0);
-}
-
-.penalty-shoot {
-  position: absolute;
-  right: 2%;
-  bottom: 4%;
-  pointer-events: auto;
-  font-size: inherit;
 }
 
 .penalty-result {

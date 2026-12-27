@@ -4,7 +4,7 @@ import './chess.css';
 import './penalty.css';
 import { createGameInput } from './game/input.js';
 import { createChessPanel } from './game/chess-panel.js';
-import { renderDialogue } from './game/dialogue.js';
+import { createDialogue } from './game/dialogue.js';
 import { createInventory } from './game/inventory.js';
 import { createInventoryState } from './game/items.js';
 import { createPenaltyPanel } from './game/penalty-panel.js';
@@ -18,7 +18,8 @@ import { objectItemUse } from './world/yard-objects.js';
 const shell = document.querySelector('#game-shell');
 const loading = document.querySelector('#loading');
 const interaction = document.querySelector('#interaction');
-const worldMessage = document.querySelector('#world-message');
+const dialogueNext = document.querySelector('#dialogue-next');
+const worldNotice = document.querySelector('#world-notice');
 const controls = document.querySelector('#controls');
 const openControls = document.querySelector('#controls-open');
 const openInventory = document.querySelector('#inventory-open');
@@ -26,8 +27,14 @@ const pauseReasons = new Set();
 let currentScene;
 let ready = false;
 let promptText = '';
-let messageTimer;
+let noticeTimer;
 const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
+const dialogue = createDialogue(document.querySelector('#world-message'), (prompt) => {
+  dialogueNext.textContent = prompt;
+  dialogueNext.hidden = !prompt;
+  syncInteraction();
+  syncWorldNotice();
+});
 // Initial items for the playable prototype; equipment is empty on every new game.
 const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich', 'spade']);
 const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 }, looted: new Set(), cellarUnlocked: false };
@@ -42,7 +49,7 @@ const chess = createChessPanel({
     setPauseReason('chess', open);
   },
   onResult(outcome) {
-    showWorldMessage([
+    showDialogue([
       { speaker: 'chess', text: endOfChess[outcome] },
       { speaker: 'boy', text: 'Спасибо за партию!' },
     ]);
@@ -90,27 +97,43 @@ function showInteraction(label) {
   if (label === promptText) return;
   promptText = label;
   interaction.textContent = label;
-  interaction.hidden = !label || pauseReasons.size > 0;
+  syncInteraction();
+}
+
+function syncInteraction() {
+  interaction.hidden = !promptText || pauseReasons.size > 0 || dialogue.isConversation();
+}
+
+function syncWorldNotice() {
+  worldNotice.hidden = !worldNotice.textContent || pauseReasons.size > 0 || dialogue.isConversation();
+}
+
+function clearWorldNotice() {
+  clearTimeout(noticeTimer);
+  worldNotice.textContent = '';
+  syncWorldNotice();
 }
 
 function clearWorldMessage() {
-  clearTimeout(messageTimer);
-  worldMessage.textContent = '';
-  worldMessage.hidden = true;
+  clearWorldNotice();
+  dialogue.clear();
 }
 
-function showWorldMessage(content) {
-  clearWorldMessage();
-  const dialogue = Array.isArray(content);
-  worldMessage.classList.toggle('dialogue', dialogue);
-  if (dialogue) renderDialogue(worldMessage, content);
-  else worldMessage.textContent = content;
-  worldMessage.hidden = pauseReasons.size > 0;
-  messageTimer = setTimeout(clearWorldMessage, 3500);
+function showWorldMessage(text) {
+  if (!dialogue.isConversation()) dialogue.clear();
+  clearTimeout(noticeTimer);
+  worldNotice.textContent = text;
+  syncWorldNotice();
+  noticeTimer = setTimeout(clearWorldNotice, 3500);
+}
+
+function showDialogue(lines) {
+  clearWorldNotice();
+  dialogue.show(lines);
 }
 
 function say(text, speaker = 'boy') {
-  showWorldMessage([{ speaker, text }]);
+  if (!dialogue.isConversation()) showDialogue([{ speaker, text }]);
 }
 
 function setPauseReason(reason, paused) {
@@ -127,8 +150,7 @@ function syncPause() {
   const paused = pauseReasons.size > 0;
   const gameplayPaused = [...pauseReasons].some((reason) => reason !== 'chess');
   if (currentScene && currentScene.paused !== paused) currentScene.setPause(paused);
-  interaction.hidden = paused || !promptText;
-  worldMessage.hidden = paused || !worldMessage.textContent;
+  dialogue.setPaused(paused);
   chess.setPaused(gameplayPaused);
   penalties.setPaused(paused, pauseReasons.has('platform') || pauseReasons.has('hidden'));
   platform.setActive(ready && !gameplayPaused);
@@ -171,10 +193,16 @@ function toggleInventory() {
 
 openControls.addEventListener('click', showControls);
 openInventory.addEventListener('click', toggleInventory);
+dialogueNext.addEventListener('click', () => dialogue.advance());
 controls.addEventListener('close', () => setPauseReason('controls', false));
 document.addEventListener('visibilitychange', syncVisibility);
 document.addEventListener('keydown', (event) => {
   if (chess.isOpen() || penalties.inviteOpen() || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.code === 'KeyE' && pauseReasons.size === 0 && dialogue.isConversation()) {
+    event.preventDefault();
+    if (!event.repeat) dialogue.advance();
+    return;
+  }
   if (inventory.handleKey(event)) return;
   if (event.code === 'KeyI' && !controls.open && !event.repeat) {
     event.preventDefault();
@@ -200,7 +228,7 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
   scene: locations.map((location) => new LocationScene(location, gameInput,
-    { showInteraction, showWorldMessage, say, clearWorldMessage, locationReady, openChess: () => chess.open(),
+    { showInteraction, showWorldMessage, showDialogue, say, clearWorldMessage, locationReady, openChess: () => chess.open(),
       invitePenalty: penalties.ask, penaltyFrame: penalties.show, addItem: inventoryState.add }, playerState)),
 });
 

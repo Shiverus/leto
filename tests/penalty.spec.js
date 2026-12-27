@@ -43,6 +43,7 @@ test('penalties start only after accepting the footballer’s invitation and fin
   const prompt = page.locator('#interaction');
   const invite = page.getByRole('dialog', { name: 'Сыграть в пенальти' });
   const hud = page.locator('#penalty-hud');
+  const next = page.locator('#dialogue-next');
   const rival = yard.props.find(({ id }) => id === 'football-boy');
   const ball = yard.props.find(({ id }) => id === 'cellar-ball');
 
@@ -68,12 +69,15 @@ test('penalties start only after accepting the footballer’s invitation and fin
   await invite.getByRole('button', { name: 'Отказаться' }).click();
   await expect(invite).toBeHidden();
   await expect(page.locator('#world-message [data-speaker="boy"] .dialogue-phrase')).toHaveText('Может, в другой раз.');
+  await expect(next).toBeHidden();
   expect(await fetchState(page)).toMatchObject({ paused: false, playground: null, player: before.player, camera: before.camera });
 
   await page.evaluate(() => { Math.random = () => 0.95; });
   await page.keyboard.press('e');
-  await invite.getByRole('button', { name: 'Сыграть', exact: true }).click();
-  await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ kind: 'penalty', side: 'rival', phase: 'opponent', playersHidden: true });
+  await expect(invite).toBeVisible();
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await fetchState(page)).playground, { intervals: [30, 60] })
+    .toMatchObject({ kind: 'penalty', side: 'rival', phase: 'opponent', playersHidden: true });
   const during = await fetchState(page);
   expect(during.camera.zoomX).toBeCloseTo(during.camera.zoomY, 5);
   expect(during.camera.zoomX * 42 / VIEW.width).toBeGreaterThan(0.5);
@@ -123,6 +127,12 @@ test('penalties start only after accepting the footballer’s invitation and fin
   await expect(hud).toBeHidden();
   await expect(page.locator('#world-message [data-speaker="football"] .dialogue-phrase')).toContainText('Вот это удары');
   expect(await fetchState(page)).toMatchObject({ player: before.player, playerVisible: true, playerCollision: true, camera: before.camera, balls: before.balls });
+  await expect(next).toHaveText('E · Дальше');
+  await expect(page.locator('#world-message .dialogue-line')).toHaveCount(1);
+  await page.keyboard.press('e');
+  await expect(page.locator('#world-message [data-speaker="boy"] .dialogue-phrase')).toHaveText('Договорились!');
+  await page.keyboard.press('e');
+  await expect(page.locator('#world-message')).toBeHidden();
 
   await positionPlayer(page, yard.trigger.x, yard.trigger.y + 13);
   await expect(prompt).toHaveText(yard.trigger.label);

@@ -92,7 +92,7 @@ export class PenaltyShootout {
       this.draw();
       return false;
     }
-    this.scene.ui.showWorldMessage([
+    this.scene.ui.showDialogue([
       { speaker: 'football', text: END_LINES[this.outcome] },
       { speaker: 'boy', text: 'Договорились!' },
     ]);

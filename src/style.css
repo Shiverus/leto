@@ -7,6 +7,7 @@
 }
 
 :root {
+  --dialogue-size: 1.15;
   font-family: "Press Start 2P", ui-monospace, monospace;
   color: #f4e6bc;
   background: #242c27;
@@ -99,12 +100,19 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 }
 
 .loading { top: 50%; left: 50%; transform: translate(-50%, -50%); }
-.interaction { bottom: 0.7rem; left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.world-message { bottom: 2.9rem; left: 50%; transform: translateX(-50%); max-width: 94%; }
+
+.interaction, .dialogue-next {
+  position: absolute;
+  top: 0.7rem;
+  left: 50%;
+  width: max-content;
+  max-width: 94%;
+  transform: translateX(-50%);
+}
+
+.world-message { bottom: 0.7rem; left: 50%; transform: translateX(-50%); max-width: 94%; }
 
 .dialogue {
-  display: grid;
-  gap: 4px;
   width: max-content;
   padding: 0;
   border: 0;
@@ -112,6 +120,7 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 }
 
 .dialogue-line {
+  zoom: var(--dialogue-size);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -131,7 +140,7 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 }
 
 .dialogue-name { display: block; color: #edc97f; font-weight: 400; }
-.dialogue-phrase { margin: 0; }
+.dialogue-phrase { margin: 0; overflow-wrap: anywhere; }
 
 .inventory {
   position: absolute;
@@ -235,7 +244,20 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 }
 
 .inventory-description p { margin: 0; color: #dbd4b9; }
-#inventory-message { min-height: 1.6em; margin-top: 0.4cqw; color: #ffb299; }
+
+#inventory-message {
+  position: absolute;
+  inset: 2.5cqw auto auto 2.5cqw;
+  max-width: 64%;
+  margin: 0;
+  padding: 0.45em 0.7em;
+  border: 1px solid #9d916a;
+  background: #282f25;
+  color: #ffb299;
+  pointer-events: none;
+}
+
+#inventory-message:empty { padding: 0; border: 0; }
 
 dialog {
   width: min(90vw, 26rem);

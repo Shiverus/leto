@@ -144,12 +144,12 @@
   left: 50%;
   top: max(0.5rem, env(safe-area-inset-top));
   transform: translateX(-50%);
-  max-width: 58%;
+  max-width: 66.7%;
   pointer-events: none;
 }
 
 @media (max-width: 640px) {
-  .chess-speech { top: auto; bottom: max(0.6rem, env(safe-area-inset-bottom)); max-width: 92%; }
+  .chess-speech { top: auto; bottom: max(0.6rem, env(safe-area-inset-bottom)); max-width: 94%; }
 }
 
 .chess-overlay {

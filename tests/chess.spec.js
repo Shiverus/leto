@@ -99,6 +99,7 @@ test('talks from either side, plays from the south and accepts only legal taps a
   await expect(cell(dialog, 'f3')).toHaveAccessibleName('f3, конь (белые)');
   await expect(cell(dialog, 'g1')).toHaveAccessibleName('g1');
   await expectSpeech(dialog.locator('#chess-speech'), 'chess', 'Шахматист', 'Так, посмотрим');
+  await expect(dialog.locator('#chess-speech')).toBeHidden({ timeout: 4500 });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   expect((await fetchState(page)).paused).toBe(false);
@@ -118,12 +119,14 @@ test('talks from either side, plays from the south and accepts only legal taps a
   expect(errors).toEqual([]);
 });
 
-test('shows a win and a loss for two seconds, then resumes the yard with a dialogue', async ({ page }) => {
+test('shows the chess result and advances the yard dialogue only once per E press', async ({ page }) => {
   await loadYard(page);
   await positionPlayer(page, 1536, 502);
   const dialog = page.getByRole('dialog', { name: 'Партия в шахматы' });
   const banner = dialog.getByRole('alert');
   const message = page.locator('#world-message');
+  const next = page.locator('#dialogue-next');
+  const prompt = page.locator('#interaction');
 
   await openPosition(page, '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1');
   await cell(dialog, 'f7').click();
@@ -133,7 +136,28 @@ test('shows a win and a loss for two seconds, then resumes the yard with a dialo
   await expect(banner).toBeVisible();
   await expect(dialog).toBeHidden({ timeout: 1700 });
   await expectSpeech(message, 'chess', 'Шахматист', 'Ловко ты меня обыграл');
+  await expect(message.locator('.dialogue-line')).toHaveCount(1);
+  await expect(next).toHaveText('E · Дальше');
+  await expect(prompt).toBeHidden();
+  await page.waitForTimeout(3700);
+  await expectSpeech(message, 'chess', 'Шахматист', 'Ловко ты меня обыграл');
+  await page.keyboard.press('Escape');
+  await expect(message).toBeHidden();
+  await expect(next).toBeHidden();
+  await page.getByRole('button', { name: 'Вернуться в игру' }).click();
+  await expect(next).toBeVisible();
+  await expectSpeech(message, 'chess', 'Шахматист', 'Ловко ты меня обыграл');
+
+  await page.keyboard.down('e');
   await expectSpeech(message, 'boy', 'Мальчик', 'Спасибо за партию');
+  await expect(next).toHaveText('E · Закрыть');
+  await page.keyboard.down('e');
+  await expectSpeech(message, 'boy', 'Мальчик', 'Спасибо за партию');
+  await page.keyboard.up('e');
+  await page.keyboard.press('e');
+  await expect(message).toBeHidden();
+  await expect(prompt).toHaveText('E · Сыграть в шахматы');
+  await expect(dialog).toBeHidden();
   expect((await fetchState(page)).paused).toBe(false);
 
   await openPosition(page, '8/8/8/8/8/6k1/5q2/7K b - - 0 1');
@@ -142,7 +166,10 @@ test('shows a win and a loss for two seconds, then resumes the yard with a dialo
   await expect(banner).toBeVisible();
   await expect(dialog).toBeHidden({ timeout: 1700 });
   await expectSpeech(message, 'chess', 'Шахматист', 'в другой раз отыграешься');
+  await next.click();
   await expectSpeech(message, 'boy', 'Мальчик', 'Спасибо за партию');
+  await next.click();
+  await expect(message).toBeHidden();
   expect((await fetchState(page)).paused).toBe(false);
 });
 

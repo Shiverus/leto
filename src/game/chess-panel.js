@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { chessResult, chooseChessReply } from './chess-match.js';
-import { renderDialogue } from './dialogue.js';
+import { createDialogue } from './dialogue.js';
 
 const FILES = 'abcdefgh';
 const RANKS = '87654321';
@@ -30,7 +30,7 @@ export function createChessPanel({ onOpenChange, onResult }) {
   const dialog = document.querySelector('#chess');
   const grid = dialog.querySelector('#chess-grid');
   const status = dialog.querySelector('#chess-status');
-  const speech = dialog.querySelector('#chess-speech');
+  const speech = createDialogue(dialog.querySelector('#chess-speech'));
   const leave = dialog.querySelector('#chess-leave');
   const result = dialog.querySelector('#chess-result');
   const promotion = dialog.querySelector('#chess-promotion');
@@ -65,7 +65,7 @@ export function createChessPanel({ onOpenChange, onResult }) {
   }
 
   function render() {
-    const { game, selected, lastMove, outcome, comment, notice } = match;
+    const { game, selected, lastMove, outcome, notice } = match;
     const legal = selected ? new Set(game.moves({ square: selected, verbose: true }).map(({ to }) => to)) : new Set();
     const check = game.isCheck();
     const turn = game.turn();
@@ -88,11 +88,6 @@ export function createChessPanel({ onOpenChange, onResult }) {
     promotion.inert = paused;
     promotion.hidden = !match.promotion;
     status.textContent = paused ? 'Пауза' : notice || (turn === 'w' ? 'Ваш ход' : 'Соперник думает…') + (check ? ' · Шах' : '');
-    speech.hidden = !comment || Boolean(outcome);
-    if (speech.dataset.comment !== comment) {
-      renderDialogue(speech, comment ? [{ speaker: 'chess', text: comment }] : []);
-      speech.dataset.comment = comment;
-    }
     result.hidden = !outcome;
     result.firstElementChild.textContent = RESULTS[outcome] ?? '';
   }
@@ -124,8 +119,10 @@ export function createChessPanel({ onOpenChange, onResult }) {
   function updateTurn() {
     match.outcome = chessResult(match.game);
     render();
-    if (match.outcome) schedule(2000, close);
-    else if (match.game.turn() === 'b') {
+    if (match.outcome) {
+      speech.clear();
+      schedule(2000, close);
+    } else if (match.game.turn() === 'b') {
       const current = match;
       schedule(560, async () => {
         const reply = await chooseChessReply(current.game);
@@ -142,17 +139,17 @@ export function createChessPanel({ onOpenChange, onResult }) {
     match.promotion = null;
     match.selected = null;
     match.notice = '';
-    if (played.color === 'w') {
-      match.comment = '';
+    updateTurn();
+    if (played.color === 'w' && !match.outcome) {
       match.commentIn -= 1;
       if (match.commentIn === 0) {
         const lines = LINES.filter((line) => line !== match.lastComment);
-        match.comment = lines[Math.floor(Math.random() * lines.length)];
-        match.lastComment = match.comment;
+        const comment = lines[Math.floor(Math.random() * lines.length)];
+        match.lastComment = comment;
         match.commentIn = nextComment();
+        speech.show([{ speaker: 'chess', text: comment }]);
       }
     }
-    updateTurn();
   }
 
   function tryMove(from, to) {
@@ -186,7 +183,7 @@ export function createChessPanel({ onOpenChange, onResult }) {
 
   function open(fen) {
     if (dialog.open) return;
-    match = { game: new Chess(fen), selected: null, comment: '', commentIn: nextComment(), notice: '' };
+    match = { game: new Chess(fen), selected: null, commentIn: nextComment(), notice: '' };
     focusSquare = 'e2';
     updateTurn();
     dialog.showModal();
@@ -202,6 +199,7 @@ export function createChessPanel({ onOpenChange, onResult }) {
     scheduled = undefined;
     match = undefined;
     cancelPress();
+    speech.clear();
     if (dialog.open) dialog.close();
     onOpenChange(false);
     if (outcome) onResult(outcome);
@@ -210,6 +208,7 @@ export function createChessPanel({ onOpenChange, onResult }) {
   function setPaused(value) {
     if (paused === value) return;
     paused = value;
+    speech.setPaused(paused);
     if (paused) {
       cancelPress();
       if (timer !== undefined) {
