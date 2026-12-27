@@ -217,7 +217,7 @@ test('every yard object can be reached from the entrance before cutting nettles'
   const state = scanYard();
   const looted = new Set();
   const targets = [
-    ...yard.props.filter(({ kind }) => ['loft', 'power-shed', 'bin', 'bench-left', 'bench-right'].includes(kind)),
+    ...yard.props.filter(({ kind }) => ['loft', 'power-shed', 'bin', 'bench-left', 'bench-right', 'football-boy'].includes(kind)),
     ...yardManholes(yard),
   ];
   for (const { id, x, y } of targets) {

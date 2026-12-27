@@ -120,6 +120,7 @@ const courtyardProps = [
   place('pullups-two', 'pullups', 1570, 768, [108, 16], { pad: [148, 65] }),
   place('cellar', 'cellar', 1252, 854, [160, 48], { pad: [222, 102] }),
   place('cellar-ball', 'ball', 1257, 891, [12, 10]),
+  place('football-boy', 'football-boy', 1354, 887, [10, 7], { shadow: false }),
   place('power-shed', 'power-shed', 1586, 917, [113, 42], { pad: [157, 83] }),
   ...[
     ['power-nettle-1', 1504, 876, 'nettle-wide', [46, 20]],

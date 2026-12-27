@@ -1,9 +1,11 @@
 import boyPortrait from '../assets/dialogue/boy.png';
 import chessPortrait from '../assets/dialogue/chess-player.png';
+import footballPortrait from '../assets/dialogue/football-boy.png';
 
 const SPEAKERS = {
   boy: { name: 'Мальчик', portrait: boyPortrait },
   chess: { name: 'Шахматист', portrait: chessPortrait },
+  football: { name: 'Футболист', portrait: footballPortrait },
 };
 
 export function renderDialogue(container, lines) {

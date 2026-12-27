@@ -30,6 +30,8 @@ export function findYardObject(location, player, looted) {
       offer({ kind: 'cache', prop, ...cache }, prop.x + cache.offset, prop.y + 12, 21);
     } else if (prop.kind === 'bin') {
       offer({ kind: 'bin', prop, label: 'Осмотреть урну' }, prop.x, prop.y, 22);
+    } else if (prop.kind === 'football-boy') {
+      offer({ kind: 'penalty', prop, label: 'Поговорить с футболистом' }, prop.x, prop.y - 3, 22);
     } else if (prop.kind === 'chess') {
       if (player.y >= prop.y) {
         offer({ kind: 'chess', prop, label: 'Сыграть в шахматы' }, prop.x, prop.y + 9, 31);

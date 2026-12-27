@@ -22,6 +22,16 @@
         <p id="loading" class="loading" role="status">Загружаем двор…</p>
         <p id="interaction" class="interaction" aria-live="polite" hidden></p>
         <div id="world-message" class="world-message" role="status" hidden></div>
+        <section id="penalty-hud" class="penalty-hud" aria-label="Серия пенальти" hidden>
+          <div class="penalty-score" aria-label="Счёт">
+            <span>Ты</span><strong id="penalty-hero-score">0</strong>
+            <span>Соперник</span><strong id="penalty-rival-score">0</strong>
+          </div>
+          <p id="penalty-turn" class="penalty-turn" role="status"></p>
+          <div id="penalty-power" class="penalty-power" role="meter" aria-label="Сила удара" aria-valuemin="0" aria-valuemax="100" hidden></div>
+          <button id="penalty-shoot" class="penalty-shoot" type="button" hidden></button>
+          <p id="penalty-result" class="penalty-result" role="alert" hidden></p>
+        </section>
         <section id="inventory" class="inventory" role="dialog" aria-label="Рюкзак" hidden>
           <div class="inventory-bag">
             <div id="inventory-grid" class="inventory-grid" aria-label="Ячейки рюкзака"></div>
@@ -36,6 +46,15 @@
           </div>
         </section>
       </section>
+      <dialog id="penalty-invite" aria-label="Сыграть в пенальти">
+        <form method="dialog">
+          <div class="dialogue"></div>
+          <div class="penalty-choices">
+            <button type="submit" value="play" autofocus>Сыграть</button>
+            <button type="submit" value="decline">Отказаться</button>
+          </div>
+        </form>
+      </dialog>
       <dialog id="chess" aria-label="Партия в шахматы">
         <div class="chess-toolbar">
           <p id="chess-status" role="status"></p>

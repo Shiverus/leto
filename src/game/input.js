@@ -30,6 +30,9 @@ export function createGameInput(isEnabled) {
 
   return {
     reset,
+    triggerInteraction() {
+      if (isEnabled()) interaction += 1;
+    },
     movement() {
       return {
         horizontal: Number(pressed.has('KeyD') || pressed.has('ArrowRight'))

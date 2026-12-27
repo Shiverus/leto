@@ -1,0 +1,79 @@
+import { renderDialogue } from './dialogue.js';
+import { PENALTY_SHOTS } from '../world/penalty.js';
+
+function write(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+export function createPenaltyPanel({ onInviteChange, onDecline, onShoot }) {
+  const invite = document.querySelector('#penalty-invite');
+  const form = invite.querySelector('form');
+  const hud = document.querySelector('#penalty-hud');
+  const heroScore = document.querySelector('#penalty-hero-score');
+  const rivalScore = document.querySelector('#penalty-rival-score');
+  const turn = document.querySelector('#penalty-turn');
+  const power = document.querySelector('#penalty-power');
+  const shoot = document.querySelector('#penalty-shoot');
+  const result = document.querySelector('#penalty-result');
+  let start;
+  let frame;
+  let paused = false;
+
+  renderDialogue(invite.querySelector('.dialogue'), [{ speaker: 'football',
+    text: 'Давай побьём пенальти. У каждого по три удара. Кто наберёт больше очков, тот и победил!' }]);
+  invite.addEventListener('close', () => {
+    if (!start || invite.open) return;
+    const accept = start;
+    start = undefined;
+    onInviteChange(false);
+    if (invite.returnValue === 'play') accept();
+    else onDecline();
+  });
+  shoot.addEventListener('click', onShoot);
+
+  function syncVisibility() {
+    hud.hidden = paused || !frame || frame.phase === 'intro' || frame.phase === 'outro';
+  }
+
+  return {
+    ask(accept) {
+      if (start) return;
+      start = accept;
+      invite.returnValue = '';
+      onInviteChange(true);
+      invite.showModal();
+    },
+    inviteOpen: () => invite.open,
+    setPaused(value, external) {
+      paused = value;
+      form.inert = external;
+      syncVisibility();
+    },
+    show(next) {
+      frame = next;
+      syncVisibility();
+      if (!frame) return;
+      const { phase, side, attempt, score, shots, outcome } = frame;
+      write(heroScore, String(score.hero));
+      write(rivalScore, String(score.rival));
+      const subject = side === 'hero' ? 'Твой удар' : 'Удар соперника';
+      const points = shots.at(-1)?.points;
+      const shotResult = phase === 'returning' ? (points ? ` · +${points}` : ' · Мимо') : '';
+      turn.hidden = phase === 'result';
+      write(turn, `${subject} ${attempt}/${PENALTY_SHOTS}${shotResult}`);
+      shoot.hidden = phase !== 'aim' && phase !== 'power';
+      write(shoot, phase === 'aim' ? 'E · Направление' : 'E · Сила удара');
+      power.hidden = phase !== 'power';
+      if (frame.power !== null) {
+        const percent = Math.round(frame.power * 100);
+        power.setAttribute('aria-valuenow', String(percent));
+        power.style.setProperty('--power', `${percent}%`);
+      }
+      result.hidden = phase !== 'result';
+      if (!result.hidden) {
+        const ending = { win: 'ты победил!', loss: 'ты проиграл!', draw: 'ничья!' }[outcome];
+        write(result, `Счёт ${score.hero} - ${score.rival}, ${ending}`);
+      }
+    },
+  };
+}

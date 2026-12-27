@@ -1,0 +1,112 @@
+import { advancePenalty, createPenaltyMatch, penaltyAim, penaltyAimX, penaltyArena, penaltyBallFrame,
+  penaltyPower, PENALTY_SHOTS, PENALTY_TIME } from '../world/penalty.js';
+import { dizzyCameraRoll } from '../world/swing-motion.js';
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
+
+const END_LINES = {
+  win: 'Вот это удары! Ещё как-нибудь сыграем?',
+  loss: 'Сегодня у меня получилось лучше. Сыграем ещё?',
+  draw: 'Поровну. Может, в следующий раз определим победителя?',
+};
+
+export class PenaltyShootout {
+  constructor(scene, target) {
+    this.scene = scene;
+    const cellar = scene.location.props.find(({ id }) => id === 'cellar');
+    const camera = scene.cameras.main;
+    this.arena = penaltyArena(cellar, camera.width);
+    this.match = createPenaltyMatch(this.arena);
+    this.originalView = {
+      x: camera.scrollX + camera.width / 2, y: camera.scrollY + camera.height / 2,
+      zoomX: camera.zoomX, zoomY: camera.zoomY, rotation: camera.rotation,
+    };
+    const ordinaryBall = scene.balls.get('cellar-ball');
+    this.hidden = [scene.children.getByName(target.prop.id), ordinaryBall.sprite, ordinaryBall.shadow]
+      .map((object) => ({ object, visible: object.visible }));
+    for (const { object } of this.hidden) object.setVisible(false);
+    this.ball = scene.add.image(0, 0, 'yard-ball').setDepth(cellar.y + 3);
+    this.shadow = scene.add.ellipse(0, 0, 12, 4, 0x34382c, 0.3).setDepth(0.5);
+    this.guide = scene.add.graphics().setDepth(cellar.y + 2);
+    scene.ui.clearWorldMessage();
+    scene.ui.showInteraction('');
+    this.draw();
+  }
+
+  get cameraView() {
+    const { phase, elapsed } = this.match;
+    let blend = 1;
+    if (phase === 'intro') blend = smooth(elapsed / PENALTY_TIME.intro);
+    if (phase === 'outro') blend = 1 - smooth(elapsed / PENALTY_TIME.outro);
+    const from = this.originalView;
+    const goal = this.arena.camera;
+    // Keep the yard sprites in view while compressing ground depth for the lower viewpoint.
+    const originalRoll = phase === 'outro' ? dizzyCameraRoll(this.scene.playerState.dizzyRemaining) : from.rotation;
+    return {
+      x: lerp(from.x, goal.x, blend), y: lerp(from.y, goal.y, blend),
+      zoomX: lerp(from.zoomX, goal.zoomX, blend), zoomY: lerp(from.zoomY, goal.zoomY, blend),
+      rotation: originalRoll * (1 - blend),
+    };
+  }
+
+  get outcome() {
+    const { hero, rival } = this.match.score;
+    return hero > rival ? 'win' : hero < rival ? 'loss' : 'draw';
+  }
+
+  draw() {
+    const { phase, elapsed, shot } = this.match;
+    const ball = penaltyBallFrame(this.match);
+    const { zoomX, zoomY } = this.cameraView;
+    this.ball.setPosition(Math.round(ball.x), Math.round(ball.y)).setScale(ball.scale, ball.scale * zoomX / zoomY);
+    this.shadow.setPosition(Math.round(ball.x), Math.round(ball.ground)).setScale(ball.scale);
+    const g = this.guide.clear();
+    if (phase === 'aim' || phase === 'power') {
+      const direction = phase === 'aim' ? penaltyAim(elapsed) : this.match.aim;
+      const centerX = this.arena.camera.x;
+      const reach = this.scene.cameras.main.width / (2 * zoomX) - 6;
+      const x = Math.round(Math.max(centerX - reach, Math.min(centerX + reach, penaltyAimX(this.arena, direction))));
+      const y = this.arena.top - 2;
+      g.fillStyle(0x503b27).fillTriangle(x - 5, y - 8, x + 5, y - 8, x, y + 2);
+      g.fillStyle(0xffdb80).fillTriangle(x - 4, y - 7, x + 4, y - 7, x, y);
+    } else if (phase === 'returning' && shot.sector) {
+      const { left, top, right, bottom } = shot.sector;
+      g.fillStyle(0xffd989, 0.2).fillRect(left, top, right - left, bottom - top);
+      g.lineStyle(1, 0xffdb80).strokeRect(left, top, right - left, bottom - top);
+    }
+    this.scene.ui.penaltyFrame(this.snapshot());
+  }
+
+  advance(delta, input) {
+    if (!advancePenalty(this.match, delta, input.interact)) {
+      this.draw();
+      return false;
+    }
+    this.scene.ui.showWorldMessage([
+      { speaker: 'football', text: END_LINES[this.outcome] },
+      { speaker: 'boy', text: 'Договорились!' },
+    ]);
+    return true;
+  }
+
+  snapshot() {
+    const { phase, side, elapsed, shots, score, aim } = this.match;
+    const finished = shots.length - Number(phase === 'returning');
+    const attempt = Math.min(PENALTY_SHOTS, Math.floor(finished / 2) + 1);
+    return {
+      kind: 'penalty', phase, side, attempt, score: { ...score }, shots: [...shots], outcome: this.outcome,
+      aim: phase === 'aim' ? penaltyAim(elapsed) : aim,
+      power: phase === 'power' ? penaltyPower(elapsed) : null,
+      ball: penaltyBallFrame(this.match), playersHidden: !this.scene.player.visible && !this.hidden[0].object.visible,
+    };
+  }
+
+  destroy() {
+    this.ball.destroy();
+    this.shadow.destroy();
+    this.guide.destroy();
+    for (const { object, visible } of this.hidden) object.setVisible(visible);
+    this.scene.ui.penaltyFrame(null);
+  }
+}

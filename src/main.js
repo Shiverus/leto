@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import './style.css';
 import './chess.css';
+import './penalty.css';
 import { createGameInput } from './game/input.js';
 import { createChessPanel } from './game/chess-panel.js';
 import { renderDialogue } from './game/dialogue.js';
 import { createInventory } from './game/inventory.js';
 import { createInventoryState } from './game/items.js';
+import { createPenaltyPanel } from './game/penalty-panel.js';
 import { resolveItemAction } from './game/item-actions.js';
 import { LocationScene } from './game/location-scene.js';
 import { locations, VIEW } from './world/locations.js';
@@ -45,6 +47,11 @@ const chess = createChessPanel({
       { speaker: 'boy', text: 'Спасибо за партию!' },
     ]);
   },
+});
+const penalties = createPenaltyPanel({
+  onInviteChange: (open) => setPauseReason('penalty-invite', open),
+  onDecline: () => say('Может, в другой раз.'),
+  onShoot: gameInput.triggerInteraction,
 });
 const inventory = createInventory({
   state: inventoryState,
@@ -123,6 +130,7 @@ function syncPause() {
   interaction.hidden = paused || !promptText;
   worldMessage.hidden = paused || !worldMessage.textContent;
   chess.setPaused(gameplayPaused);
+  penalties.setPaused(paused, pauseReasons.has('platform') || pauseReasons.has('hidden'));
   platform.setActive(ready && !gameplayPaused);
 }
 
@@ -156,7 +164,7 @@ function showControls() {
 }
 
 function toggleInventory() {
-  if (!ready || controls.open || chess.isOpen()) return;
+  if (!ready || controls.open || chess.isOpen() || penalties.inviteOpen()) return;
   if (inventory.isOpen()) inventory.close();
   else inventory.open();
 }
@@ -166,7 +174,7 @@ openInventory.addEventListener('click', toggleInventory);
 controls.addEventListener('close', () => setPauseReason('controls', false));
 document.addEventListener('visibilitychange', syncVisibility);
 document.addEventListener('keydown', (event) => {
-  if (chess.isOpen() || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (chess.isOpen() || penalties.inviteOpen() || event.ctrlKey || event.metaKey || event.altKey) return;
   if (inventory.handleKey(event)) return;
   if (event.code === 'KeyI' && !controls.open && !event.repeat) {
     event.preventDefault();
@@ -192,7 +200,8 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
   scene: locations.map((location) => new LocationScene(location, gameInput,
-    { showInteraction, showWorldMessage, say, clearWorldMessage, locationReady, openChess: () => chess.open(), addItem: inventoryState.add }, playerState)),
+    { showInteraction, showWorldMessage, say, clearWorldMessage, locationReady, openChess: () => chess.open(),
+      invitePenalty: penalties.ask, penaltyFrame: penalties.show, addItem: inventoryState.add }, playerState)),
 });
 
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {
