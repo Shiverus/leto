@@ -4,6 +4,16 @@ import { stairwellLayout, stairwells, yard } from '../src/world/locations.js';
 const snapshot = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
 const position = (page, x, y) => page.evaluate(([px, py]) => window.__LETO_DEBUG__.positionPlayer(px, py), [x, y]);
 
+async function alignAtFlight(page, x) {
+  const start = (await snapshot(page)).player.x;
+  if (Math.abs(start - x) < 2) return;
+  const direction = Math.sign(x - start);
+  const key = direction < 0 ? 'ArrowLeft' : 'ArrowRight';
+  await page.keyboard.down(key);
+  await expect.poll(async () => direction * (x - (await snapshot(page)).player.x), { intervals: [15, 25] }).toBeLessThan(1.5);
+  await page.keyboard.up(key);
+}
+
 const entrances = yard.triggers.filter(({ target }) => target.startsWith('stairwell'));
 for (const [index, entrance] of entrances.entries()) {
   test(`enters stairwell ${index + 1}, visits all five floors and exits at the same door`, async ({ page }) => {
@@ -33,30 +43,41 @@ for (const [index, entrance] of entrances.entries()) {
 
     for (const [floor, room] of rooms.slice(0, -1).entries()) {
       const up = room.triggers[1];
+      await alignAtFlight(page, up.x);
       if (floor === 0) {
-        await page.keyboard.down('ArrowLeft');
-        await expect.poll(async () => (await snapshot(page)).player.x, { intervals: [20, 30] }).toBeLessThan(up.x + 3);
-        await page.keyboard.up('ArrowLeft');
         await page.keyboard.down('ArrowUp');
-        await expect(prompt).toHaveText(up.label);
+        await expect.poll(async () => (await snapshot(page)).player.y, { intervals: [20, 30] })
+          .toBeLessThan(stairwellLayout.landing.y - 6);
         await page.keyboard.up('ArrowUp');
-      } else {
-        await position(page, up.x, up.y);
-        await expect(prompt).toHaveText(up.label);
+        await page.keyboard.press('e');
+        await expect(stage).toHaveAttribute('data-scene', room.key);
+        await expect(prompt).toBeHidden();
       }
-      await page.keyboard.press('e');
+      await page.keyboard.down('ArrowUp');
       await expect(stage).toHaveAttribute('data-scene', rooms[floor + 1].key);
+      await page.keyboard.down('ArrowUp');
+      await page.waitForTimeout(45);
       expect((await snapshot(page)).player).toEqual(up.targetSpawn);
+      await page.keyboard.up('ArrowUp');
     }
-    await position(page, stairwellLayout.upstairs.x, stairwellLayout.landing.y + 8);
+    await alignAtFlight(page, stairwellLayout.upstairs.x);
+    await page.keyboard.down('ArrowUp');
+    await expect.poll(async () => (await snapshot(page)).player.y).toBeCloseTo(stairwellLayout.landing.y + 7, 0);
+    await page.keyboard.up('ArrowUp');
     await expect(prompt).toBeHidden();
 
     for (const room of rooms.toReversed()) {
       const down = room.triggers[0];
-      await position(page, down.x, down.y);
-      await expect(prompt).toHaveText(down.label);
-      await page.keyboard.press('e');
+      await alignAtFlight(page, down.x);
+      await page.keyboard.down('ArrowUp');
+      if (down.doorway) {
+        await page.waitForFunction(() => {
+          const state = window.__LETO_DEBUG__.snapshot();
+          return state.scene !== 'yard' && !state.playerVisible;
+        });
+      }
       await expect(stage).toHaveAttribute('data-scene', down.target);
+      await page.keyboard.up('ArrowUp');
       expect((await snapshot(page)).player).toEqual(down.targetSpawn);
     }
     expect(errors).toEqual([]);

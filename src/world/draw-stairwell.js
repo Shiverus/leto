@@ -1,4 +1,4 @@
-import { stairwellLayout } from './locations.js';
+import { stairFlightX, stairwellLayout } from './locations.js';
 import { grain, onLine, path, randomFrom, rect, shape, stroke } from './interior-pixels.js';
 
 const digits = [
@@ -15,7 +15,7 @@ const wallMarks = {
   lines: [[[0, 2], [5, 1], [2, 8], [7, 8], [11, 3], [13, 8], [16, 7]], [[1, 11], [9, 10], [15, 11]]],
 };
 
-function windowAndRadiator(ctx, floor) {
+function windowAndRadiator(ctx, floor, contents) {
   const { x, y, width, height } = stairwellLayout.window;
   const right = x + width;
   const sill = y + height;
@@ -30,6 +30,24 @@ function windowAndRadiator(ctx, floor) {
   rect(ctx, '#fff4d7', x + width / 2 - 1, y + 1, 1, height - 2);
   rect(ctx, '#f6e8c6', x + 1, y + 13, width - 2, 2);
   stroke(ctx, '#fff3d3', 1, [[right - 12, y + 1], [right - 1, y - 1], [right - 1, sill - 1], [right - 12, sill - 2], [right - 12, y + 1]]);
+  if (contents.window === 'curtains') {
+    for (const [edge, direction] of [[x, 1], [right, -1]]) {
+      shape(ctx, contents.fabric, [[edge, y + 2], [edge + 9 * direction, y + 2], [edge + 5 * direction, y + 18],
+        [edge + 10 * direction, sill - 2], [edge, sill - 3]]);
+      stroke(ctx, '#75665383', 1, [[edge + 4 * direction, y + 4], [edge + 2 * direction, y + 18], [edge + 5 * direction, sill - 4]]);
+      rect(ctx, '#987e5d', edge + (direction < 0 ? -7 : 0), y + 18, 7, 1);
+    }
+    rect(ctx, '#917d60', x - 1, y, width + 2, 1);
+  } else if (contents.window === 'cracked') {
+    stroke(ctx, '#786f60', 1, [[right - 2, sill - 3], [right - 14, y + 19], [right - 9, y + 14], [right - 16, y + 3]]);
+    stroke(ctx, '#a28b6e', 1, [[right - 14, y + 19], [right - 23, y + 22], [right - 26, y + 16]]);
+  } else if (contents.window === 'dusty') {
+    for (const [dx, dy] of [[3, 7], [18, 25], [29, 7], [36, 24]]) {
+      shape(ctx, '#6e635a48', [[x + dx, y + dy], [x + dx + 4, y + dy - 2], [x + dx + 6, y + dy + 4], [x + dx + 1, y + dy + 7]]);
+    }
+  } else {
+    for (const [dx, dy] of [[0, 4], [3, 12], [21, 19], [38, 24]]) rect(ctx, '#8a735b', x + dx, y + dy, 3, 2);
+  }
   rect(ctx, '#f2dfb8', x - 4, sill, width + 8, 2);
   rect(ctx, '#968670', x - 4, sill + 2, width + 8, 2);
   stroke(ctx, '#424b41', 2, [[x + 2, sill + 13], [x + 2, sill + 8], [right - 2, sill + 8], [right - 2, sill + 13]]);
@@ -72,51 +90,70 @@ function tiles(ctx, x, y, width, height, random) {
   ctx.restore();
 }
 
-function flight(ctx, { x, width }, paint, ascending, closed) {
-  const { flightTop: top, landing } = stairwellLayout;
-  const right = x + width;
+function flight(ctx, flight, paint, ascending, closed) {
+  const { landing } = stairwellLayout;
+  const { top, width } = flight;
   const bottom = landing.y;
-  const treadTop = ascending ? top : top + 8;
+  const at = (y, across = 0) => [stairFlightX(flight, y) + across, y];
+  const strip = (color, from, to, left = 0, right = width) =>
+    shape(ctx, color, [at(from, left), at(from, right), at(to, right), at(to, left)]);
   const highTreads = ['#ab9d86', '#a69a85', '#a09580', '#9b8d77', '#9c8e78', '#928674', '#928673', '#8c806d'];
   const lowTreads = ['#424c4c', '#484f4c', '#515750', '#5a6057', '#62695f', '#73776a', '#818173', '#8e8674'];
-  rect(ctx, '#403d37', x - 3, top, width + 6, bottom - top);
+  const nearSide = ascending ? -1 : width;
+  const edge = ascending ? -7 : width + 7;
+  strip('#343533', top - 1, bottom + 3, Math.min(edge, nearSide), Math.max(edge, nearSide));
   if (closed) {
-    rect(ctx, paint.shade, x, top, width, bottom - top);
-    rect(ctx, paint.wall, x, top, width, 23);
-    rect(ctx, paint.lit, x + 1, top + 22, width - 2, 2);
-    rect(ctx, '#574b3c', x - 2, bottom - 7, width + 4, 4);
-    rect(ctx, '#a3805b', x, bottom - 7, width, 1);
+    strip(paint.shade, top, bottom);
+    strip(paint.wall, top, top + 23);
+    strip(paint.lit, top + 22, top + 24, 1, width - 1);
+    strip('#574b3c', bottom - 7, bottom - 3, -2, width + 2);
   } else {
+    const treadTop = ascending ? top : top + 5;
+    strip('#272c2d', top - 3, bottom);
     for (let i = 0; i < 8; i += 1) {
       const y = treadTop + Math.round((bottom - treadTop) * i / 8);
       const next = treadTop + Math.round((bottom - treadTop) * (i + 1) / 8);
       const tread = (ascending ? highTreads : lowTreads)[i];
-      rect(ctx, tread, x, y, width, next - y);
+      strip(tread, y, next);
       if (ascending) {
-        rect(ctx, '#c8b293', x, next - 4, width, 1);
-        rect(ctx, '#544a41', x, next - 3, width, 3);
+        strip('#c8b293', next - 4, next - 3);
+        strip('#544a41', next - 3, next);
       } else {
-        rect(ctx, '#303a3c', x, y, width, 2);
-        rect(ctx, '#b0a38b57', x, y + 2, width, 1);
+        strip('#303a3c', y, y + 2);
+        strip('#b0a38b57', y + 2, y + 3);
       }
-      rect(ctx, '#4c453850', x + 3 + i * 7 % 21, next - 4, 4, 1);
+      const [x] = at(next - 4, 3 + i * 7 % 21);
+      rect(ctx, '#4c453850', x, next - 4, 4, 1);
     }
     if (!ascending) {
-      rect(ctx, '#a0937c', x, top, width, 2);
-      rect(ctx, '#292c2d', x, top + 2, width, 7);
-      rect(ctx, '#b2a18a', x, bottom - 1, width, 2);
+      strip('#a0937c', top - 3, top - 1);
+      strip('#242a2d', top - 1, treadTop + 3);
+      strip('#393a345b', treadTop + 3, treadTop + 12);
+      strip('#b2a18a', bottom - 1, bottom + 1);
     }
   }
-  const railTop = treadTop - 5;
-  for (const edge of [x - 2, right + 1]) {
-    rect(ctx, paint.shade, edge - 1, railTop + 2, 3, bottom - railTop - 1);
-    rect(ctx, '#5b4737', edge, railTop, 2, bottom - railTop - 1);
-    rect(ctx, '#bb9668', edge, railTop, 1, bottom - railTop - 2);
-    for (const y of [railTop, treadTop + 14, treadTop + 31, bottom - 1]) {
-      rect(ctx, '#67523d', edge - 1, y, 4, 4);
-      rect(ctx, '#af8f68', edge, y, 2, 1);
+  for (const side of [-2, width + 2]) {
+    const rail = (y) => [stairFlightX(flight, y) + side + (side < 0 ? -2 : 2), y - 8];
+    stroke(ctx, paint.shade, 4, [at(top, side), at(bottom + 1, side)]);
+    for (const y of [top + 1, top + 16, top + 32, bottom - 1].filter((y) => y <= bottom)) {
+      stroke(ctx, paint.rail, 2, [rail(y), at(y + 1, side)]);
     }
+    stroke(ctx, '#594635', 3, [rail(top), rail(bottom)]);
+    stroke(ctx, '#bb9668', 1, [rail(top), rail(bottom)]);
   }
+}
+
+function exitDoor(ctx, flight) {
+  const y = flight.top + 5;
+  const x = flight.topX + 5;
+  const width = flight.width - 10;
+  rect(ctx, '#3c342c', x - 2, y - 36, width + 4, 37);
+  rect(ctx, '#9c8566', x, y - 34, width, 3);
+  rect(ctx, '#d0a96f', x + 2, y - 31, width - 4, 31);
+  shape(ctx, '#f0ce90', [[x + 8, y - 29], [x + width - 3, y - 28], [x + width - 3, y], [x + 5, y]]);
+  shape(ctx, '#665441', [[x + 1, y - 30], [x + 7, y - 26], [x + 7, y + 1], [x + 1, y - 3]]);
+  rect(ctx, '#a28359', x + 6, y - 15, 2, 2);
+  rect(ctx, '#72634f', x, y, width, 2);
 }
 
 function sconce(ctx, x, y) {
@@ -130,7 +167,7 @@ function sconce(ctx, x, y) {
 
 function room(ctx, stairwell, random) {
   const { paint, floor, topFloor, contents } = stairwell;
-  const { landing, flightTop, upFlight, downFlight, upstairs, downstairs } = stairwellLayout;
+  const { landing, upFlight, downFlight } = stairwellLayout;
   const right = landing.x + landing.width;
   rect(ctx, '#28262e', 0, 0, 384, 216);
   shape(ctx, '#1e2228', [[145, 20], [239, 20], [259, 42], [259, 114], [right + 4, 122],
@@ -145,8 +182,8 @@ function room(ctx, stairwell, random) {
   shape(ctx, paint.wall, [[239, 55], [256, 64], [256, 119], [239, 85]]);
   stroke(ctx, paint.rail, 1, [[129, 64], [145, 55], [239, 55], [255, 64]]);
   stroke(ctx, '#cebda4', 1, [[148, 25], [235, 25], [251, 43], [251, 69]]);
-  windowAndRadiator(ctx, floor);
-  tiles(ctx, 145, 85, 94, flightTop - 83, random);
+  windowAndRadiator(ctx, floor, contents);
+  tiles(ctx, 145, 85, 94, upFlight.top - 83, random);
 
   const wings = [
     { x: landing.x, width: upFlight.x - landing.x, top: 118 },
@@ -174,7 +211,7 @@ function room(ctx, stairwell, random) {
     ctx.restore();
   }
   ctx.save();
-  ctx.translate(143 + (stairwell.entrance % 2), 132);
+  ctx.translate(floor === 1 ? 95 : 133, 129);
   ctx.scale(0.56, 0.56);
   ctx.rotate((floor % 2 ? -1 : 1) * 0.08);
   ctx.lineJoin = 'round';
@@ -190,14 +227,59 @@ function room(ctx, stairwell, random) {
   rect(ctx, shade, landing.x, landing.y, landing.width, landing.bottom - landing.y);
   flight(ctx, upFlight, paint, true, topFloor);
   flight(ctx, downFlight, paint, false, false);
-  if (!topFloor) {
-    stroke(ctx, '#e4d4adb8', 1.5, [[upstairs.x - 4, 162], [upstairs.x, 158], [upstairs.x + 4, 162]]);
-    rect(ctx, '#e4d4adb8', upstairs.x, 160, 1, 5);
-  }
-  stroke(ctx, '#e4d4adb8', 1.5, [[downstairs.x - 4, 161], [downstairs.x, 165], [downstairs.x + 4, 161]]);
-  rect(ctx, '#e4d4adb8', downstairs.x, 157, 1, 6);
+  if (floor === 1) exitDoor(ctx, downFlight);
+  for (const accent of contents.accents) drawAccent(ctx, accent);
   rect(ctx, '#3d3f38', landing.x, landing.bottom, landing.width, 3);
   rect(ctx, '#70604d', landing.x, landing.bottom, landing.width, 1);
+}
+
+function drawAccent(ctx, { kind, x, y }) {
+  switch (kind) {
+    case 'tag':
+      rect(ctx, '#d3c2a4b0', x - 4, y - 4, 8, 6);
+      rect(ctx, '#75645585', x - 2, y - 2, 4, 1);
+      break;
+    case 'hook':
+      stroke(ctx, '#474741a9', 1, [[x, y - 3], [x, y + 1], [x + 2, y + 2]]);
+      rect(ctx, '#b0a28c', x - 1, y - 3, 2, 1);
+      break;
+    case 'tape':
+      shape(ctx, '#dbbd828d', [[x - 4, y - 1], [x + 2, y - 3], [x + 3, y], [x - 3, y + 2]]);
+      break;
+    case 'dab':
+    case 'leaf':
+      rect(ctx, kind === 'dab' ? '#594c4176' : '#746e36a8', x, y, 3, 1);
+      break;
+    case 'peel':
+      shape(ctx, '#c3ad928c', [[x - 5, y - 2], [x + 2, y - 4], [x + 4, y - 1], [x, y + 3], [x - 4, y + 2]]);
+      break;
+    case 'scuff':
+      stroke(ctx, '#514e4770', 1, [[x - 4, y - 3], [x - 1, y - 1], [x + 4, y + 1]]);
+      break;
+    case 'tile-chip':
+      rect(ctx, '#b5a98c75', x - 3, y, 5, 1);
+      rect(ctx, '#55535179', x - 3, y + 1, 3, 1);
+      break;
+    case 'doily':
+      rect(ctx, '#8d765883', x - 5, y - 3, 10, 6);
+      stroke(ctx, '#bab08c83', 1, [[x - 3, y - 2], [x + 3, y - 2], [x + 3, y + 1], [x - 3, y + 1]]);
+      break;
+    case 'paper':
+      shape(ctx, '#c8baa195', [[x - 4, y - 1], [x + 2, y - 3], [x + 5, y], [x - 2, y + 2]]);
+      break;
+    case 'lid':
+      rect(ctx, '#7c7976', x - 2, y - 2, 5, 4);
+      rect(ctx, '#ae9f86', x - 1, y - 2, 3, 1);
+      break;
+    case 'rubbish':
+      rect(ctx, '#665845b6', x - 5, y - 1, 10, 4);
+      rect(ctx, '#b89a73a4', x - 2, y - 2, 4, 2);
+      rect(ctx, '#88765b', x + 3, y + 1, 3, 1);
+      break;
+    case 'stain':
+      shape(ctx, '#433d3264', [[x - 6, y], [x - 1, y - 3], [x + 5, y - 2], [x + 7, y + 1], [x + 2, y + 3]]);
+      break;
+  }
 }
 
 function plant(ctx, kind) {
@@ -400,9 +482,8 @@ export function drawStairwell(scene, location) {
     }
     grain(ctx, size.width, size.height, random);
   }).setOrigin(0);
-  for (const [side, { x, y }] of Object.entries(stairwellLayout.furniture)) {
-    const kind = contents[side];
-    layer(side, 44, 36, (ctx) => {
+  for (const [index, { kind, x, y }] of contents.furniture.entries()) {
+    layer(`furniture-${index}`, 44, 36, (ctx) => {
       ctx.beginPath();
       ctx.ellipse(22, 33, 13, 3, 0, 0, Math.PI * 2);
       ctx.fillStyle = '#31281e49';

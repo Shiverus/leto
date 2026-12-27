@@ -3,7 +3,6 @@ import { barsik, cellarInterior, cellarLayout, stairwell, VIEW, yard } from '../
 import { penaltyArena } from '../src/world/penalty.js';
 
 const yardEntrance = yard.triggers.find(({ target }) => target === stairwell.key);
-const yardExit = stairwell.triggers[0];
 const cellarEntrance = yard.triggers.find(({ target }) => target === cellarInterior.key);
 
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
@@ -166,10 +165,9 @@ test('penalties restore the yard and unlock the cellar where Barsik can be rescu
   await expect(prompt).toHaveText(yardEntrance.label);
   await page.keyboard.press('e');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'stairwell');
-  await positionPlayer(page, yardExit.x, yardExit.y);
-  await expect(prompt).toHaveText(yardExit.label);
-  await page.keyboard.press('e');
+  await page.keyboard.down('ArrowUp');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
+  await page.keyboard.up('ArrowUp');
   expect((await fetchState(page)).cellarDoor).toMatchObject({ phase: 'ajar', frame: 3 });
 
   await positionPlayer(page, cellarEntrance.x, cellarEntrance.y);

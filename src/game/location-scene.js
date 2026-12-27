@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { drawLocation, preloadLocation } from '../world/draw-location.js';
-import { activeSolids, barsik, canInteract, cellarInterior, getBallPosition, getMovement, isNettleCut, resetPigeons, setBallPosition } from '../world/locations.js';
+import { activeSolids, barsik, canInteract, canWalkThrough, cellarInterior, getBallPosition, getMovement, isNettleCut,
+  resetPigeons, setBallPosition } from '../world/locations.js';
 import { findNettleTarget } from '../world/interaction.js';
 import { ballFlightFrame, findBallKick, planBallFlight } from '../world/ball.js';
 import { advanceLeafBurst, createLeafBurst, updateNettleArt } from '../world/nettle-effects.js';
@@ -56,6 +57,7 @@ export class LocationScene extends Phaser.Scene {
     const spawn = data?.spawn ?? this.location.spawn;
     this.direction = data?.facing ?? 'down';
     this.transitioning = false;
+    this.doorwayExit = null;
     this.stickEquipped = false;
     this.swing = null;
     this.leafBursts = [];
@@ -419,8 +421,32 @@ export class LocationScene extends Phaser.Scene {
     this.syncView();
   }
 
+  transitionTo(exit) {
+    this.transitioning = true;
+    this.gameInput.reset();
+    this.player.setVelocity(0, 0);
+    this.ui.showInteraction('');
+    if (exit.doorway) {
+      this.player.setVisible(false);
+      this.shadow.setVisible(false);
+      this.doorwayExit = { exit, remaining: 135 };
+    } else {
+      this.scene.start(exit.target, { spawn: exit.targetSpawn, facing: exit.targetFacing });
+    }
+  }
+
   update(time, delta) {
-    if (this.paused || this.transitioning) return;
+    if (this.paused) return;
+    if (this.doorwayExit) {
+      this.doorwayExit.remaining -= delta;
+      if (this.doorwayExit.remaining <= 0) {
+        const { exit } = this.doorwayExit;
+        this.doorwayExit = null;
+        this.scene.start(exit.target, { spawn: exit.targetSpawn, facing: exit.targetFacing });
+      }
+      return;
+    }
+    if (this.transitioning) return;
 
     advancePullupFatigue(this.pullupFatigue, delta);
     this.playerState.dizzyRemaining = Math.max(0, this.playerState.dizzyRemaining - delta);
@@ -507,6 +533,14 @@ export class LocationScene extends Phaser.Scene {
       return;
     }
 
+    if (location.stairwell && velocity.y < 0) {
+      const walkExit = location.triggers.find((trigger) => canWalkThrough(player, trigger));
+      if (walkExit) {
+        this.transitionTo(walkExit);
+        return;
+      }
+    }
+
     const nettle = findNettleTarget(location, player, this.direction, this.stickEquipped);
     const ball = findBallKick(location, player, this.direction, this.ballMotions);
     const truck = findTruckDoor(location, player);
@@ -527,8 +561,8 @@ export class LocationScene extends Phaser.Scene {
       [this.rug?.target(player), RugBeating],
     ].find(([target]) => target);
     const object = this.nearbyYardObject();
-    const exit = location.triggers.find((trigger) =>
-      (!trigger.requiresOpenCellar || this.cellarDoor?.phase === 'ajar') && canInteract(player, trigger));
+    const exit = location.triggers.find((trigger) => !trigger.walk
+      && (!trigger.requiresOpenCellar || this.cellarDoor?.phase === 'ajar') && canInteract(player, trigger));
     const label = nettle ? 'E · Срубить крапиву' : ball ? 'E · Пнуть мяч'
       : truck ? 'E · Сесть в грузовик' : playground ? playground[0].label
       : object ? `E · ${object.label}` : rescue?.label ?? exit?.label ?? '';
@@ -552,11 +586,7 @@ export class LocationScene extends Phaser.Scene {
       this.removeBarsik();
       this.ui.showInteraction('');
       this.ui.say('Наконец-то я нашел тебя!');
-    } else if (interacting && exit) {
-      this.transitioning = true;
-      this.gameInput.reset();
-      this.scene.start(exit.target, { spawn: exit.targetSpawn, facing: exit.targetFacing });
-    }
+    } else if (interacting && exit) this.transitionTo(exit);
   }
 
   snapshot() {

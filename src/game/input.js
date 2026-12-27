@@ -18,6 +18,7 @@ export function createGameInput(isEnabled) {
     if (!isEnabled() || !GAME_KEYS.has(event.code) || event.defaultPrevented) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
+    if (event.repeat && !pressed.has(event.code)) return;
     if (event.code === 'KeyE' && !event.repeat && !pressed.has(event.code)) {
       interaction += 1;
     }

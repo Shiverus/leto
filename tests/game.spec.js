@@ -8,6 +8,12 @@ const yardExit = stairwell.triggers[0];
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
 const boySpeech = (page) => page.locator('#world-message [data-speaker="boy"] .dialogue-phrase');
 
+async function leaveStairwell(page) {
+  await page.keyboard.down('ArrowUp');
+  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
+  await page.keyboard.up('ArrowUp');
+}
+
 async function expectFixedPose(page) {
   const joints = await page.evaluate(() => window.__LETO_DEBUG__.poseJoints());
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -40,19 +46,14 @@ test('starts centered in the yard, walks, collides, visits the stairwell and ret
   await expect.poll(async () => (await fetchState(page)).player.y).toBeCloseTo(yardEntrance.y + 7, 0);
   await page.keyboard.up('ArrowUp');
   await expect(page.locator('#interaction')).toBeVisible();
-  await page.keyboard.press('e');
-  await expect(game).toHaveAttribute('data-scene', 'stairwell');
-  expect((await fetchState(page)).player).toEqual(yardEntrance.targetSpawn);
-
-  await page.keyboard.down('ArrowUp');
-  await expect(page.locator('#interaction')).toHaveText(yardExit.label);
-  await page.keyboard.up('ArrowUp');
   await page.evaluate(() => {
     const physicalKey = { key: 'у', code: 'KeyE', bubbles: true };
     document.dispatchEvent(new KeyboardEvent('keydown', physicalKey));
     document.dispatchEvent(new KeyboardEvent('keyup', physicalKey));
   });
-  await expect(game).toHaveAttribute('data-scene', 'yard');
+  await expect(game).toHaveAttribute('data-scene', 'stairwell');
+  expect((await fetchState(page)).player).toEqual(yardEntrance.targetSpawn);
+  await leaveStairwell(page);
   expect((await fetchState(page)).player).toEqual(yardExit.targetSpawn);
   expect(errors).toEqual([]);
 });
@@ -346,10 +347,7 @@ test('yard caches give loot once, including after returning from the stairwell',
   await expect(prompt).toHaveText(yardEntrance.label);
   await page.keyboard.press('e');
   await expect(game).toHaveAttribute('data-scene', 'stairwell');
-  await positionPlayer(page, yardExit.x, yardExit.y);
-  await expect(prompt).toHaveText(yardExit.label);
-  await page.keyboard.press('e');
-  await expect(game).toHaveAttribute('data-scene', 'yard');
+  await leaveStairwell(page);
   for (const cache of caches) {
     await positionPlayer(page, ...cache.position);
     await page.keyboard.press('e');
@@ -565,9 +563,7 @@ test('rug beating uses both tools, interrupts for reactions and cleans after fif
   await expect(prompt).toContainText('Войти в подъезд');
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).scene).toBe('stairwell');
-  await positionPlayer(page, yardExit.x, yardExit.y);
-  await expect(prompt).toContainText('Выйти');
-  await page.keyboard.press('e');
+  await leaveStairwell(page);
   await expect.poll(async () => (await fetchState(page)).rug).toMatchObject({ clean: true, texture: 'yard-rug-clean' });
 });
 
@@ -707,11 +703,7 @@ test('the resting football blocks walking and moves only after the kick pose', a
   await expect(page.locator('#interaction')).toContainText('Войти в подъезд');
   await page.keyboard.press('e');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'stairwell');
-  await page.keyboard.down('ArrowDown');
-  await expect(page.locator('#interaction')).toContainText('Выйти во двор');
-  await page.keyboard.up('ArrowDown');
-  await page.keyboard.press('e');
-  await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
+  await leaveStairwell(page);
   expect(await ballState(page)).toEqual(landed);
 });
 
