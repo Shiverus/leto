@@ -67,15 +67,22 @@ export function boyPoseJoints({ x, y, facing = 'down', lean = 0, hands, feet, kn
   };
 }
 
+function shade(color, tint) {
+  const channel = (shift) => Math.round(((color >> shift) & 255) * ((tint >> shift) & 255) / 255);
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+
 export class BoyPose {
-  constructor(scene) {
+  constructor(scene, tint = 0xffffff) {
     this.graphics = scene.add.graphics();
-    this.head = scene.add.image(0, 0, 'hero-walk-empty', 0).setOrigin(0.5, 1);
+    this.head = scene.add.image(0, 0, 'hero-walk-empty', 0).setOrigin(0.5, 1).setTint(tint);
     this.head.setCrop(0, 0, 28, 11);
+    this.ink = tint === 0xffffff ? (color) => color : (color) => shade(color, tint);
   }
 
   draw(frame) {
-    const { x, y, depth, facing = 'down', smile = false, rotation = 0, stick = false } = frame;
+    const { x, y, depth, facing = 'down', smile = false, yawn = false, rotation = 0, stick = false } = frame;
+    const ink = this.ink;
     const rig = boyPoseJoints(frame);
     this.joints = rig;
     const { shoulder, hip, shoulders, hands, elbows, hips, feet, knees } = rig;
@@ -94,39 +101,40 @@ export class BoyPose {
     const head = transform(headX, headY + 24);
     this.head.setFrame(DIRECTIONS[facing]).setPosition(Math.round(head.x), Math.round(head.y))
       .setRotation(rotation).setDepth(depth + 0.01);
-    if (smile) {
+    if (smile || yawn) {
       this.face ??= this.head.scene.add.graphics();
       const hx = Math.round(headX);
       const hy = Math.round(headY);
       this.face.clear().setDepth(depth + 0.02)
         .setRotation(rotation).setPosition(offset.x, offset.y);
-      this.face.fillStyle(0xdba67d).fillRect(hx - 3, hy + 8, 6, 2);
-      this.face.fillStyle(0x684338).fillRect(hx - 3, hy + 8, 2, 1).fillRect(hx + 1, hy + 8, 2, 1);
-      this.face.fillRect(hx - 1, hy + 10, 3, 1);
+      this.face.fillStyle(ink(0xdba67d)).fillRect(hx - 3, hy + 8, 6, 2);
+      this.face.fillStyle(ink(0x684338)).fillRect(hx - 3, hy + 8, 2, 1).fillRect(hx + 1, hy + 8, 2, 1);
+      if (yawn) this.face.fillRect(hx - 1, hy + 9, 2, 2);
+      else this.face.fillRect(hx - 1, hy + 10, 3, 1);
     } else {
       this.face?.clear();
     }
     for (const [i, foot] of feet.entries()) {
-      pixelLine(g, hips[i], knees[i], 0x514037, 3);
-      pixelLine(g, knees[i], foot, 0x514037, 3);
-      pixelLine(g, knees[i], { x: foot.x, y: foot.y - 1 }, 0xd1a07a, 1);
-      g.fillStyle(0x553d30).fillRect(Math.round(foot.x - 1), Math.round(foot.y - 2), 3, 3);
-      g.fillStyle(0x966f50).fillRect(Math.round(foot.x - 1), Math.round(foot.y - 2), 3, 1);
+      pixelLine(g, hips[i], knees[i], ink(0x514037), 3);
+      pixelLine(g, knees[i], foot, ink(0x514037), 3);
+      pixelLine(g, knees[i], { x: foot.x, y: foot.y - 1 }, ink(0xd1a07a), 1);
+      g.fillStyle(ink(0x553d30)).fillRect(Math.round(foot.x - 1), Math.round(foot.y - 2), 3, 3);
+      g.fillStyle(ink(0x966f50)).fillRect(Math.round(foot.x - 1), Math.round(foot.y - 2), 3, 1);
     }
-    pixelLine(g, shoulder, hip, 0x7d443a, 7);
-    pixelLine(g, { x: shoulder.x - 2, y: shoulder.y }, { x: hip.x - 2, y: hip.y - 2 }, 0xc07c62, 2);
-    g.fillStyle(0x4f687a).fillRect(Math.round(x - 3), Math.round(y - 1), 7, 4);
+    pixelLine(g, shoulder, hip, ink(0x7d443a), 7);
+    pixelLine(g, { x: shoulder.x - 2, y: shoulder.y }, { x: hip.x - 2, y: hip.y - 2 }, ink(0xc07c62), 2);
+    g.fillStyle(ink(0x4f687a)).fillRect(Math.round(x - 3), Math.round(y - 1), 7, 4);
     for (const [i, hand] of hands.entries()) {
       const elbow = elbows[i];
-      pixelLine(g, shoulders[i], elbow, 0x895747, 3);
-      pixelLine(g, elbow, hand, 0xe0ac82, 2);
-      g.fillStyle(0xe4b288).fillRect(Math.round(hand.x - 1), Math.round(hand.y - 1), 2, 2);
+      pixelLine(g, shoulders[i], elbow, ink(0x895747), 3);
+      pixelLine(g, elbow, hand, ink(0xe0ac82), 2);
+      g.fillStyle(ink(0xe4b288)).fillRect(Math.round(hand.x - 1), Math.round(hand.y - 1), 2, 2);
       const rightHand = facing === 'down' || facing === 'left' ? 0 : 1;
       if (stick && i === rightHand) {
         const tip = { x: hand.x + SIDES[i] * 12, y: hand.y - 5 };
-        pixelLine(g, hand, tip, 0x493321, 3);
-        pixelLine(g, hand, tip, 0xb48b58, 1);
-        g.fillStyle(0xe4b288).fillRect(Math.round(hand.x - 1), Math.round(hand.y - 1), 2, 2);
+        pixelLine(g, hand, tip, ink(0x493321), 3);
+        pixelLine(g, hand, tip, ink(0xb48b58), 1);
+        g.fillStyle(ink(0xe4b288)).fillRect(Math.round(hand.x - 1), Math.round(hand.y - 1), 2, 2);
       }
     }
     return rig;

@@ -7,6 +7,7 @@ import { ballFlightFrame, findBallKick, planBallFlight } from '../world/ball.js'
 import { advanceLeafBurst, createLeafBurst, updateNettleArt } from '../world/nettle-effects.js';
 import { nettleDamage, nettleScale, nettleStage, strikeNettle } from '../world/nettle-cutting.js';
 import { createPlayer, preloadPlayer, setPlayerStick, showPlayerFrame } from './player.js';
+import { HeroIdle } from './hero-idle.js';
 import { drawStickSwing, SWING_DURATION, SWING_IMPACT } from './stick-swing.js';
 import { BoyPose } from './boy-pose.js';
 import { drawKickPose, KICK_DURATION, KICK_IMPACT } from './kick-pose.js';
@@ -95,6 +96,7 @@ export class LocationScene extends Phaser.Scene {
     const rug = this.location.props?.find(({ kind }) => kind === 'rug');
     this.rug = rug ? new YardRug(this, rug, this.playerState.rug) : null;
     this.player = createPlayer(this, spawn);
+    this.heroIdle = new HeroIdle(this, this.player, this.location.playerTint);
     this.player.setDepth(spawn.y + 0.5);
     if (this.location.playerTint) this.player.setTint(this.location.playerTint);
     this.physics.add.collider(this.player, collision);
@@ -341,6 +343,7 @@ export class LocationScene extends Phaser.Scene {
 
   beginEating(onComplete) {
     if (!this.canBeginEating()) return false;
+    this.heroIdle.reset();
     this.player.setVelocity(0, 0);
     showPlayerFrame(this.player, this.direction, false, 0);
     this.eating = { elapsed: 0, graphics: this.add.graphics(), onComplete };
@@ -391,6 +394,7 @@ export class LocationScene extends Phaser.Scene {
   }
 
   beginPlayground(target, Action) {
+    this.heroIdle.reset();
     this.playgroundExit = { x: this.player.x, y: this.player.y };
     this.player.setVelocity(0, 0);
     this.player.body.enable = false;
@@ -422,6 +426,7 @@ export class LocationScene extends Phaser.Scene {
   }
 
   transitionTo(exit) {
+    this.heroIdle.reset();
     this.transitioning = true;
     this.gameInput.reset();
     this.player.setVelocity(0, 0);
@@ -525,10 +530,13 @@ export class LocationScene extends Phaser.Scene {
 
     if (vertical !== 0) this.direction = vertical < 0 ? 'up' : 'down';
     else if (horizontal !== 0) this.direction = horizontal < 0 ? 'left' : 'right';
-    showPlayerFrame(player, this.direction, moving, time);
+    const interacting = this.gameInput.takeInteraction();
+    let idleVariant = 0;
+    if (moving || interacting) this.heroIdle.reset();
+    else idleVariant = this.heroIdle.advance(delta, this.direction, this.stickEquipped);
+    showPlayerFrame(player, this.direction, moving, time, idleVariant);
 
     if (this.onCellar) {
-      this.gameInput.takeInteraction();
       this.ui.showInteraction('');
       return;
     }
@@ -567,7 +575,6 @@ export class LocationScene extends Phaser.Scene {
       : truck ? 'E · Сесть в грузовик' : playground ? playground[0].label
       : object ? `E · ${object.label}` : rescue?.label ?? exit?.label ?? '';
     this.ui.showInteraction(label);
-    const interacting = this.gameInput.takeInteraction();
     if (interacting && nettle) {
       this.beginSwing(nettle);
     } else if (interacting && ball) {
@@ -596,6 +603,8 @@ export class LocationScene extends Phaser.Scene {
       stairwellLight: this.stairwellLight?.snapshot(),
       player: { x: this.player.x, y: this.player.y },
       playerTexture: this.player.texture.key,
+      playerFrame: this.player.frame.name,
+      heroIdle: { ...this.heroIdle.clock, poseVisible: Boolean(this.heroIdle.pose?.head.visible) },
       onCellar: this.onCellar,
       playground: this.playground?.snapshot() ?? null,
       pullupFatigue: { ...this.pullupFatigue },
