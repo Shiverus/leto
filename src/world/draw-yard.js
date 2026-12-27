@@ -11,9 +11,10 @@ const art = import.meta.glob('../assets/yard/*.png', {
 
 const textureKey = (name) => `yard-${name}`;
 const groundKey = textureKey('terrain');
-const nettleSheets = {
+const spriteSheets = {
   'nettle-cut': { frameWidth: 57, frameHeight: 54 },
   'nettle-wide-cut': { frameWidth: 59, frameHeight: 56 },
+  'chess-player': { frameWidth: 55, frameHeight: 43 },
 };
 
 export function preloadYard(scene) {
@@ -21,7 +22,7 @@ export function preloadYard(scene) {
     const name = path.split('/').at(-1).replace('.png', '');
     const key = textureKey(name);
     if (scene.textures.exists(key)) continue;
-    if (nettleSheets[name]) scene.load.spritesheet(key, url, nettleSheets[name]);
+    if (spriteSheets[name]) scene.load.spritesheet(key, url, spriteSheets[name]);
     else scene.load.image(key, url);
   }
 }
@@ -289,10 +290,10 @@ function drawChalk(ctx, chalk) {
   ctx.globalAlpha = 1;
 }
 
-function shadowMask(sprite, tree) {
+function shadowMask(sprite, tree, sheet) {
   const canvas = document.createElement('canvas');
-  canvas.width = sprite.width;
-  canvas.height = sprite.height;
+  canvas.width = sheet?.frameWidth ?? sprite.width;
+  canvas.height = sheet?.frameHeight ?? sprite.height;
   const ctx = canvas.getContext('2d');
   ctx.drawImage(sprite, 0, 0);
   ctx.globalCompositeOperation = 'source-in';
@@ -338,7 +339,7 @@ function objectShadows(scene, ctx, location) {
     if (prop.shadow === false || prop.cuttable || ['ball', 'pigeon'].includes(prop.kind)) continue;
     const { x, y, texture, kind, footprint, scale = 1 } = prop;
     const tree = kind === 'tree';
-    if (!masks.has(texture)) masks.set(texture, shadowMask(image(scene, texture), tree));
+    if (!masks.has(texture)) masks.set(texture, shadowMask(image(scene, texture), tree, spriteSheets[texture]));
     const mask = masks.get(texture);
     const length = tree ? 1.05 : 0.63;
     ctx.save();
@@ -535,7 +536,8 @@ export function drawYard(scene, location) {
     const { id, x, y, texture, cuttable, kind, footprint, scale = 1 } = prop;
     if (kind === 'cat') continue;
     if (cuttable && isNettleCut(id)) continue;
-    const sprite = scene.add.image(x, y, textureKey(texture)).setOrigin(0).setScale(scale).setDepth(y).setName(id);
+    const frame = spriteSheets[texture] ? 0 : undefined;
+    const sprite = scene.add.image(x, y, textureKey(texture), frame).setOrigin(0).setScale(scale).setDepth(y).setName(id);
     sprite.setPosition(Math.round(x - sprite.displayWidth / 2), Math.round(y - sprite.displayHeight));
     if (kind === 'loft') loft = sprite;
     if (kind === 'pigeon') {

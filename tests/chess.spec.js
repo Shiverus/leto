@@ -18,6 +18,22 @@ async function expectSpeech(container, speaker, name, phrase) {
   await expect.poll(() => line.locator('img').evaluate((img) => img.naturalWidth)).toBe(64);
 }
 
+test('the seated chess player breathes and blinks in the yard', async ({ page }) => {
+  await loadYard(page);
+  await positionPlayer(page, 1491, 450);
+  const frames = await page.evaluate(async () => {
+    const seen = new Set();
+    const until = performance.now() + 4750;
+    while (performance.now() < until) {
+      await new Promise(requestAnimationFrame);
+      seen.add(Number(window.__LETO_DEBUG__.snapshot().chessPlayerFrame));
+    }
+    return [...seen];
+  });
+  expect(frames).toEqual(expect.arrayContaining([0, 1]));
+  expect(frames.some((frame) => frame >= 2)).toBe(true);
+});
+
 test('talks from either side, plays from the south and accepts only legal taps and drags', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

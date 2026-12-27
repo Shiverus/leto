@@ -69,6 +69,8 @@ export class LocationScene extends Phaser.Scene {
     const art = drawLocation(this, this.location);
     ({ cuttableSprites: this.cuttableSprites, treeSprites: this.treeSprites, balls: this.balls } = art);
     this.wind = art.wind;
+    this.chessPlayer = this.children.getByName('chess-player');
+    this.chessIdleTime = 0;
     const collision = this.physics.add.staticGroup();
 
     this.solidZones = new Map();
@@ -411,6 +413,13 @@ export class LocationScene extends Phaser.Scene {
     this.cats.advance(delta);
     this.rug?.advance(delta);
     this.wind?.advance(delta, this.cameras.main);
+    if (this.chessPlayer) {
+      this.chessIdleTime += delta;
+      const breath = this.chessIdleTime % 3600;
+      const blink = this.chessIdleTime % 4300 >= 4160;
+      const frame = Number(breath >= 1050 && breath < 2450) + 2 * Number(blink);
+      if (frame !== this.chessPlayer.frame.name) this.chessPlayer.setFrame(frame);
+    }
     this.advanceManhole(delta);
     const action = this.gameInput.takeAction();
     if (this.playground) {
@@ -531,6 +540,7 @@ export class LocationScene extends Phaser.Scene {
       pigeons: this.pigeons.snapshot(),
       cats: this.cats.snapshot(),
       loftFrame: this.pigeons.loftFrame,
+      chessPlayerFrame: this.chessPlayer?.frame.name,
       facing: this.direction,
       swinging: Boolean(this.swing),
       nettleCutting: cutting ? { id: cutting, ...nettleDamage(cutting), stage: nettleStage(cutting),
