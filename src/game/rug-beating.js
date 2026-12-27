@@ -117,7 +117,7 @@ export class RugBeating {
       this.elapsed -= reactionTime;
     }
     if (this.phase === 'return' && this.elapsed >= RETURN) {
-      this.scene.ui.showWorldMessage(this.scene.rug.clean
+      this.scene.ui.say(this.scene.rug.clean
         ? 'кажется, теперь ковер чистый'
         : 'кажется, он всё ещё пыльный...');
       return true;

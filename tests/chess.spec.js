@@ -11,6 +11,13 @@ const positionPlayer = (page, x, y) => page.evaluate(([x, y]) => window.__LETO_D
 const openPosition = (page, fen) => page.evaluate((fen) => window.__LETO_DEBUG__.openChess(fen), fen);
 const cell = (dialog, square) => dialog.locator(`[data-square="${square}"]`);
 
+async function expectSpeech(container, speaker, name, phrase) {
+  const line = container.locator(`[data-speaker="${speaker}"]`);
+  await expect(line.locator('.dialogue-name')).toHaveText(name);
+  await expect(line.locator('.dialogue-phrase')).toContainText(phrase);
+  await expect.poll(() => line.locator('img').evaluate((img) => img.naturalWidth)).toBe(64);
+}
+
 test('talks from either side, plays from the south and accepts only legal taps and drags', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -24,7 +31,7 @@ test('talks from either side, plays from the south and accepts only legal taps a
     await positionPlayer(page, x, 450);
     await expect(prompt).toHaveText('E · Поговорить');
     await page.keyboard.press('e');
-    await expect(page.locator('#world-message')).toContainText(line);
+    await expectSpeech(page.locator('#world-message'), 'chess', 'Шахматист', line);
     await expect(dialog).toBeHidden();
   }
 
@@ -33,6 +40,7 @@ test('talks from either side, plays from the south and accepts only legal taps a
   await expect.poll(async () => (await fetchState(page)).player.y).toBeLessThan(505);
   await page.keyboard.up('ArrowUp');
   await expect(prompt).toHaveText('E · Сыграть в шахматы');
+  await page.evaluate(() => { Math.random = () => 0.1; });
   await page.keyboard.press('e');
   await expect(dialog).toBeVisible();
   await expect(status).toHaveText('Ваш ход');
@@ -42,10 +50,18 @@ test('talks from either side, plays from the south and accepts only legal taps a
   await page.keyboard.press('ArrowUp');
   expect((await fetchState(page)).player).toEqual(paused.player);
   const footprint = await page.locator('.chess-board').evaluate((board) => {
-    const { width, height } = board.getBoundingClientRect();
-    return width * height / (innerWidth * innerHeight);
+    const transform = new DOMMatrix(getComputedStyle(board).transform);
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
+      return transform.transformPoint(new DOMPoint(x * board.offsetWidth / 2, y * board.offsetHeight / 2));
+    });
+    const twiceArea = corners.reduce((area, point, index) => {
+      const next = corners[(index + 1) % corners.length];
+      return area + (point.x * next.y - point.y * next.x) / (point.w * next.w);
+    }, 0);
+    return Math.abs(twiceArea) / (2 * innerWidth * innerHeight);
   });
-  expect(footprint).toBeGreaterThan(0.85);
+  expect(footprint).toBeGreaterThan(0.78);
+  expect(footprint).toBeLessThan(0.82);
 
   await cell(dialog, 'e2').click();
   await expect(cell(dialog, 'e4')).toHaveAttribute('data-legal', '');
@@ -66,6 +82,7 @@ test('talks from either side, plays from the south and accepts only legal taps a
   await page.mouse.up();
   await expect(cell(dialog, 'f3')).toHaveAccessibleName('f3, конь (белые)');
   await expect(cell(dialog, 'g1')).toHaveAccessibleName('g1');
+  await expectSpeech(dialog.locator('#chess-speech'), 'chess', 'Шахматист', 'Так, посмотрим');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   expect((await fetchState(page)).paused).toBe(false);
@@ -99,7 +116,8 @@ test('shows a win and a loss for two seconds, then resumes the yard with a dialo
   await page.waitForTimeout(1000);
   await expect(banner).toBeVisible();
   await expect(dialog).toBeHidden({ timeout: 1700 });
-  await expect(message).toContainText('Ловко ты меня обыграл');
+  await expectSpeech(message, 'chess', 'Шахматист', 'Ловко ты меня обыграл');
+  await expectSpeech(message, 'boy', 'Мальчик', 'Спасибо за партию');
   expect((await fetchState(page)).paused).toBe(false);
 
   await openPosition(page, '8/8/8/8/8/6k1/5q2/7K b - - 0 1');
@@ -107,7 +125,8 @@ test('shows a win and a loss for two seconds, then resumes the yard with a dialo
   await page.waitForTimeout(1000);
   await expect(banner).toBeVisible();
   await expect(dialog).toBeHidden({ timeout: 1700 });
-  await expect(message).toContainText('в другой раз отыграешься');
+  await expectSpeech(message, 'chess', 'Шахматист', 'в другой раз отыграешься');
+  await expectSpeech(message, 'boy', 'Мальчик', 'Спасибо за партию');
   expect((await fetchState(page)).paused).toBe(false);
 });
 

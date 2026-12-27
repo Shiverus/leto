@@ -3,6 +3,7 @@ import { stairwell, VIEW, yard } from '../src/world/locations.js';
 import { ARM_SEGMENT, LEG_SEGMENT } from '../src/game/boy-pose.js';
 
 const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot());
+const boySpeech = (page) => page.locator('#world-message [data-speaker="boy"] .dialogue-phrase');
 
 async function expectFixedPose(page) {
   const joints = await page.evaluate(() => window.__LETO_DEBUG__.poseJoints());
@@ -215,7 +216,7 @@ test('the shovel closes inventory and shows the coupled phrase near a sandbox', 
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('e');
   await expect(inventory).toBeHidden();
-  await expect(page.locator('#world-message')).toHaveText('можно лепить куличики');
+  await expect(boySpeech(page)).toHaveText('можно лепить куличики');
   await page.keyboard.press('i');
   await expect(inventory.getByRole('button', { name: 'Детская лопатка' })).toHaveAttribute('aria-pressed', 'true');
 });
@@ -306,7 +307,7 @@ test('yard caches give loot once, including after returning from the stairwell',
     await positionPlayer(page, ...cache.position);
     await expect(prompt).toHaveText(cache.prompt);
     await page.keyboard.press('e');
-    await expect(message).toHaveText(cache.message);
+    await expect(boySpeech(page)).toHaveText(cache.message);
     await expect(prompt).not.toHaveText(cache.prompt);
     await page.keyboard.press('i');
     await expect(inventory.getByRole('button', { name: cache.item })).toHaveCount(1);
@@ -383,18 +384,18 @@ test('manholes react to tools and bins discard the selected item', async ({ page
   await positionPlayer(page, ...yard.asphaltDetails.manholes[0]);
   await expect(prompt).toHaveText('E · Осмотреть люк');
   await page.keyboard.press('e');
-  await expect(message).toHaveText('Тяжёлая крышка люка.');
+  await expect(boySpeech(page)).toHaveText('Тяжёлая крышка люка.');
   await page.keyboard.press('i');
   await spade.click();
   await expect(hint).toHaveText('E · Применить к люку');
   await page.keyboard.press('e');
   await expect(inventory).toBeHidden();
-  await expect(message).toHaveText('Крышка сдвинулась и снова легла на место.');
+  await expect(boySpeech(page)).toHaveText('Крышка сдвинулась и снова легла на место.');
 
   await positionPlayer(page, 1581, 318);
   await expect(prompt).toHaveText('E · Осмотреть урну');
   await page.keyboard.press('e');
-  await expect(message).toHaveText('Обычная дворовая урна.');
+  await expect(boySpeech(page)).toHaveText('Обычная дворовая урна.');
   await page.keyboard.press('i');
   await expect(spade).toBeVisible();
   await stick.click();
@@ -454,7 +455,7 @@ test('rug beating uses both tools, interrupts for reactions and cleans after fif
   await positionPlayer(page, rug.x, rug.y + 20);
   await expect(prompt).toContainText('Выбить ковёр');
   await page.keyboard.press('e');
-  await expect(message).toHaveText('мне нужно что-то для выбивания пыли');
+  await expect(boySpeech(page)).toHaveText('мне нужно что-то для выбивания пыли');
 
   await page.keyboard.press('i');
   await inventory.getByRole('button', { name: 'Деревянная палка' }).click();
@@ -470,7 +471,7 @@ test('rug beating uses both tools, interrupts for reactions and cleans after fif
   }, { intervals: [25, 50] }).toBe(true);
   await expect.poll(async () => (await fetchState(page)).playground).toMatchObject({ phase: 'sneeze', hits: 5 });
   await page.keyboard.press('e');
-  await expect(message).toHaveText('кажется, он всё ещё пыльный...');
+  await expect(boySpeech(page)).toHaveText('кажется, он всё ещё пыльный...');
   expect((await fetchState(page)).rug).toMatchObject({ clean: false, spadeHits: 0 });
 
   await page.evaluate(() => { Math.random = () => 0.8; });
@@ -487,7 +488,7 @@ test('rug beating uses both tools, interrupts for reactions and cleans after fif
 
   await useSpade();
   await expect.poll(async () => (await fetchState(page)).playground, { timeout: 6000 }).toMatchObject({ phase: 'cough', hits: 6 });
-  await expect(message).toHaveText('кажется, теперь ковер чистый', { timeout: 15_000 });
+  await expect(boySpeech(page)).toHaveText('кажется, теперь ковер чистый', { timeout: 15_000 });
   const clean = await fetchState(page);
   expect(clean.playground).toBeNull();
   expect(clean.rug).toMatchObject({ clean: true, spadeHits: 15, texture: 'yard-rug-clean' });
@@ -857,12 +858,12 @@ test('pullups accumulate across bars, get harder, and require rest after six', a
       if (n < 6) await expect.poll(async () => (await fetchState(page)).playground.reps).toBe(n);
     }
     if (section === 1) {
-      await expect(page.locator('#world-message')).toHaveText('больше не могу, руки устали');
+      await expect(boySpeech(page)).toHaveText('больше не могу, руки устали');
       await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
       expect((await fetchState(page)).pullupFatigue.reps).toBe(0);
       await expect(page.locator('#interaction')).toContainText('Турник');
       await page.keyboard.press('e');
-      await expect(page.locator('#world-message')).toHaveText('мне надо еще немного отдохнуть...');
+      await expect(boySpeech(page)).toHaveText('мне надо еще немного отдохнуть...');
       expect((await fetchState(page)).playground).toBeNull();
     } else await page.keyboard.press('e');
     await expect.poll(async () => (await fetchState(page)).playground).toBeNull();
@@ -873,7 +874,7 @@ test('pullups accumulate across bars, get harder, and require rest after six', a
   await expect(page.locator('#interaction')).toContainText('Турник');
   await page.keyboard.press('e');
   await expect.poll(async () => (await fetchState(page)).playground?.phase).toBe('fail');
-  await expect(page.locator('#world-message')).toHaveText('слишком высоко');
+  await expect(boySpeech(page)).toHaveText('слишком высоко');
   expect((await fetchState(page)).playground).toBeNull();
 });
 
@@ -919,7 +920,7 @@ test('arch climber keeps both arm lengths fixed, traverses rungs three to six an
   await page.waitForTimeout(500);
   expect((await fetchState(page)).playground.hangTime).toBe(paused);
   await page.getByRole('button', {name: 'Вернуться в игру'}).click();
-  await expect(page.locator('#world-message')).toHaveText('руки устали', { timeout: 25_000 });
+  await expect(boySpeech(page)).toHaveText('руки устали', { timeout: 25_000 });
   expect((await fetchState(page)).playground).toBeNull();
   expect((await fetchState(page)).playerCollision).toBe(true);
 });
@@ -993,7 +994,7 @@ test('swing requires pumping, rotates in an oblique plane, and causes dizziness 
   await expect(page.locator('#interaction')).toBeHidden();
   await expect.poll(async () => (await fetchState(page)).playground, { timeout: 12_000 }).toBeNull();
   expect((await fetchState(page)).playerCollision).toBe(true);
-  await expect(page.locator('#world-message')).toHaveText('что-то меня укачало');
+  await expect(boySpeech(page)).toHaveText('что-то меня укачало');
   expect((await fetchState(page)).dizzyRemaining).toBeGreaterThan(14_000);
   await position(1000, 350);
   await page.keyboard.down('ArrowRight');
@@ -1060,7 +1061,7 @@ test('carousel follows the nearest seat and causes dizziness only after reaching
   await expect(page.locator('#interaction')).toBeHidden();
   await expect.poll(async () => (await fetchState(page)).playground, {timeout: 10_000}).toBeNull();
   expect((await fetchState(page)).playerCollision).toBe(true);
-  await expect(page.locator('#world-message')).toHaveText('что-то меня укачало');
+  await expect(boySpeech(page)).toHaveText('что-то меня укачало');
   expect((await fetchState(page)).dizzyRemaining).toBeGreaterThan(14_000);
   await expect.poll(async () => Math.abs((await fetchState(page)).camera.rotation)).toBeGreaterThan(0.02);
   await page.evaluate(() => window.__LETO_DEBUG__.positionPlayer(1599, 1085));

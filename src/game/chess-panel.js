@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { chessResult, chooseChessReply } from './chess-match.js';
+import { renderDialogue } from './dialogue.js';
 
 const FILES = 'abcdefgh';
 const RANKS = '87654321';
@@ -7,12 +8,12 @@ const PIECES = { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья',
 const PIECE_FRAMES = Object.keys(PIECES);
 const RESULTS = { win: 'ВЫ ВЫИГРАЛИ', loss: 'ВЫ ПРОИГРАЛИ', draw: 'НИЧЬЯ' };
 const LINES = [
-  '— Так, посмотрим, что у нас тут.',
-  '— Хорошо задумал. Дай-ка подумать.',
-  '— Пешки тоже умеют удивлять.',
-  '— А ты любишь открывать игру по центру?',
-  '— Во дворе спешить некуда.',
-  '— Интересно. Теперь мой ход.',
+  'Так, посмотрим, что у нас тут.',
+  'Хорошо задумал. Дай-ка подумать.',
+  'Пешки тоже умеют удивлять.',
+  'А ты любишь открывать игру по центру?',
+  'Во дворе спешить некуда.',
+  'Интересно. Теперь мой ход.',
 ];
 const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
@@ -88,7 +89,10 @@ export function createChessPanel({ onOpenChange, onResult }) {
     promotion.hidden = !match.promotion;
     status.textContent = paused ? 'Пауза' : notice || (turn === 'w' ? 'Ваш ход' : 'Соперник думает…') + (check ? ' · Шах' : '');
     speech.hidden = !comment || Boolean(outcome);
-    speech.textContent = comment;
+    if (speech.dataset.comment !== comment) {
+      renderDialogue(speech, comment ? [{ speaker: 'chess', text: comment }] : []);
+      speech.dataset.comment = comment;
+    }
     result.hidden = !outcome;
     result.firstElementChild.textContent = RESULTS[outcome] ?? '';
   }

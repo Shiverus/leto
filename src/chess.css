@@ -32,7 +32,7 @@
   pointer-events: none;
 }
 
-#chess-status, .chess-speech {
+#chess-status {
   margin: 0;
   padding: 0.48rem 0.65rem;
   color: #f8e7be;
@@ -48,8 +48,8 @@
   position: absolute;
   top: 49%;
   left: 50%;
-  width: 91.5%;
-  height: min(97dvh, 108vw);
+  width: 89.8%;
+  height: min(95dvh, 108vw);
   transform: translate(-50%, -50%) perspective(225dvh) rotateX(21deg);
   padding: var(--rim);
   border: 1px solid #e3d2a2;
@@ -142,12 +142,14 @@
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: max(0.6rem, env(safe-area-inset-bottom));
+  top: max(0.5rem, env(safe-area-inset-top));
   transform: translateX(-50%);
-  width: max-content;
-  max-width: 92%;
-  text-align: center;
+  max-width: 58%;
   pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .chess-speech { top: auto; bottom: max(0.6rem, env(safe-area-inset-bottom)); max-width: 92%; }
 }
 
 .chess-overlay {

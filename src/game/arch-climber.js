@@ -133,7 +133,7 @@ export class ArchClimber {
         }
       }
     } else if (this.phase === 'drop' && this.elapsed >= DROP) {
-      if (this.tired) this.scene.ui.showWorldMessage('руки устали');
+      if (this.tired) this.scene.ui.say('руки устали');
       return true;
     }
     this.draw();

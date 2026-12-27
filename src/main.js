@@ -3,6 +3,7 @@ import './style.css';
 import './chess.css';
 import { createGameInput } from './game/input.js';
 import { createChessPanel } from './game/chess-panel.js';
+import { renderDialogue } from './game/dialogue.js';
 import { createInventory } from './game/inventory.js';
 import { createInventoryState } from './game/items.js';
 import { resolveItemAction } from './game/item-actions.js';
@@ -29,9 +30,9 @@ const gameInput = createGameInput(() => ready && pauseReasons.size === 0);
 const inventoryState = createInventoryState(['stick', 'shovel', 'sandwich', 'spade']);
 const playerState = { pullupFatigue: createPullupFatigue(), dizzyRemaining: 0, rug: { spadeHits: 0 }, looted: new Set() };
 const endOfChess = {
-  win: '— Ловко ты меня обыграл!\n— Спасибо за партию!',
-  loss: '— Не беда, в другой раз отыграешься.\n— Спасибо за партию!',
-  draw: '— Ничья. Хорошая партия.\n— Спасибо!',
+  win: 'Ловко ты меня обыграл!',
+  loss: 'Не беда, в другой раз отыграешься.',
+  draw: 'Ничья. Хорошая партия.',
 };
 const chess = createChessPanel({
   onOpenChange(open) {
@@ -39,7 +40,10 @@ const chess = createChessPanel({
     setPauseReason('chess', open);
   },
   onResult(outcome) {
-    showWorldMessage(endOfChess[outcome]);
+    showWorldMessage([
+      { speaker: 'chess', text: endOfChess[outcome] },
+      { speaker: 'boy', text: 'Спасибо за партию!' },
+    ]);
   },
 });
 const inventory = createInventory({
@@ -50,7 +54,7 @@ const inventory = createInventory({
     if (id === 'stick') currentScene?.setStickEquipped(equipped);
   },
   getItemAction(item) {
-    return resolveItemAction(item, currentScene, inventoryState, showWorldMessage);
+    return resolveItemAction(item, currentScene, inventoryState, showWorldMessage, say);
   },
   getContextAction(item) {
     const scene = currentScene;
@@ -64,7 +68,7 @@ const inventory = createInventory({
         showWorldMessage('Предмет выброшен в урну.');
       } else {
         scene.nudgeManhole(target.prop, use.movement);
-        showWorldMessage(use.message);
+        say(use.message);
       }
     } };
   },
@@ -88,11 +92,18 @@ function clearWorldMessage() {
   worldMessage.hidden = true;
 }
 
-function showWorldMessage(text) {
+function showWorldMessage(content) {
   clearWorldMessage();
-  worldMessage.textContent = text;
+  const dialogue = Array.isArray(content);
+  worldMessage.classList.toggle('dialogue', dialogue);
+  if (dialogue) renderDialogue(worldMessage, content);
+  else worldMessage.textContent = content;
   worldMessage.hidden = pauseReasons.size > 0;
   messageTimer = setTimeout(clearWorldMessage, 3500);
+}
+
+function say(text, speaker = 'boy') {
+  showWorldMessage([{ speaker, text }]);
 }
 
 function setPauseReason(reason, paused) {
@@ -181,7 +192,7 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
   scene: locations.map((location) => new LocationScene(location, gameInput,
-    { showInteraction, showWorldMessage, clearWorldMessage, locationReady, openChess: () => chess.open(), addItem: inventoryState.add }, playerState)),
+    { showInteraction, showWorldMessage, say, clearWorldMessage, locationReady, openChess: () => chess.open(), addItem: inventoryState.add }, playerState)),
 });
 
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {

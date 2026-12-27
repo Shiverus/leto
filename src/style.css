@@ -100,7 +100,38 @@ button:focus-visible { outline: 2px solid #f5d482; outline-offset: 3px; }
 
 .loading { top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .interaction { bottom: 0.7rem; left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.world-message { bottom: 2.9rem; left: 50%; transform: translateX(-50%); max-width: 94%; white-space: pre-line; }
+.world-message { bottom: 2.9rem; left: 50%; transform: translateX(-50%); max-width: 94%; }
+
+.dialogue {
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.dialogue-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 4px 0.65rem 4px 4px;
+  border: 1px solid #a79768;
+  background: #22291ff7;
+  color: #f8e7be;
+  text-align: left;
+  line-height: 1.65;
+}
+
+.dialogue-portrait {
+  width: clamp(25px, 6.6vmin, 48px);
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+
+.dialogue-name { display: block; color: #edc97f; font-weight: 400; }
+.dialogue-phrase { margin: 0; }
 
 .inventory {
   position: absolute;

@@ -257,7 +257,7 @@ export class LocationScene extends Phaser.Scene {
         if (this.ui.addItem(target.item)) {
           this.playerState.looted.add(target.prop.id);
           this.ui.showInteraction('');
-          this.ui.showWorldMessage(target.message);
+          this.ui.say(target.message);
         } else {
           this.ui.showWorldMessage('В рюкзаке нет места.');
         }
@@ -266,15 +266,15 @@ export class LocationScene extends Phaser.Scene {
         this.beginPlayground(target, BenchRest);
         break;
       case 'bin':
-        this.ui.showWorldMessage('Обычная дворовая урна.');
+        this.ui.say('Обычная дворовая урна.');
         break;
       case 'manhole':
-        this.ui.showWorldMessage('Тяжёлая крышка люка.');
+        this.ui.say('Тяжёлая крышка люка.');
         break;
       case 'chess-talk':
-        this.ui.showWorldMessage(target.side < 0
-          ? '— Привет, шахматист. Садись напротив, если хочешь сыграть.'
-          : '— Есть время на партию? Садись с той стороны. Белые твои.');
+        this.ui.say(target.side < 0
+          ? 'Привет, шахматист. Садись напротив, если хочешь сыграть.'
+          : 'Есть время на партию? Садись с той стороны. Белые твои.', 'chess');
         break;
       case 'chess':
         this.ui.openChess();
@@ -374,7 +374,7 @@ export class LocationScene extends Phaser.Scene {
 
   startDizziness() {
     this.playerState.dizzyRemaining = DIZZINESS_DURATION;
-    this.ui.showWorldMessage('что-то меня укачало');
+    this.ui.say('что-то меня укачало');
   }
 
   finishPlayground() {
@@ -499,8 +499,8 @@ export class LocationScene extends Phaser.Scene {
       this.enterTruck(truck);
     } else if (interacting && playground) {
       const [target, Action] = playground;
-      if (Action === Pullups && target.section !== 2 && this.pullupFatigue.rest > 0) this.ui.showWorldMessage('мне надо еще немного отдохнуть...');
-      else if (Action === RugBeating && !this.stickEquipped) this.ui.showWorldMessage('мне нужно что-то для выбивания пыли');
+      if (Action === Pullups && target.section !== 2 && this.pullupFatigue.rest > 0) this.ui.say('мне надо еще немного отдохнуть...');
+      else if (Action === RugBeating && !this.stickEquipped) this.ui.say('мне нужно что-то для выбивания пыли');
       else this.beginPlayground(target, Action);
     } else if (interacting && object) {
       this.inspectYardObject(object);

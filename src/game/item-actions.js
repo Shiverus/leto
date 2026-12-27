@@ -35,7 +35,7 @@ const scripts = {
   'beat-rug': ({ scene, target }) => scene.beginRugBeating(target),
 };
 
-export function resolveItemAction(item, scene, inventory, showMessage) {
+export function resolveItemAction(item, scene, inventory, showMessage, say = showMessage) {
   if (item.equipable === 1) return null;
   const pair = item.coupling === 1
     ? findItemCoupling(item, scene.player, scene.location)
@@ -44,7 +44,7 @@ export function resolveItemAction(item, scene, inventory, showMessage) {
   const { result, target } = pair;
   if (result.script === 'eat-sandwich' && !scene.canBeginEating()) return null;
   if (result.script === 'beat-rug' && !scene.canBeatRug(target)) return null;
-  if (typeof result.phrase === 'string') return () => showMessage(result.phrase);
+  if (typeof result.phrase === 'string') return () => say(result.phrase);
   const run = Object.hasOwn(scripts, result.script) ? scripts[result.script] : null;
   return run ? () => run({ inventory, item, scene, target, showMessage }) : null;
 }

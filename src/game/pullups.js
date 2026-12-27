@@ -96,14 +96,14 @@ export class Pullups {
           restAfterPullups(this.motion.fatigue);
           this.phase = 'drop';
           this.elapsed = 0;
-          this.scene.ui.showWorldMessage('больше не могу, руки устали');
+          this.scene.ui.say('больше не могу, руки устали');
           this.scene.ui.showInteraction('');
         }
       }
     } else if (this.phase === 'drop' && this.elapsed >= 360) {
       return true;
     } else if (this.phase === 'fail' && this.elapsed >= 1260) {
-      this.scene.ui.showWorldMessage('слишком высоко');
+      this.scene.ui.say('слишком высоко');
       return true;
     }
     this.draw();
