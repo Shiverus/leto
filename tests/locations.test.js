@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { activeSolids, barsik, canInteract, canWalkThrough, cellarInterior, cellarLayout, cutNettle, getMovement, HERO_HEIGHT, HERO_WIDTH,
-  locations, PLAYER_SPEED, resetCutNettles, stairwellLayout, stairwells, VIEW, yard } from '../src/world/locations.js';
+  locations, PLAYER_SPEED, resetCutNettles, stairwellLandings, stairwellLayout, stairwells, VIEW, yard } from '../src/world/locations.js';
 import { findNettleTarget } from '../src/world/interaction.js';
 import { strikeNettle } from '../src/world/nettle-cutting.js';
 import { findCatTarget } from '../src/world/cats.js';
 import { findYardObject, yardManholes } from '../src/world/yard-objects.js';
+
+const walkVelocity = ({ axis, sign }) => axis === 'x' ? getMovement(sign, 0) : getMovement(0, sign);
 
 test('diagonal movement has the same speed as axis-aligned movement', () => {
   assert.equal(PLAYER_SPEED, 78 * 1.5);
@@ -19,7 +21,9 @@ test('location spawns and entrance links are valid', () => {
   const byKey = new Map(locations.map((location) => [location.key, location]));
   for (const { key, size, spawn, solids, triggers } of locations) {
     assert.ok(size.width >= VIEW.width && size.height >= VIEW.height, key);
-    assert.ok(triggers.every((trigger) => !canInteract(spawn, trigger)), `${key}: initial spawn stands outside exit zones`);
+    assert.ok(triggers.every((trigger) => trigger.walk
+      ? !canWalkThrough(spawn, trigger, walkVelocity(trigger.walk))
+      : !canInteract(spawn, trigger)), `${key}: initial spawn stands outside exit zones`);
     for (const solid of solids) {
       assert.ok(solid.x >= 0 && solid.y >= 0, `${key}: ${solid.id}`);
       assert.ok(solid.x + solid.width <= size.width && solid.y + solid.height <= size.height);
@@ -42,23 +46,9 @@ test('location spawns and entrance links are valid', () => {
 test('each yard door leads to five floors with a separate palette and unique contents', () => {
   assert.equal(stairwells.length, 15);
   assert.equal(new Set(stairwells.map(({ stairwell }) => JSON.stringify(stairwell.contents))).size, 15);
-  const byKey = new Map(stairwells.map((room) => [room.key, room]));
-  const entrances = yard.triggers.filter(({ target }) => byKey.has(target));
-  for (const [index, entry] of entrances.entries()) {
-    let room = byKey.get(entry.target);
-    assert.equal(room.triggers[0].targetSpawn.x, entry.x);
-    assert.equal(room.triggers[0].target, 'yard');
-    for (let floor = 1; floor <= 5; floor += 1) {
-      assert.equal(room.stairwell.floor, floor);
-      assert.equal(room.stairwell.entrance, index + 1);
-      const { contents } = room.stairwell;
-      const details = contents.furniture.length + contents.sill.length + contents.accents.length + 1 + Number(Boolean(contents.mark));
-      assert.equal(details, contents.base * 6);
-      assert.ok(room.triggers.every((trigger) => canWalkThrough(trigger, trigger, getMovement(0, -1))));
-      const up = room.triggers[1];
-      if (floor === 5) assert.equal(up, undefined);
-      else room = byKey.get(up.target);
-    }
+  for (const { stairwell: { contents } } of stairwells) {
+    const details = contents.furniture.length + contents.sill.length + contents.accents.length + 1 + Number(Boolean(contents.mark));
+    assert.equal(details, contents.base * 6);
   }
   assert.equal(new Set(stairwells.map(({ stairwell }) => stairwell.paint.wall)).size, 15);
   const placements = stairwells.map(({ stairwell }) => JSON.stringify(stairwell.contents.furniture.map(({ x, y }) => [x, y])));
@@ -66,14 +56,50 @@ test('each yard door leads to five floors with a separate palette and unique con
 });
 
 test('the stair flights flank the window and each has three standing hero widths', () => {
-  const { upFlight, downFlight, window, upstairs, downstairs } = stairwellLayout;
-  assert.equal(upFlight.width, 3 * HERO_WIDTH);
-  assert.equal(downFlight.width, 3 * HERO_WIDTH);
-  assert.equal(window.x + window.width / 2, (upFlight.x + downFlight.x + downFlight.width) / 2);
-  assert.ok(upstairs.x < downstairs.x);
-  for (const room of stairwells) {
-    assert.equal(room.triggers[0].x, downstairs.x);
-    if (!room.stairwell.topFloor) assert.equal(room.triggers[1].x, upstairs.x);
+  const { floor, entrance, floorUp, floorDown, landing, landingUp, landingDown, window } = stairwellLayout;
+  for (const flight of [floorUp, floorDown, landingUp, landingDown]) {
+    assert.equal(flight.width, 3 * HERO_WIDTH);
+  }
+  assert.equal(window.x + window.width / 2, (landingDown.x + landingUp.x + landingUp.width) / 2);
+  assert.equal(entrance.y, floor.y + floor.height);
+  assert.equal(landingDown.y, landing.y + landing.height);
+  assert.equal(landingUp.y, landingDown.y);
+  assert.ok(landingDown.x + landingDown.width < landingUp.x);
+});
+
+test('the south door leads to the first floor and each floor change crosses a furnished landing', () => {
+  const entrances = yard.triggers.filter(({ target }) => target.startsWith('stairwell'));
+  assert.equal(stairwellLandings.length, 12);
+  for (const [index, entry] of entrances.entries()) {
+    const floors = stairwells.filter(({ stairwell }) => stairwell.entrance === index + 1);
+    const landings = stairwellLandings.filter(({ stairwell }) => stairwell.entrance === index + 1);
+    const first = floors[0];
+    const [exit, firstUp] = first.triggers;
+    assert.equal(entry.target, first.key);
+    assert.equal(entry.targetSpawn.x, exit.x);
+    assert.ok(entry.targetSpawn.y > stairwellLayout.floor.y && entry.targetSpawn.y < stairwellLayout.entrance.y);
+    assert.equal(exit.target, 'yard');
+    assert.equal(exit.targetSpawn.x, entry.x);
+    assert.equal(exit.doorway, true);
+    assert.equal(exit.walk.sign, 1);
+    assert.equal(firstUp.walk.sign, -1);
+    assert.equal(first.triggers.length, 2);
+    assert.equal(floors.at(-1).triggers.length, 1);
+    assert.deepEqual(floors.map(({ stairwell }) => stairwell.floor), [1, 2, 3, 4, 5]);
+    for (const [i, midway] of landings.entries()) {
+      const lower = floors[i];
+      const upper = floors[i + 1];
+      const [toLower, toUpper] = midway.triggers;
+      assert.equal(lower.triggers[1].target, midway.key);
+      assert.equal(upper.triggers[0].target, midway.key);
+      assert.equal(toLower.target, lower.key);
+      assert.equal(toUpper.target, upper.key);
+      assert.ok(toLower.x < toUpper.x);
+      assert.ok(midway.stairwell.contents.furniture.length > 0);
+      for (const trigger of [lower.triggers[1], upper.triggers[0], toLower, toUpper]) {
+        assert.ok(canWalkThrough(trigger, trigger, walkVelocity(trigger.walk)));
+      }
+    }
   }
 });
 

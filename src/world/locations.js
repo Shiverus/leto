@@ -71,20 +71,20 @@ const lawnBottom = 322;
 const entrances = [1034, 1320, 1606];
 const entranceY = northFacade + 12;
 const flightWidth = 3 * HERO_WIDTH;
-const upX = VIEW.width / 2 - 3 - flightWidth;
-const downX = VIEW.width / 2 + 3;
-const upFlight = { x: upX, topX: upX - 8, top: 90, width: flightWidth };
-const downFlight = { x: downX, topX: downX + 7, top: 107, width: flightWidth };
 export const stairwellLayout = {
-  landing: { x: 86, y: 151, width: 212, bottom: 200 },
-  upFlight,
-  downFlight,
-  upstairs: { x: Math.round(upFlight.x + flightWidth / 2), y: upFlight.top + 10 },
-  downstairs: { x: Math.round(downFlight.x + flightWidth / 2), y: downFlight.top + 10 },
+  floor: { x: 86, y: 150, width: 212, height: 46 },
+  entrance: { x: 176, y: 196, width: 32, height: 20 },
+  floorUp: { x: 144, y: 92, width: flightWidth, height: 58 },
+  floorDown: { x: 207, y: 92, width: flightWidth, height: 58 },
+  landing: { x: 120, y: 93, width: 144, height: 37 },
+  landingDown: { x: 144, y: 130, width: flightWidth, height: 64 },
+  landingUp: { x: 207, y: 130, width: flightWidth, height: 64 },
   window: { x: 171, y: 34, width: 42, height: 35 },
 };
-const entranceSpawn = { x: stairwellLayout.downstairs.x, y: stairwellLayout.landing.y + 28 };
+const centerX = ({ x, width }) => x + Math.floor(width / 2);
+const entranceSpawn = { x: centerX(stairwellLayout.entrance), y: stairwellLayout.entrance.y - 11 };
 const stairwellKey = (entrance, floor) => entrance === 3 && floor === 1 ? 'stairwell' : `stairwell-${entrance}-${floor}`;
+const landingKey = (entrance, floor) => `stairwell-${entrance}-${floor}-landing`;
 const cellarOutside = place('cellar', 'cellar', 1252, 854, [160, 48], { pad: [222, 102] });
 const cellarDoor = { x: cellarOutside.x + 49, y: cellarOutside.y + 10 };
 const cellarStart = 96;
@@ -381,41 +381,33 @@ export const yard = {
   ],
 };
 
-const { landing, upstairs, downstairs } = stairwellLayout;
-const landingHeight = landing.bottom - landing.y;
-const landingWalls = [
-  { id: 'west-wall', x: 0, y: landing.y, width: landing.x, height: landingHeight },
-  { id: 'east-wall', x: landing.x + landing.width, y: landing.y,
-    width: VIEW.width - landing.x - landing.width, height: landingHeight },
-  { id: 'front-wall', x: 0, y: landing.bottom, width: VIEW.width, height: VIEW.height - landing.bottom },
-];
-export function stairFlightX(flight, y) {
-  const progress = Math.max(0, Math.min(1, (y - flight.top) / (landing.y - flight.top)));
-  return Math.round(flight.topX + (flight.x - flight.topX) * progress);
-}
+const { floor: floorPlatform, entrance: southDoor, floorUp, floorDown, landing, landingUp, landingDown } = stairwellLayout;
 
-function stairwellWalls(topFloor) {
-  const flights = topFloor ? [downFlight] : [upFlight, downFlight];
-  const startY = flights[0].top;
-  const walls = [...landingWalls, { id: 'back-wall', x: 0, y: 0, width: VIEW.width, height: startY }];
-  // Follow the visible angled rails in short strips while leaving a straight path down each center.
-  for (let y = startY; y < landing.y; y += 3) {
-    const height = Math.min(3, landing.y - y);
+function stairwellWalls(walkable) {
+  const edges = [...new Set([0, VIEW.height, ...walkable.flatMap(({ y, height }) => [y, y + height])])]
+    .sort((a, b) => a - b);
+  const walls = [];
+  for (const [i, y] of edges.slice(0, -1).entries()) {
+    const height = edges[i + 1] - y;
+    const gaps = walkable.filter((area) => y >= area.y && y < area.y + area.height).sort((a, b) => a.x - b.x);
     let left = 0;
-    for (const flight of flights) {
-      if (y < flight.top) continue;
-      const x = stairFlightX(flight, y + 1);
-      walls.push({ id: `rail-${y}-${left}`, x: left, y, width: x - left, height });
-      left = x + flight.width;
+    for (const gap of gaps) {
+      if (gap.x > left) walls.push({ x: left, y, width: gap.x - left, height });
+      left = gap.x + gap.width;
     }
-    walls.push({ id: `rail-${y}-east`, x: left, y, width: VIEW.width - left, height });
+    if (left < VIEW.width) walls.push({ x: left, y, width: VIEW.width - left, height });
   }
   return walls;
 }
 
-function stairTrigger(flight, approach) {
-  return { ...approach, walk: { x: flight.topX + 5, y: flight.top, width: flight.width - 10,
-    height: approach.y - flight.top, axis: 'y', sign: -1 } };
+function stairTrigger(flight, sign, target, targetSpawn) {
+  const height = 12;
+  const y = sign < 0 ? flight.y : flight.y + flight.height - height;
+  return {
+    x: centerX(flight), y: sign < 0 ? y + 10 : y + 2, target, targetSpawn,
+    targetFacing: sign < 0 ? 'up' : 'down',
+    walk: { x: flight.x + 5, y, width: flight.width - 10, height, axis: 'y', sign },
+  };
 }
 
 export function canWalkThrough(player, trigger, velocity) {
@@ -429,28 +421,54 @@ const furnitureFootprints = {
   paper: [17, 10], rug: [19, 8], stool: [16, 10],
 };
 
+function stairwellFurniture(furniture) {
+  return furniture.flatMap(({ kind, x, y }, i) => {
+    const footprint = furnitureFootprints[kind];
+    return footprint ? [footprintOf({ id: `furniture-${i}`, x, y, footprint })] : [];
+  });
+}
+
+const arriveOnFloor = (flight) => ({ x: centerX(flight), y: floorPlatform.y + 14 });
+const arriveOnLanding = (flight) => ({ x: centerX(flight), y: landing.y + landing.height - 10 });
+
 export const stairwells = stairwellContent.flatMap(({ paint, floors }, index) => floors.map((contents, floorIndex) => {
   const entrance = index + 1;
   const floor = floorIndex + 1;
   const topFloor = floor === floors.length;
-  const down = floor === 1
-    ? { ...stairTrigger(downFlight, downstairs), doorway: true, target: 'yard',
-      targetSpawn: { x: entrances[index], y: entranceY + 22 }, targetFacing: 'down' }
-    : { ...stairTrigger(downFlight, downstairs), target: stairwellKey(entrance, floor - 1),
-      targetSpawn: { x: upstairs.x, y: entranceSpawn.y }, targetFacing: 'down' };
-  const triggers = [down];
-  if (!topFloor) triggers.push({
-    ...stairTrigger(upFlight, upstairs), target: stairwellKey(entrance, floor + 1),
-    targetSpawn: entranceSpawn, targetFacing: 'down',
-  });
-  const solidFurniture = contents.furniture.flatMap(({ kind, x, y }, i) => {
-    const footprint = furnitureFootprints[kind];
-    return footprint ? [footprintOf({ id: `furniture-${i}`, x, y, footprint })] : [];
-  });
-  const solids = [...stairwellWalls(topFloor), ...solidFurniture];
+  const walkable = [floorPlatform];
+  const triggers = [];
+  if (floor === 1) {
+    walkable.push(southDoor);
+    triggers.push({ ...stairTrigger(southDoor, 1, 'yard', { x: entrances[index], y: entranceY + 22 }), doorway: true });
+  } else {
+    walkable.push(floorDown);
+    triggers.push(stairTrigger(floorDown, -1, landingKey(entrance, floor - 1), arriveOnLanding(landingUp)));
+  }
+  if (!topFloor) {
+    walkable.push(floorUp);
+    triggers.push(stairTrigger(floorUp, -1, landingKey(entrance, floor), arriveOnLanding(landingDown)));
+  }
+  const solids = [...stairwellWalls(walkable), ...stairwellFurniture(contents.furniture)];
   return {
-    key: stairwellKey(entrance, floor), size: VIEW, spawn: entranceSpawn, triggers, solids,
+    key: stairwellKey(entrance, floor), size: VIEW, spawn: floor === 1 ? entranceSpawn : arriveOnFloor(floorDown),
+    triggers, solids,
     stairwell: { entrance, floor, topFloor, paint: { ...paint, wall: contents.wall, lit: contents.lit }, contents },
+  };
+}));
+
+export const stairwellLandings = stairwellContent.flatMap(({ paint, floors, landings }, index) => landings.map((furniture, i) => {
+  const entrance = index + 1;
+  const floor = i + 1;
+  const { wall, lit, window, fabric, sill } = floors[i];
+  return {
+    key: landingKey(entrance, floor), size: VIEW, spawn: arriveOnLanding(landingDown),
+    solids: [...stairwellWalls([landing, landingDown, landingUp]), ...stairwellFurniture(furniture)],
+    triggers: [
+      stairTrigger(landingDown, 1, stairwellKey(entrance, floor), arriveOnFloor(floorUp)),
+      stairTrigger(landingUp, 1, stairwellKey(entrance, floor + 1), arriveOnFloor(floorDown)),
+    ],
+    stairwell: { entrance, floor, betweenFloors: true, paint: { ...paint, wall, lit },
+      contents: { window, fabric, sill, furniture } },
   };
 }));
 
@@ -482,7 +500,7 @@ export const cellarInterior = {
     targetSpawn: { x: cellarDoor.x, y: cellarDoor.y + 16 }, targetFacing: 'down' }],
 };
 
-export const locations = [yard, ...stairwells, cellarInterior];
+export const locations = [yard, ...stairwells, ...stairwellLandings, cellarInterior];
 
 export function getMovement(horizontal, vertical, speed = PLAYER_SPEED) {
   const length = Math.hypot(horizontal, vertical) || 1;

@@ -1,4 +1,4 @@
-import { stairFlightX, stairwellLayout } from './locations.js';
+import { stairwellLayout } from './locations.js';
 import { grain, onLine, path, randomFrom, rect, shape, stroke } from './interior-pixels.js';
 
 const digits = [
@@ -90,70 +90,55 @@ function tiles(ctx, x, y, width, height, random) {
   ctx.restore();
 }
 
-function flight(ctx, flight, paint, ascending, closed) {
-  const { landing } = stairwellLayout;
-  const { top, width } = flight;
-  const bottom = landing.y;
-  const at = (y, across = 0) => [stairFlightX(flight, y) + across, y];
-  const strip = (color, from, to, left = 0, right = width) =>
-    shape(ctx, color, [at(from, left), at(from, right), at(to, right), at(to, left)]);
-  const highTreads = ['#ab9d86', '#a69a85', '#a09580', '#9b8d77', '#9c8e78', '#928674', '#928673', '#8c806d'];
-  const lowTreads = ['#424c4c', '#484f4c', '#515750', '#5a6057', '#62695f', '#73776a', '#818173', '#8e8674'];
-  const nearSide = ascending ? -1 : width;
-  const edge = ascending ? -7 : width + 7;
-  strip('#343533', top - 1, bottom + 3, Math.min(edge, nearSide), Math.max(edge, nearSide));
-  if (closed) {
-    strip(paint.shade, top, bottom);
-    strip(paint.wall, top, top + 23);
-    strip(paint.lit, top + 22, top + 24, 1, width - 1);
-    strip('#574b3c', bottom - 7, bottom - 3, -2, width + 2);
-  } else {
-    const treadTop = ascending ? top : top + 5;
-    strip('#272c2d', top - 3, bottom);
-    for (let i = 0; i < 8; i += 1) {
-      const y = treadTop + Math.round((bottom - treadTop) * i / 8);
-      const next = treadTop + Math.round((bottom - treadTop) * (i + 1) / 8);
-      const tread = (ascending ? highTreads : lowTreads)[i];
-      strip(tread, y, next);
-      if (ascending) {
-        strip('#c8b293', next - 4, next - 3);
-        strip('#544a41', next - 3, next);
-      } else {
-        strip('#303a3c', y, y + 2);
-        strip('#b0a38b57', y + 2, y + 3);
-      }
-      const [x] = at(next - 4, 3 + i * 7 % 21);
-      rect(ctx, '#4c453850', x, next - 4, 4, 1);
-    }
-    if (!ascending) {
-      strip('#a0937c', top - 3, top - 1);
-      strip('#242a2d', top - 1, treadTop + 3);
-      strip('#393a345b', treadTop + 3, treadTop + 12);
-      strip('#b2a18a', bottom - 1, bottom + 1);
-    }
+function flight(ctx, { x, y, width, height }, paint, { lit, risesNorth }) {
+  const treads = lit
+    ? ['#bca88b', '#b4a185', '#bba68a', '#b09d83', '#a89980', '#9e8d76', '#a29078', '#98866f']
+    : ['#61675f', '#595f58', '#535a55', '#4d5553', '#4f5653', '#48504f', '#444b4d', '#464e4d'];
+  rect(ctx, '#2d3331', x - 5, y - 2, width + 10, height + 5);
+  for (const [i, tread] of treads.entries()) {
+    const top = y + Math.round(i * height / treads.length);
+    const bottom = y + Math.round((i + 1) * height / treads.length);
+    const face = risesNorth ? bottom - 2 : top;
+    const lip = risesNorth ? face - 1 : face + 2;
+    rect(ctx, tread, x, top, width, bottom - top);
+    rect(ctx, lit ? '#665749' : '#303938', x, face, width, 2);
+    rect(ctx, lit ? '#dcc39f' : '#8c8a76', x + 1, lip, width - 2, 1);
+    rect(ctx, '#4c45385c', x + 3 + i * 7 % 22, top + 3, 3 + i % 3, 1);
   }
-  for (const side of [-2, width + 2]) {
-    const rail = (y) => [stairFlightX(flight, y) + side + (side < 0 ? -2 : 2), y - 8];
-    stroke(ctx, paint.shade, 4, [at(top, side), at(bottom + 1, side)]);
-    for (const y of [top + 1, top + 16, top + 32, bottom - 1].filter((y) => y <= bottom)) {
-      stroke(ctx, paint.rail, 2, [rail(y), at(y + 1, side)]);
+  rect(ctx, '#332e2c54', x, y, 3, height);
+  rect(ctx, '#262b2b60', x + width - 3, y, 3, height);
+  for (const railX of [x - 4, x + width + 2]) {
+    rect(ctx, paint.shade, railX, y, 3, height + 1);
+    for (let post = y + 2; post < y + height; post += 13) {
+      rect(ctx, paint.rail, railX, post - 7, 2, 10);
+      rect(ctx, '#dad0aa51', railX, post - 4, 1, 5);
     }
-    stroke(ctx, '#594635', 3, [rail(top), rail(bottom)]);
-    stroke(ctx, '#bb9668', 1, [rail(top), rail(bottom)]);
+    rect(ctx, '#594635', railX - 1, y - 6, 3, height + 5);
+    rect(ctx, lit ? '#c09b70' : '#8e795e', railX, y - 5, 1, height + 3);
   }
+  rect(ctx, lit ? '#c4ac89' : '#777568', x, y + height - 1, width, 1);
 }
 
-function exitDoor(ctx, flight) {
-  const y = flight.top + 5;
-  const x = flight.topX + 5;
-  const width = flight.width - 10;
-  rect(ctx, '#3c342c', x - 2, y - 36, width + 4, 37);
-  rect(ctx, '#9c8566', x, y - 34, width, 3);
-  rect(ctx, '#d0a96f', x + 2, y - 31, width - 4, 31);
-  shape(ctx, '#f0ce90', [[x + 8, y - 29], [x + width - 3, y - 28], [x + width - 3, y], [x + 5, y]]);
-  shape(ctx, '#665441', [[x + 1, y - 30], [x + 7, y - 26], [x + 7, y + 1], [x + 1, y - 3]]);
-  rect(ctx, '#a28359', x + 6, y - 15, 2, 2);
-  rect(ctx, '#72634f', x, y, width, 2);
+function exitDoor(ctx, door, random) {
+  const { x, y, width, height } = door;
+  const end = y + height - 2;
+  const glow = ctx.createLinearGradient(0, y - 19, 0, end);
+  glow.addColorStop(0, '#e4ac6300');
+  glow.addColorStop(0.55, '#fbd29657');
+  glow.addColorStop(1, '#ffddb291');
+  tiles(ctx, x, y, width, height - 2, random);
+  shape(ctx, glow, [[x - 18, y - 19], [x + width + 18, y - 19],
+    [x + width, y + 2], [x + width, end], [x, end], [x, y + 2]]);
+  rect(ctx, '#b99262', x, end - 7, width, 2);
+  rect(ctx, '#f4d6a7', x, end - 6, width, 1);
+  for (const side of [x - 4, x + width]) {
+    rect(ctx, '#3a3028', side, y - 12, 4, height - 1);
+    rect(ctx, '#927659', side + 1, y - 12, 2, height - 4);
+  }
+  shape(ctx, '#644b34', [[x + width + 1, y + 4], [x + width + 11, y - 3],
+    [x + width + 11, y - 32], [x + width + 1, y - 25]]);
+  stroke(ctx, '#a47d52', 1, [[x + width + 3, y - 22], [x + width + 9, y - 27], [x + width + 9, y - 6]]);
+  rect(ctx, '#d0a46e', x + width + 7, y - 13, 2, 2);
 }
 
 function sconce(ctx, x, y) {
@@ -165,44 +150,59 @@ function sconce(ctx, x, y) {
   rect(ctx, '#fae1a7', x - 2, y + 1, 4, 2);
 }
 
+function paintedWall(ctx, x, y, width, height, paint, random) {
+  const split = Math.round(height * 0.43);
+  rect(ctx, paint.plaster, x, y, width, height);
+  rect(ctx, paint.wall, x, y + split, width, height - split);
+  rect(ctx, paint.lit, x, y + split, width, 2);
+  rect(ctx, paint.shade, x, y + height - 3, width, 3);
+  rect(ctx, '#5d584b', x, y - 1, width, 1);
+  const specks = Math.round(width * height / 65);
+  for (let i = 0; i < specks; i += 1) {
+    const px = x + 2 + Math.floor(random() * (width - 4));
+    const py = y + 2 + Math.floor(random() * (height - 4));
+    rect(ctx, i % 3 ? '#53473633' : '#fff4cb4a', px, py, 1 + i % 3, 1);
+  }
+}
+
+function tiledPlatform(ctx, { x, y, width, height }, random) {
+  tiles(ctx, x, y, width, height, random);
+  const shade = ctx.createLinearGradient(0, y, 0, y + height);
+  shade.addColorStop(0, '#3c39335d');
+  shade.addColorStop(0.4, '#33303a00');
+  shade.addColorStop(1, '#332b334b');
+  rect(ctx, shade, x, y, width, height);
+  rect(ctx, '#b8a7899b', x, y + 1, width, 1);
+}
+
 function room(ctx, stairwell, random) {
   const { paint, floor, topFloor, contents } = stairwell;
-  const { landing, upFlight, downFlight } = stairwellLayout;
-  const right = landing.x + landing.width;
-  rect(ctx, '#28262e', 0, 0, 384, 216);
-  shape(ctx, '#1e2228', [[145, 20], [239, 20], [259, 42], [259, 114], [right + 4, 122],
-    [right + 4, 204], [landing.x - 4, 204], [landing.x - 4, 122], [125, 114], [125, 42]]);
-  rect(ctx, paint.plaster, 145, 22, 94, 63);
-  rect(ctx, '#837a6a', 145, 20, 94, 3);
-  rect(ctx, paint.lit, 145, 55, 94, 31);
-  rect(ctx, paint.wall, 145, 82, 94, 4);
-  shape(ctx, '#a99a86', [[145, 22], [128, 41], [128, 119], [145, 85]]);
-  shape(ctx, '#b2a18b', [[239, 22], [256, 41], [256, 119], [239, 85]]);
-  shape(ctx, paint.shade, [[145, 55], [128, 64], [128, 119], [145, 85]]);
-  shape(ctx, paint.wall, [[239, 55], [256, 64], [256, 119], [239, 85]]);
-  stroke(ctx, paint.rail, 1, [[129, 64], [145, 55], [239, 55], [255, 64]]);
-  stroke(ctx, '#cebda4', 1, [[148, 25], [235, 25], [251, 43], [251, 69]]);
-  windowAndRadiator(ctx, floor, contents);
-  tiles(ctx, 145, 85, 94, upFlight.top - 83, random);
+  const { floor: platform, entrance, floorUp, floorDown } = stairwellLayout;
+  const right = platform.x + platform.width;
+  const bottom = platform.y + platform.height;
+  shape(ctx, '#1e2228', [[132, 26], [252, 26], [264, 50], [264, 109], [right + 4, 121],
+    [right + 4, bottom + 4], [platform.x - 4, bottom + 4], [platform.x - 4, 121], [120, 109], [120, 50]]);
+  paintedWall(ctx, 132, 29, 120, 64, paint, random);
+  rect(ctx, '#8c826c', 132, 28, 120, 2);
+  rect(ctx, '#b9a78c', 175, 82, 34, 2);
+  rect(ctx, '#625847', 175, 84, 34, 2);
+  for (const [index, kind] of contents.sill.entries()) atShelf(ctx, kind, 181 + index * 21, 82);
 
-  const wings = [
-    { x: landing.x, width: upFlight.x - landing.x, top: 118 },
-    { x: downFlight.x + downFlight.width, width: right - downFlight.x - downFlight.width, top: 118 },
-  ];
-  for (const { x, width, top } of wings) {
-    rect(ctx, paint.plaster, x, top, width, landing.y - top);
-    rect(ctx, paint.lit, x, top + 16, width, landing.y - top - 16);
-    rect(ctx, paint.shade, x, landing.y - 3, width, 3);
-    rect(ctx, '#5d584b', x, top - 1, width, 1);
-    for (let i = 0; i < 34; i += 1) {
-      const px = x + 3 + Math.floor(random() * (width - 6));
-      const py = top + 2 + Math.floor(random() * (landing.y - top - 4));
-      rect(ctx, i % 3 ? '#53473633' : '#fff4cb4a', px, py, 1 + i % 3, 1);
-    }
+  const leftEdge = topFloor ? floorDown.x : floorUp.x;
+  const rightWing = floor === 1 ? floorUp.x + floorUp.width : floorDown.x + floorDown.width;
+  shape(ctx, paint.shade, [[132, 49], [120, 66], [120, 110], [platform.x, 118],
+    [leftEdge, 118], [leftEdge, 92], [132, 92]]);
+  shape(ctx, paint.wall, [[252, 49], [264, 66], [264, 110], [right, 118],
+    [rightWing, 118], [rightWing, 92], [252, 92]]);
+  paintedWall(ctx, platform.x, 118, leftEdge - platform.x, platform.y - 118, paint, random);
+  paintedWall(ctx, rightWing, 118, right - rightWing, platform.y - 118, paint, random);
+  if (floor > 1 && !topFloor) {
+    const divider = floorUp.x + floorUp.width;
+    paintedWall(ctx, divider, floorUp.y, floorDown.x - divider, floorUp.height, paint, random);
   }
   sconce(ctx, 103, 124);
   sconce(ctx, 278, 124);
-  if (floor === 1) mailboxes(ctx, 111, 128);
+  if (floor === 1) mailboxes(ctx, 111, 125);
   if (contents.mark) {
     ctx.save();
     ctx.translate(252, 130);
@@ -211,7 +211,7 @@ function room(ctx, stairwell, random) {
     ctx.restore();
   }
   ctx.save();
-  ctx.translate(floor === 1 ? 95 : 133, 129);
+  ctx.translate(floor === 1 ? 95 : 119, 130);
   ctx.scale(0.56, 0.56);
   ctx.rotate((floor % 2 ? -1 : 1) * 0.08);
   ctx.lineJoin = 'round';
@@ -219,18 +219,47 @@ function room(ctx, stairwell, random) {
   stroke(ctx, paint.ink, 4, digits[floor - 1]);
   ctx.restore();
 
-  tiles(ctx, landing.x, landing.y, landing.width, landing.bottom - landing.y, random);
-  const shade = ctx.createLinearGradient(0, landing.y, 0, landing.bottom);
-  shade.addColorStop(0, '#46443465');
-  shade.addColorStop(0.37, '#33303a00');
-  shade.addColorStop(1, '#332b3368');
-  rect(ctx, shade, landing.x, landing.y, landing.width, landing.bottom - landing.y);
-  flight(ctx, upFlight, paint, true, topFloor);
-  flight(ctx, downFlight, paint, false, false);
-  if (floor === 1) exitDoor(ctx, downFlight);
+  tiledPlatform(ctx, platform, random);
+  rect(ctx, '#3d3f38', platform.x, bottom, platform.width, 3);
+  rect(ctx, '#70604d', platform.x, bottom, platform.width, 1);
+  if (!topFloor) flight(ctx, floorUp, paint, { lit: false, risesNorth: true });
+  if (floor > 1) flight(ctx, floorDown, paint, { lit: true, risesNorth: false });
+  if (floor === 1) exitDoor(ctx, entrance, random);
   for (const accent of contents.accents) drawAccent(ctx, accent);
-  rect(ctx, '#3d3f38', landing.x, landing.bottom, landing.width, 3);
-  rect(ctx, '#70604d', landing.x, landing.bottom, landing.width, 1);
+}
+
+function windowLanding(ctx, stairwell, random) {
+  const { paint, floor, contents } = stairwell;
+  const { landing, landingUp, landingDown, window } = stairwellLayout;
+  const lowerEdge = landingDown.y + landingDown.height;
+  const right = landing.x + landing.width;
+  shape(ctx, '#1d2227', [[138, 19], [246, 19], [right + 4, 38], [right + 4, lowerEdge + 4],
+    [landing.x - 4, lowerEdge + 4], [landing.x - 4, 38]]);
+  paintedWall(ctx, landing.x, 23, landing.width, landing.y - 23, paint, random);
+  rect(ctx, '#867b69', landing.x, 23, landing.width, 2);
+  windowAndRadiator(ctx, floor, contents);
+  for (const [index, kind] of contents.sill.entries()) {
+    const x = index === 0 ? window.x + 6 : window.x + window.width - 6;
+    atShelf(ctx, kind, x, window.y + window.height);
+  }
+  tiledPlatform(ctx, landing, random);
+  rect(ctx, '#282e2c', landing.x, landingDown.y, landing.width, landingDown.height);
+  paintedWall(ctx, landing.x, landingDown.y, landingDown.x - landing.x, landingDown.height, paint, random);
+  const upperEdge = landingUp.x + landingUp.width;
+  paintedWall(ctx, upperEdge, landingUp.y, right - upperEdge, landingUp.height, paint, random);
+  const shaft = landingDown.x + landingDown.width;
+  rect(ctx, '#505149', shaft, landingDown.y, landingUp.x - shaft, 4);
+  rect(ctx, '#292c2b', shaft, landingDown.y + 4, landingUp.x - shaft, 4);
+  flight(ctx, landingDown, paint, { lit: false, risesNorth: true });
+  flight(ctx, landingUp, paint, { lit: true, risesNorth: false });
+}
+
+function atShelf(ctx, kind, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(0.64, 0.64);
+  object(ctx, kind);
+  ctx.restore();
 }
 
 function drawAccent(ctx, { kind, x, y }) {
@@ -406,24 +435,28 @@ function object(ctx, kind) {
 }
 
 function sunlight(scene, layer, random, width, height, key) {
-  const { window, landing } = stairwellLayout;
+  const { window, landingUp } = stairwellLayout;
   const startY = window.y + window.height - 12;
-  const endY = landing.bottom - 8;
+  const endY = landingUp.y + landingUp.height - 4;
   const beamStart = [[window.x + 2, startY], [window.x + window.width - 2, startY]];
-  const beamEnd = [[162, endY], [256, endY]];
+  const beamEnd = [[landingUp.x + 1, endY], [landingUp.x + landingUp.width - 1, endY]];
+  const beamPolygon = [beamStart[0], beamStart[1], beamEnd[1], beamEnd[0]];
   const beam = layer('light', width, height, (ctx) => {
-    const gradient = ctx.createLinearGradient(189, startY, 236, endY);
-    gradient.addColorStop(0, '#ffd89605');
-    gradient.addColorStop(0.47, '#ffcd8d31');
-    gradient.addColorStop(1, '#ffbc6003');
-    shape(ctx, gradient, [beamStart[0], beamStart[1], beamEnd[1], beamEnd[0]]);
-    shape(ctx, '#ffe2a32a', [[176, startY], [190, startY], [210, endY - 8], [172, endY]]);
-    shape(ctx, '#ffdc9c1c', [[194, startY], [209, startY], [249, endY - 3], [221, endY - 8]]);
+    const gradient = ctx.createLinearGradient(0, startY, 0, endY);
+    gradient.addColorStop(0, '#ffd89608');
+    gradient.addColorStop(0.47, '#ffcd8d26');
+    gradient.addColorStop(0.8, '#ffc57a54');
+    gradient.addColorStop(1, '#ffbc601c');
+    shape(ctx, gradient, beamPolygon);
+    for (const offset of [2, 22]) {
+      shape(ctx, '#ffe2a324', [[beamStart[0][0] + offset, startY], [beamStart[0][0] + offset + 8, startY],
+        [beamEnd[0][0] + offset + 6, endY], [beamEnd[0][0] + offset, endY]]);
+    }
     ctx.save();
-    path(ctx, [beamStart[0], beamStart[1], beamEnd[1], beamEnd[0]]);
+    path(ctx, beamPolygon);
     ctx.clip();
     for (let i = 0; i < 760; i += 1) {
-      const x = 161 + Math.floor(random() * 96);
+      const x = beamStart[0][0] + Math.floor(random() * (beamEnd[1][0] - beamStart[0][0]));
       const y = startY + Math.floor(random() * (endY - startY));
       rect(ctx, i % 3 ? '#ffdda027' : '#694e3522', x, y, 1, 1);
     }
@@ -455,8 +488,7 @@ function sunlight(scene, layer, random, width, height, key) {
 
 export function drawStairwell(scene, location) {
   const { size, stairwell } = location;
-  const { contents, floor, entrance } = stairwell;
-  const { window } = stairwellLayout;
+  const { contents, floor, entrance, betweenFloors } = stairwell;
   const random = randomFrom(entrance * 2002 + floor);
   const textures = [];
   function layer(name, width, height, draw) {
@@ -472,14 +504,9 @@ export function drawStairwell(scene, location) {
     for (const key of textures) scene.textures.remove(key);
   });
   layer('walls', size.width, size.height, (ctx) => {
-    room(ctx, stairwell, random);
-    for (const [index, kind] of contents.sill.entries()) {
-      ctx.save();
-      ctx.translate(index === 0 ? window.x + 6 : window.x + window.width - 6, window.y + window.height);
-      ctx.scale(0.64, 0.64);
-      object(ctx, kind);
-      ctx.restore();
-    }
+    rect(ctx, '#28262e', 0, 0, size.width, size.height);
+    if (betweenFloors) windowLanding(ctx, stairwell, random);
+    else room(ctx, stairwell, random);
     grain(ctx, size.width, size.height, random);
   }).setOrigin(0);
   for (const [index, { kind, x, y }] of contents.furniture.entries()) {
@@ -493,6 +520,5 @@ export function drawStairwell(scene, location) {
       grain(ctx, 44, 36, random);
     }).setOrigin(0.5, 33 / 36).setPosition(x, y).setDepth(y);
   }
-  const stairwellLight = sunlight(scene, layer, random, size.width, size.height, entrance * 5 + floor);
-  return { stairwellLight };
+  return betweenFloors ? { stairwellLight: sunlight(scene, layer, random, size.width, size.height, entrance * 5 + floor) } : {};
 }

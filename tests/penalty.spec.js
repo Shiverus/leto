@@ -165,9 +165,9 @@ test('penalties restore the yard and unlock the cellar where Barsik can be rescu
   await expect(prompt).toHaveText(yardEntrance.label);
   await page.keyboard.press('e');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'stairwell');
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('ArrowDown');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('ArrowDown');
   expect((await fetchState(page)).cellarDoor).toMatchObject({ phase: 'ajar', frame: 3 });
 
   await positionPlayer(page, cellarEntrance.x, cellarEntrance.y);

@@ -9,9 +9,9 @@ const fetchState = (page) => page.evaluate(() => window.__LETO_DEBUG__.snapshot(
 const boySpeech = (page) => page.locator('#world-message [data-speaker="boy"] .dialogue-phrase');
 
 async function leaveStairwell(page) {
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('ArrowDown');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('ArrowDown');
 }
 
 async function expectFixedPose(page) {

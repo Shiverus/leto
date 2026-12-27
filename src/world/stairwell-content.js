@@ -70,8 +70,31 @@ const accentKinds = {
   cluttered: { wall: ['peel', 'scuff', 'tag', 'tape'], floor: ['paper', 'lid', 'rubbish', 'stain'] },
 };
 
+const landingFurniture = [
+  [
+    [['geranium', 133, 120], ['tin', 249, 109]],
+    [['broom', 253, 125], ['crate', 133, 110], ['bottle', 245, 112]],
+    [['violet', 248, 113], ['rubber-boots', 136, 122], ['paper', 227, 104]],
+    [['chair', 248, 122], ['aloe', 133, 115], ['watering-can', 251, 102]],
+  ],
+  [
+    [['ficus', 135, 117], ['paper', 249, 125]],
+    [['stool', 247, 118], ['jars', 133, 109], ['umbrella', 128, 125]],
+    [['crate', 248, 112], ['tin', 254, 126], ['bottle', 135, 123]],
+    [['bench', 189, 105], ['violet', 130, 118], ['rug', 247, 112], ['paper', 251, 126]],
+  ],
+  [
+    [['rubber-boots', 129, 119], ['aloe', 252, 116]],
+    [['tin', 136, 112], ['broom', 252, 123], ['geranium', 230, 105]],
+    [['stool', 134, 112], ['watering-can', 248, 116], ['paper', 129, 125]],
+    [['jars', 130, 115], ['ficus', 252, 117], ['crate', 229, 106], ['umbrella', 134, 126]],
+  ],
+];
+
+const furnitureAt = (pieces) => pieces.map(([kind, x, y]) => ({ kind, x, y }));
+
 function furnish(plan, entrance, floor) {
-  const furniture = plan.furniture.map(([kind, x, y]) => ({ kind, x, y }));
+  const furniture = furnitureAt(plan.furniture);
   const random = randomFrom(1200 + entrance * 71 + floor * 13);
   const slots = [...wallSlots, ...floorSlots]
     .filter(({ x, y, area }) => area === 'wall'
@@ -92,4 +115,5 @@ function furnish(plan, entrance, floor) {
 export const stairwellContent = entranceThemes.map(({ paint, floors }, entrance) => ({
   paint,
   floors: floors.map((plan, index) => furnish(plan, entrance, index)),
+  landings: landingFurniture[entrance].map(furnitureAt),
 }));
