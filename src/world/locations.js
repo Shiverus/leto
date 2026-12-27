@@ -5,8 +5,9 @@ import { stairwellContent } from './stairwell-content.js';
 export { cutNettle, isNettleCut, resetCutNettles } from './nettle-cutting.js';
 
 export const VIEW = Object.freeze({ width: 384, height: 216 });
-// Width of the standing boy in the walking sheet, excluding transparent pixels.
+// Front-facing standing frame, excluding transparent pixels.
 export const HERO_WIDTH = 11;
+export const HERO_HEIGHT = 22;
 export const PLAYER_SPEED = 117;
 export const INTERACTION_DISTANCE = 26;
 
@@ -87,7 +88,15 @@ const entranceSpawn = { x: stairwellLayout.downstairs.x, y: stairwellLayout.land
 const stairwellKey = (entrance, floor) => entrance === 3 && floor === 1 ? 'stairwell' : `stairwell-${entrance}-${floor}`;
 const cellarOutside = place('cellar', 'cellar', 1252, 854, [160, 48], { pad: [222, 102] });
 const cellarDoor = { x: cellarOutside.x + 49, y: cellarOutside.y + 10 };
-const cellarSpawn = { x: 192, y: 163 };
+const cellarLength = Math.round(Math.min(...entrances.map((x) => Math.hypot(x - cellarDoor.x, entranceY - cellarDoor.y))));
+const cellarWidth = 4 * HERO_WIDTH;
+const cellarCenterY = 126;
+export const cellarLayout = {
+  x: 96, y: cellarCenterY - cellarWidth / 2, length: cellarLength, width: cellarWidth,
+  doorHeight: 2 * HERO_HEIGHT, doorWidth: 2 * HERO_WIDTH,
+  stairs: { x: 54, y: cellarCenterY - Math.floor(3 * HERO_WIDTH / 2), length: 42, width: 3 * HERO_WIDTH },
+};
+const cellarSpawn = { x: cellarLayout.x + 23, y: cellarCenterY };
 
 const buildings = [
   { id: 'north-house', texture: 'house-front', x: 902, y: 0, width: 858, height: northFacade, artOffsetY: northFacade - 280 },
@@ -418,37 +427,28 @@ export const stairwells = stairwellContent.flatMap(({ paint, floors }, index) =>
 
 export const stairwell = stairwells.find(({ key }) => key === 'stairwell');
 
-export const cellarLayout = {
-  back: 91,
-  stairs: 174,
-  front: 209,
-  sides: [
-    { y: 91, left: 161, right: 223 },
-    { y: 119, left: 139, right: 245 },
-    { y: 147, left: 117, right: 267 },
-    { y: 174, left: 96, right: 288 },
-    { y: 209, left: 96, right: 288 },
-  ],
-};
-
-export const barsik = place('cat-tabby', 'cat', 196, 103, [10, 7], { coat: 'tabby', pose: 'groom', rescue: true });
+const cellarEnd = cellarLayout.x + cellarLength;
+const cellarMapWidth = cellarEnd + 55;
+const cellarBottom = cellarLayout.y + cellarWidth;
+const cellarStairs = cellarLayout.stairs;
+export const barsik = place('cat-tabby', 'cat', cellarEnd - 17, cellarCenterY, [10, 7],
+  { coat: 'tabby', pose: 'groom', rescue: true });
 
 export const cellarInterior = {
-  key: 'cellar-interior', size: VIEW, spawn: cellarSpawn, playerTint: 0xc3afa7,
+  key: 'cellar-interior', size: { width: cellarMapWidth, height: VIEW.height }, spawn: cellarSpawn, playerTint: 0xc3afa7,
   props: [barsik],
   solids: [
-    { id: 'back-wall', x: 0, y: 0, width: VIEW.width, height: cellarLayout.back },
-    ...cellarLayout.sides.slice(0, -1).flatMap(({ y, left, right }, index) => {
-      const height = cellarLayout.sides[index + 1].y - y;
-      return [
-        { id: `west-wall-${index}`, x: 0, y, width: left, height },
-        { id: `east-wall-${index}`, x: right, y, width: VIEW.width - right, height },
-      ];
-    }),
-    { id: 'stair-top', x: 0, y: cellarLayout.front, width: VIEW.width, height: VIEW.height - cellarLayout.front },
+    { id: 'north-wall', x: 0, y: 0, width: cellarMapWidth, height: cellarLayout.y },
+    { id: 'south-wall', x: 0, y: cellarBottom, width: cellarMapWidth, height: VIEW.height - cellarBottom },
+    { id: 'stair-top', x: 0, y: cellarLayout.y, width: cellarStairs.x, height: cellarWidth },
+    { id: 'stair-north-rail', x: cellarStairs.x, y: cellarLayout.y,
+      width: cellarStairs.length, height: cellarStairs.y - cellarLayout.y },
+    { id: 'stair-south-rail', x: cellarStairs.x, y: cellarStairs.y + cellarStairs.width,
+      width: cellarStairs.length, height: cellarBottom - cellarStairs.y - cellarStairs.width },
+    { id: 'end-wall', x: cellarEnd, y: cellarLayout.y, width: cellarMapWidth - cellarEnd, height: cellarWidth },
     footprintOf(barsik),
   ],
-  triggers: [{ x: 192, y: 194, reach: 18, label: 'E · Подняться во двор', target: 'yard',
+  triggers: [{ x: cellarStairs.x + 9, y: cellarCenterY, reach: 17, label: 'E · Подняться во двор', target: 'yard',
     targetSpawn: { x: cellarDoor.x, y: cellarDoor.y + 16 }, targetFacing: 'down' }],
 };
 

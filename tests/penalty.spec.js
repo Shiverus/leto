@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { barsik, cellarInterior, stairwell, VIEW, yard } from '../src/world/locations.js';
+import { barsik, cellarInterior, cellarLayout, stairwell, VIEW, yard } from '../src/world/locations.js';
 import { penaltyArena } from '../src/world/penalty.js';
 
 const yardEntrance = yard.triggers.find(({ target }) => target === stairwell.key);
@@ -40,7 +40,7 @@ test('the footballer breathes, blinks and scuffs the ground three times', async 
 });
 
 test('penalties restore the yard and unlock the cellar where Barsik can be rescued', async ({ page }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(55_000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('http://127.0.0.1:5179/?debug=1');
@@ -179,20 +179,32 @@ test('penalties restore the yard and unlock the cellar where Barsik can be rescu
   const downstairs = await fetchState(page);
   expect(downstairs.player).toEqual(cellarEntrance.targetSpawn);
   expect(downstairs.cats.map(({ id }) => id)).toEqual([barsik.id]);
-  expect(downstairs.camera).toMatchObject({ x: 0, y: 0, zoomX: 1, zoomY: 1 });
+  expect(downstairs.camera).toMatchObject({ x: 0, y: 0, zoomX: 1, zoomY: 1, rotation: 0 });
   await page.keyboard.down('ArrowUp');
-  await expect(prompt).toHaveText('E · Забрать Барсика');
+  await expect.poll(async () => (await fetchState(page)).player.y).toBeCloseTo(cellarLayout.y + 7, 0);
   await page.keyboard.up('ArrowUp');
+  await expect(prompt).toBeHidden();
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(async () => (await fetchState(page)).player.y, { intervals: [20, 30] }).toBeGreaterThan(barsik.y - 2);
+  await page.keyboard.up('ArrowDown');
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await fetchState(page)).player.x).toBeGreaterThan(cellarLayout.x + cellarLayout.length / 2);
+  const walking = await fetchState(page);
+  expect(walking.camera.x).toBe(Math.round(walking.player.x) - VIEW.width / 2);
+  expect(walking.camera).toMatchObject({ y: 0, zoomX: 1, zoomY: 1, rotation: 0 });
+  await expect(prompt).toHaveText('E · Забрать Барсика', { timeout: 8000 });
+  await page.keyboard.up('ArrowRight');
   await page.keyboard.press('e');
   await expect(page.locator('#world-message [data-speaker="boy"] .dialogue-phrase')).toHaveText('Наконец-то я нашел тебя!');
   expect(await fetchState(page)).toMatchObject({ barsikRescued: true, cats: [], playground: null });
-  await page.keyboard.down('ArrowUp');
-  await expect.poll(async () => (await fetchState(page)).player.y).toBeLessThan(barsik.y);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await fetchState(page)).player.x).toBeGreaterThan(barsik.x);
+  await page.keyboard.up('ArrowRight');
 
   const up = cellarInterior.triggers[0];
-  await positionPlayer(page, up.x, up.y);
-  await expect(prompt).toHaveText(up.label);
+  await page.keyboard.down('ArrowLeft');
+  await expect(prompt).toHaveText(up.label, { timeout: 9000 });
+  await page.keyboard.up('ArrowLeft');
   await page.keyboard.press('e');
   await expect(page.locator('#game-shell')).toHaveAttribute('data-scene', 'yard');
   expect((await fetchState(page)).player).toEqual(up.targetSpawn);

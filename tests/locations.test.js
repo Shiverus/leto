@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activeSolids, barsik, canInteract, cellarInterior, cutNettle, getMovement, HERO_WIDTH, locations, PLAYER_SPEED,
-  resetCutNettles, stairwellLayout, stairwells, VIEW, yard } from '../src/world/locations.js';
+import { activeSolids, barsik, canInteract, cellarInterior, cellarLayout, cutNettle, getMovement, HERO_HEIGHT, HERO_WIDTH,
+  locations, PLAYER_SPEED, resetCutNettles, stairwellLayout, stairwells, VIEW, yard } from '../src/world/locations.js';
 import { findNettleTarget } from '../src/world/interaction.js';
 import { strikeNettle } from '../src/world/nettle-cutting.js';
 import { findCatTarget } from '../src/world/cats.js';
@@ -254,6 +254,19 @@ test('Barsik has a clear rescue stance inside the cellar and no duplicate in the
   assert.deepEqual(cats.filter(({ id }) => id === barsik.id), [barsik]);
   assert.ok(cellarInterior.props.includes(barsik));
   assert.equal(findCatTarget(cellarInterior, { x: barsik.x, y: barsik.y + 14 })?.label, 'E · Забрать Барсика');
+});
+
+test('the cellar follows yard distance and proportions at the standing hero scale', () => {
+  const door = yard.triggers.find(({ target }) => target === cellarInterior.key);
+  const entrances = yard.triggers.filter(({ target }) => target.startsWith('stairwell'));
+  const distance = Math.min(...entrances.map(({ x, y }) => Math.hypot(x - door.x, y - door.y)));
+  assert.equal(cellarLayout.length, Math.round(distance));
+  assert.equal(cellarLayout.width, 4 * HERO_WIDTH);
+  assert.equal(cellarLayout.doorHeight, 2 * HERO_HEIGHT);
+  assert.equal(cellarLayout.stairs.width, 3 * HERO_WIDTH);
+  assert.equal(cellarLayout.stairs.x + cellarLayout.stairs.length, cellarLayout.x);
+  assert.ok(cellarInterior.size.width >= cellarLayout.x + cellarLayout.length);
+  assert.ok(barsik.x >= cellarLayout.x + cellarLayout.length - 2 * HERO_WIDTH);
 });
 
 test('every yard object can be reached from the entrance before cutting nettles', () => {
