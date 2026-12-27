@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activeSolids, barsik, canInteract, cellarInterior, cutNettle, getMovement, locations, PLAYER_SPEED,
-  resetCutNettles, stairwells, VIEW, yard } from '../src/world/locations.js';
+import { activeSolids, barsik, canInteract, cellarInterior, cutNettle, getMovement, HERO_WIDTH, locations, PLAYER_SPEED,
+  resetCutNettles, stairwellLayout, stairwells, VIEW, yard } from '../src/world/locations.js';
 import { findNettleTarget } from '../src/world/interaction.js';
 import { strikeNettle } from '../src/world/nettle-cutting.js';
 import { findCatTarget } from '../src/world/cats.js';
@@ -57,6 +57,18 @@ test('each yard door leads to five floors with a separate palette and unique con
     }
   }
   assert.equal(new Set(stairwells.map(({ stairwell }) => stairwell.paint.wall)).size, 3);
+});
+
+test('the stair flights flank the window and each has three standing hero widths', () => {
+  const { upFlight, downFlight, window, upstairs, downstairs } = stairwellLayout;
+  assert.equal(upFlight.width, 3 * HERO_WIDTH);
+  assert.equal(downFlight.width, 3 * HERO_WIDTH);
+  assert.equal(window.x + window.width / 2, (upFlight.x + downFlight.x + downFlight.width) / 2);
+  assert.ok(upstairs.x < downstairs.x);
+  for (const room of stairwells) {
+    assert.equal(room.triggers[0].x, downstairs.x);
+    if (!room.stairwell.topFloor) assert.equal(room.triggers[1].x, upstairs.x);
+  }
 });
 
 test('the courtyard contains the planned equipment and vegetation', () => {

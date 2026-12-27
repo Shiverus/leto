@@ -5,6 +5,8 @@ import { stairwellContent } from './stairwell-content.js';
 export { cutNettle, isNettleCut, resetCutNettles } from './nettle-cutting.js';
 
 export const VIEW = Object.freeze({ width: 384, height: 216 });
+// Width of the standing boy in the walking sheet, excluding transparent pixels.
+export const HERO_WIDTH = 11;
 export const PLAYER_SPEED = 117;
 export const INTERACTION_DISTANCE = 26;
 
@@ -67,7 +69,21 @@ const northFacade = 240;
 const lawnBottom = 322;
 const entrances = [1034, 1320, 1606];
 const entranceY = northFacade + 12;
-const entranceSpawn = { x: 191, y: 150 };
+const flightWidth = 3 * HERO_WIDTH;
+const upFlight = { x: VIEW.width / 2 - 3 - flightWidth, width: flightWidth };
+const downFlight = { x: VIEW.width / 2 + 3, width: flightWidth };
+export const stairwellLayout = {
+  landing: { x: 86, y: 151, width: 212, bottom: 200 },
+  flightTop: 94,
+  flightLimit: 132,
+  upFlight,
+  downFlight,
+  upstairs: { x: Math.round(upFlight.x + flightWidth / 2), y: 146 },
+  downstairs: { x: Math.round(downFlight.x + flightWidth / 2), y: 146 },
+  window: { x: 171, y: 34, width: 42, height: 35 },
+  furniture: { left: { x: 112, y: 186 }, right: { x: 272, y: 187 } },
+};
+const entranceSpawn = { x: stairwellLayout.downstairs.x, y: stairwellLayout.landing.y + 28 };
 const stairwellKey = (entrance, floor) => entrance === 3 && floor === 1 ? 'stairwell' : `stairwell-${entrance}-${floor}`;
 const cellarOutside = place('cellar', 'cellar', 1252, 854, [160, 48], { pad: [222, 102] });
 const cellarDoor = { x: cellarOutside.x + 49, y: cellarOutside.y + 10 };
@@ -354,25 +370,20 @@ export const yard = {
   ],
 };
 
-export const stairwellLayout = {
-  back: 109,
-  leftRail: 127,
-  rightRail: 257,
-  railEnd: 182,
-  front: 206,
-  upstairs: { x: 243, y: 153 },
-  downstairs: { x: 141, y: 153 },
-  furniture: { left: { x: 151, y: 135 }, right: { x: 234, y: 137 } },
-};
-
-const { back, leftRail, rightRail, railEnd, front, upstairs, downstairs, furniture } = stairwellLayout;
+const { landing, flightLimit, upstairs, downstairs, furniture } = stairwellLayout;
+const flightAccess = landing.y - flightLimit;
+const landingHeight = landing.bottom - landing.y;
 const stairwellSolids = [
-  { id: 'back-wall', x: 0, y: 0, width: VIEW.width, height: back },
-  { id: 'west-rail', x: 0, y: back, width: leftRail, height: railEnd - back },
-  { id: 'east-rail', x: rightRail, y: back, width: VIEW.width - rightRail, height: railEnd - back },
-  { id: 'west-wall', x: 0, y: railEnd, width: 111, height: front - railEnd },
-  { id: 'east-wall', x: 273, y: railEnd, width: VIEW.width - 273, height: front - railEnd },
-  { id: 'front-wall', x: 0, y: front, width: VIEW.width, height: VIEW.height - front },
+  { id: 'back-wall', x: 0, y: 0, width: VIEW.width, height: flightLimit },
+  { id: 'west-stairs', x: 0, y: flightLimit, width: upFlight.x, height: flightAccess },
+  { id: 'east-stairs', x: downFlight.x + flightWidth, y: flightLimit,
+    width: VIEW.width - downFlight.x - flightWidth, height: flightAccess },
+  { id: 'center-rail', x: upFlight.x + flightWidth, y: flightLimit,
+    width: downFlight.x - upFlight.x - flightWidth, height: flightAccess },
+  { id: 'west-wall', x: 0, y: landing.y, width: landing.x, height: landingHeight },
+  { id: 'east-wall', x: landing.x + landing.width, y: landing.y,
+    width: VIEW.width - landing.x - landing.width, height: landingHeight },
+  { id: 'front-wall', x: 0, y: landing.bottom, width: VIEW.width, height: VIEW.height - landing.bottom },
 ];
 const furnitureFootprints = {
   bench: [36, 10], bicycle: [39, 7], chair: [18, 13], crate: [22, 12], ficus: [14, 10],
@@ -382,24 +393,26 @@ const furnitureFootprints = {
 export const stairwells = stairwellContent.flatMap(({ paint, floors }, index) => floors.map((contents, floorIndex) => {
   const entrance = index + 1;
   const floor = floorIndex + 1;
+  const topFloor = floor === floors.length;
   const down = floor === 1
-    ? { x: 191, y: 183, label: 'E · Выйти во двор', target: 'yard',
+    ? { ...downstairs, reach: 14, label: 'E · Выйти во двор', target: 'yard',
       targetSpawn: { x: entrances[index], y: entranceY + 22 }, targetFacing: 'down' }
-    : { ...downstairs, reach: 18, label: 'E · Спуститься', target: stairwellKey(entrance, floor - 1),
-      targetSpawn: { x: 216, y: 153 }, targetFacing: 'left' };
+    : { ...downstairs, reach: 14, label: 'E · Спуститься', target: stairwellKey(entrance, floor - 1),
+      targetSpawn: { x: upstairs.x, y: entranceSpawn.y }, targetFacing: 'down' };
   const triggers = [down];
-  if (floor < floors.length) triggers.push({
-    ...upstairs, reach: 18, label: 'E · Подняться', target: stairwellKey(entrance, floor + 1),
-    targetSpawn: { x: 171, y: 153 }, targetFacing: 'right',
+  if (!topFloor) triggers.push({
+    ...upstairs, reach: 14, label: 'E · Подняться', target: stairwellKey(entrance, floor + 1),
+    targetSpawn: entranceSpawn, targetFacing: 'down',
   });
   const solidFurniture = Object.entries(furniture).flatMap(([side, anchor]) => {
     const footprint = furnitureFootprints[contents[side]];
     return footprint ? [footprintOf({ id: `furniture-${side}`, ...anchor, footprint })] : [];
   });
+  const solids = [...stairwellSolids, ...solidFurniture];
+  if (topFloor) solids.push({ id: 'closed-stairs', ...upFlight, y: flightLimit, height: flightAccess });
   return {
-    key: stairwellKey(entrance, floor), size: VIEW, spawn: entranceSpawn, triggers,
-    solids: [...stairwellSolids, ...solidFurniture],
-    stairwell: { entrance, floor, topFloor: floor === floors.length, paint, contents },
+    key: stairwellKey(entrance, floor), size: VIEW, spawn: entranceSpawn, triggers, solids,
+    stairwell: { entrance, floor, topFloor, paint, contents },
   };
 }));
 

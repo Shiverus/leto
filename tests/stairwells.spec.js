@@ -34,9 +34,12 @@ for (const [index, entrance] of entrances.entries()) {
     for (const [floor, room] of rooms.slice(0, -1).entries()) {
       const up = room.triggers[1];
       if (floor === 0) {
-        await page.keyboard.down('ArrowRight');
+        await page.keyboard.down('ArrowLeft');
+        await expect.poll(async () => (await snapshot(page)).player.x, { intervals: [20, 30] }).toBeLessThan(up.x + 3);
+        await page.keyboard.up('ArrowLeft');
+        await page.keyboard.down('ArrowUp');
         await expect(prompt).toHaveText(up.label);
-        await page.keyboard.up('ArrowRight');
+        await page.keyboard.up('ArrowUp');
       } else {
         await position(page, up.x, up.y);
         await expect(prompt).toHaveText(up.label);
@@ -45,7 +48,7 @@ for (const [index, entrance] of entrances.entries()) {
       await expect(stage).toHaveAttribute('data-scene', rooms[floor + 1].key);
       expect((await snapshot(page)).player).toEqual(up.targetSpawn);
     }
-    await position(page, stairwellLayout.upstairs.x, stairwellLayout.upstairs.y);
+    await position(page, stairwellLayout.upstairs.x, stairwellLayout.landing.y + 8);
     await expect(prompt).toBeHidden();
 
     for (const room of rooms.toReversed()) {

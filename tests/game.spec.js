@@ -44,9 +44,9 @@ test('starts centered in the yard, walks, collides, visits the stairwell and ret
   await expect(game).toHaveAttribute('data-scene', 'stairwell');
   expect((await fetchState(page)).player).toEqual(yardEntrance.targetSpawn);
 
-  await page.keyboard.down('ArrowDown');
-  await expect(page.locator('#interaction')).toBeVisible();
-  await page.keyboard.up('ArrowDown');
+  await page.keyboard.down('ArrowUp');
+  await expect(page.locator('#interaction')).toHaveText(yardExit.label);
+  await page.keyboard.up('ArrowUp');
   await page.evaluate(() => {
     const physicalKey = { key: 'у', code: 'KeyE', bubbles: true };
     document.dispatchEvent(new KeyboardEvent('keydown', physicalKey));
