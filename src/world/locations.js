@@ -88,12 +88,15 @@ const entranceSpawn = { x: stairwellLayout.downstairs.x, y: stairwellLayout.land
 const stairwellKey = (entrance, floor) => entrance === 3 && floor === 1 ? 'stairwell' : `stairwell-${entrance}-${floor}`;
 const cellarOutside = place('cellar', 'cellar', 1252, 854, [160, 48], { pad: [222, 102] });
 const cellarDoor = { x: cellarOutside.x + 49, y: cellarOutside.y + 10 };
-const cellarLength = Math.round(Math.min(...entrances.map((x) => Math.hypot(x - cellarDoor.x, entranceY - cellarDoor.y))));
+const cellarStart = 96;
+const cellarDoorSpacing = 47;
+const cellarDoors = Array.from({ length: 9 }, (_, i) => cellarStart + 14 + i * cellarDoorSpacing);
+const cellarLength = cellarDoors.length * cellarDoorSpacing + 48;
 const cellarWidth = 4 * HERO_WIDTH;
 const cellarCenterY = 126;
 export const cellarLayout = {
-  x: 96, y: cellarCenterY - cellarWidth / 2, length: cellarLength, width: cellarWidth,
-  doorHeight: 2 * HERO_HEIGHT, doorWidth: 2 * HERO_WIDTH,
+  x: cellarStart, y: cellarCenterY - cellarWidth / 2, length: cellarLength, width: cellarWidth,
+  doors: cellarDoors, doorHeight: 2 * HERO_HEIGHT, doorWidth: 2 * HERO_WIDTH,
   stairs: { x: 54, y: cellarCenterY - Math.floor(3 * HERO_WIDTH / 2), length: 42, width: 3 * HERO_WIDTH },
 };
 const cellarSpawn = { x: cellarLayout.x + 23, y: cellarCenterY };

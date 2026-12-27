@@ -256,11 +256,13 @@ test('Barsik has a clear rescue stance inside the cellar and no duplicate in the
   assert.equal(findCatTarget(cellarInterior, { x: barsik.x, y: barsik.y + 14 })?.label, 'E · Забрать Барсика');
 });
 
-test('the cellar follows yard distance and proportions at the standing hero scale', () => {
-  const door = yard.triggers.find(({ target }) => target === cellarInterior.key);
-  const entrances = yard.triggers.filter(({ target }) => target.startsWith('stairwell'));
-  const distance = Math.min(...entrances.map(({ x, y }) => Math.hypot(x - door.x, y - door.y)));
-  assert.equal(cellarLayout.length, Math.round(distance));
+test('the cellar fits nine evenly spaced doors at the standing hero scale', () => {
+  assert.equal(cellarLayout.doors.length, 9);
+  assert.equal(cellarLayout.length, 471);
+  for (const [i, x] of cellarLayout.doors.entries()) {
+    assert.equal(x, cellarLayout.x + 14 + i * 47);
+    assert.ok(x + cellarLayout.doorWidth < cellarLayout.x + cellarLayout.length);
+  }
   assert.equal(cellarLayout.width, 4 * HERO_WIDTH);
   assert.equal(cellarLayout.doorHeight, 2 * HERO_HEIGHT);
   assert.equal(cellarLayout.stairs.width, 3 * HERO_WIDTH);
